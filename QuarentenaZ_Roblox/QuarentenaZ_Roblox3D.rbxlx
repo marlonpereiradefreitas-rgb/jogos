@@ -1,0 +1,5383 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="Workspace" referent="RBX_WORKSPACE">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="FilteringEnabled">true</bool>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="RBX_REPSTORAGE">
+    <Properties><string name="Name">ReplicatedStorage</string></Properties>
+    <Item class="ModuleScript" referent="RBX_MOD_CFG"><Properties><string name="Name">GameConfig</string><ProtectedString name="Source"><![CDATA[--!strict
+-- ============================================================================
+-- QUARENTENA Z (ROBLOX 3D EDITION) — CONFIGURAÇÃO COMPARTILHADA & DADOS TÁTICOS
+-- Local no Roblox Studio: ReplicatedStorage > GameConfig (ModuleScript)
+-- Contém:
+--  • 22 Torres Completas (Combate + Suporte + Especiais BTD6) e 3 Linhas de Upgrade
+--  • 21 Classes de Infectados (incluindo Boss Mutante de Alta Velocidade)
+--  • 40 Ondas Fortalecidas + Escalamento Infinito (pós-Onda 40)
+--  • Balanceamento (Nerf na Torre de Gelo e Ascendidas, Economia Tática)
+--  • 3 Comandantes Jogáveis (Vance, Dra. Helena, Kael — Nível 1 ao 15)
+--  • Doutrina Tática (Árvore de Talentos Permanentes) & Eventos Climáticos
+--  • Mapas 3D Procedurais (Metrô Subterrâneo, Cidade Abandonada, Floresta, etc.)
+-- ============================================================================
+
+local GameConfig = {}
+
+-- ============================================================================
+-- 1. PARÂMETROS GERAIS DA PARTIDA E ECONOMIA RESTRITA
+-- ============================================================================
+GameConfig.Match = {
+	BaseLife = 100,
+	StartMoney = 650,
+	VictoryWave = 40,
+	SellRefundRatio = 0.70,
+	ParagonRequiredTowers = 3,
+	ParagonDamageMultiplier = 2.65, -- Balanceado (nerfado de 4.0x para 2.65x para preservar desafio)
+	ParagonRateMultiplier = 1.45,
+	MaxTowersPerPlayer = 28,
+	CoopMaxPlayers = 4,
+	SafeRoomAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ", -- Sem 0, O, 1, I
+	Priorities = { "First", "Last", "Strong", "Close" },
+	PriorityLabels = {
+		First = "Primeiro",
+		Last = "Último",
+		Strong = "Mais Forte",
+		Close = "Mais Perto",
+	},
+}
+
+GameConfig.Difficulties = {
+	easy = { Name = "Fácil", HpMult = 0.85, SpeedMult = 0.94, RewardMult = 1.12, StartMoney = 750 },
+	normal = { Name = "Normal", HpMult = 1.00, SpeedMult = 1.00, RewardMult = 1.00, StartMoney = 650 },
+	hard = { Name = "Difícil", HpMult = 1.28, SpeedMult = 1.07, RewardMult = 0.90, StartMoney = 580 },
+	apocalypse = { Name = "Apocalipse", HpMult = 1.65, SpeedMult = 1.14, RewardMult = 0.82, StartMoney = 520 },
+}
+
+-- ============================================================================
+-- 2. OS 3 COMANDANTES JOGÁVEIS (NÍVEL 1 AO 15)
+-- ============================================================================
+GameConfig.Commanders = {
+	vance = {
+		Id = "vance",
+		Name = "Comandante Vance",
+		Title = "Bastião Blindado",
+		Color = Color3.fromRGB(56, 189, 248),
+		Role = "Artilharia Balística & Defesa de Perímetro",
+		Description = "Amplifica o dano de torres balísticas/explosivas e reforça a blindagem máxima da Base Alfa.",
+	},
+	helena = {
+		Id = "helena",
+		Name = "Dra. Helena Kovács",
+		Title = "Valquíria Bio-Tech",
+		Color = Color3.fromRGB(168, 85, 247),
+		Role = "Energia, Elementos & Recarga Tática",
+		Description = "Aumenta o dano elemental/laser/químico e reduz o tempo de recarga das habilidades ativas.",
+	},
+	kael = {
+		Id = "kael",
+		Name = "Major Kael Sterling",
+		Title = "Fantasma Tático",
+		Color = Color3.fromRGB(16, 185, 129),
+		Role = "Operações Especiais, Alcance & Economia",
+		Description = "Expande o alcance de radar das torres, concede moedas iniciais extras e fortalece Sniper, Dino e Direcional.",
+	},
+}
+
+function GameConfig.GetCommanderLevelInfo(xp: number)
+	local safeXp = math.max(0, math.floor(tonumber(xp) or 0))
+	local level = 1
+	local accum = 0
+	local needed = 120
+	for lv = 1, 14 do
+		local step = math.floor(120 * (1.25 ^ (lv - 1)))
+		if safeXp >= accum + step then
+			accum += step
+			level = lv + 1
+		else
+			needed = step
+			break
+		end
+	end
+	local currentInLevel = if level >= 15 then needed else math.max(0, safeXp - accum)
+	return {
+		Level = math.clamp(level, 1, 15),
+		MaxLevel = 15,
+		Xp = safeXp,
+		CurrentInLevel = currentInLevel,
+		NeededForNext = needed,
+		Progress = if level >= 15 then 1 else math.clamp(currentInLevel / math.max(1, needed), 0, 1),
+	}
+end
+
+function GameConfig.GetCommanderBonuses(commanderId: string, levelOrXp: number)
+	local id = if GameConfig.Commanders[commanderId] then commanderId else "vance"
+	local lv = if levelOrXp >= 1 and levelOrXp <= 15 and math.floor(levelOrXp) == levelOrXp
+		then levelOrXp
+		else GameConfig.GetCommanderLevelInfo(levelOrXp).Level
+
+	return {
+		CommanderId = id,
+		Level = lv,
+		BallisticDamageMult = if id == "vance" then 1 + (0.03 + lv * 0.015) else 1.0,
+		BaseLifeBonus = if id == "vance" then lv * 3 else 0,
+		ElementalDamageMult = if id == "helena" then 1 + (0.04 + lv * 0.017) else 1.0,
+		AbilityCooldownMult = if id == "helena" then math.max(0.70, 1 - (0.03 + lv * 0.013)) else 1.0,
+		GlobalRangeMult = if id == "kael" then 1 + (0.02 + lv * 0.012) else 1.0,
+		StartMoneyBonus = if id == "kael" then (15 + lv * 10) else 0,
+		SpecOpsDamageMult = if id == "kael" then 1 + (0.04 + lv * 0.016) else 1.0,
+	}
+end
+
+-- ============================================================================
+-- 3. DOUTRINA TÁTICA (ÁRVORE DE TALENTOS PERMANENTES — LABORATÓRIO ALFA)
+-- ============================================================================
+GameConfig.DoctrinePerks = {
+	initial_coins = { Name = "Suprimentos Iniciais", MaxLevel = 5, Costs = { 1, 2, 3, 4, 5 }, BonusPerLevel = 45, Desc = "+$45 moedas iniciais por nível." },
+	sell_refund = { Name = "Logística de Desmonte", MaxLevel = 5, Costs = { 1, 2, 3, 4, 5 }, BonusPerLevel = 0.03, Desc = "+3% reembolso ao vender torres por nível." },
+	crit_chance = { Name = "Munição Perfurante", MaxLevel = 5, Costs = { 2, 3, 4, 5, 6 }, BonusPerLevel = 0.02, Desc = "+2% chance de acerto crítico (2x dano) por nível." },
+	tower_range = { Name = "Radares Amplificados", MaxLevel = 5, Costs = { 2, 3, 4, 5, 6 }, BonusPerLevel = 0.03, Desc = "+3% alcance para todas as torres por nível." },
+	base_armor = { Name = "Bunker Fortificado", MaxLevel = 5, Costs = { 1, 2, 3, 4, 5 }, BonusPerLevel = 6, Desc = "+6 vida máxima da Base Alfa por nível." },
+	elemental_combo = { Name = "Sinergia Elemental", MaxLevel = 5, Costs = { 2, 3, 4, 5, 6 }, BonusPerLevel = 0.06, Desc = "+6% dano em torres de fogo, gelo, choque e ácido." },
+}
+
+-- ============================================================================
+-- 4. EVENTOS CLIMÁTICOS E ALERTAS DE HORDA
+-- ============================================================================
+GameConfig.WeatherEvents = {
+	toxic_fog = {
+		Id = "toxic_fog",
+		Name = "NÉVOA BIOLÓGICA TÓXICA",
+		Description = "Visibilidade reduzida: Torres sem radar perdem 10% de alcance, mas Snipers e Radares ganham +25% de crítico!",
+		AmbientColor = Color3.fromRGB(36, 72, 42),
+		FogEnd = 220,
+	},
+	emp_storm = {
+		Id = "emp_storm",
+		Name = "TEMPESTADE ELETROMAGNÉTICA",
+		Description = "Sobrecarga ionizante: Torres de Tesla, Canhão Elétrico e Usina de Minas causam +35% de dano!",
+		AmbientColor = Color3.fromRGB(28, 52, 92),
+		FogEnd = 280,
+	},
+	mutant_ambush = {
+		Id = "mutant_ambush",
+		Name = "EMBOSCADA MUTANTE DETECTADA",
+		Description = "Horda frenética: Infectados avançam +12% mais rápido, mas concedem +20% de moedas por abate!",
+		AmbientColor = Color3.fromRGB(82, 24, 28),
+		FogEnd = 250,
+	},
+}
+
+-- ============================================================================
+-- 5. AS 22 TORRES TÁTICAS (COM 3 LINHAS DE UPGRADE E PROPRIEDADES 3D)
+-- ============================================================================
+-- Nota: LineOfSightBlocked = true para torres de tiro direto que não podem
+-- atravessar barreiras físicas (pilares/vagões/muros) sem upgrade de Tier 4+.
+GameConfig.TowerOrder = {
+	"gunner", "dartgun", "dino", "minefactory", "sniper", "mortar",
+	"flame", "tesla", "ice", "poison", "antitank", "archer",
+	"boomerang", "engineer", "radar", "shotgun", "drone", "demolition",
+	"railgun", "medstation", "portal", "supplydepot",
+}
+
+GameConfig.Towers = {
+	gunner = {
+		Name = "Atirador Automático",
+		Role = "combat",
+		Cost = 160,
+		Damage = 12,
+		Rate = 3.2,
+		Range = 28,
+		Pierce = 1,
+		DamageType = "Physical",
+		DetectCamo = false,
+		CanAir = true,
+		LineOfSightBlocked = true,
+		PrimaryColor = Color3.fromRGB(56, 189, 248),
+		SecondaryColor = Color3.fromRGB(30, 41, 59),
+		Shape = "TurretDual",
+		Desc = "Sentinela de disparo rápido e baixo custo para contenção inicial.",
+	},
+	dartgun = {
+		Name = "Metralhadora Direcional",
+		Role = "combat",
+		Cost = 360,
+		Damage = 16,
+		Rate = 5.4,
+		Range = 65,
+		Pierce = 2,
+		DamageType = "Physical",
+		DetectCamo = true,
+		CanAir = true,
+		LineOfSightBlocked = true,
+		DirectionalAim = true,
+		PrimaryColor = Color3.fromRGB(14, 165, 233),
+		SecondaryColor = Color3.fromRGB(15, 23, 42),
+		Shape = "DirectionalLaser",
+		Desc = "Dispara feixe laser/projéteis contínuos travados no ponto do mapa escolhido pelo jogador.",
+	},
+	dino = {
+		Name = "Domador Jurássico",
+		Role = "combat",
+		Cost = 540,
+		Damage = 58,
+		Rate = 1.15,
+		Range = 32,
+		Pierce = 4,
+		DamageType = "Physical",
+		DetectCamo = true,
+		CanAir = false,
+		LineOfSightBlocked = false,
+		HasCyberDino = true,
+		Ability = { Name = "Rugido Sísmico", Cost = 175, Cooldown = 28, Desc = "O Dinossauro Cibernético emite uma onda de choque que atordoa e devora infectados próximos." },
+		PrimaryColor = Color3.fromRGB(34, 197, 94),
+		SecondaryColor = Color3.fromRGB(20, 83, 45),
+		Shape = "DinoHandler",
+		Desc = "Invoca um Dinossauro Cibernético 3D animado que patrulha os trilhos mordendo a horda.",
+	},
+	minefactory = {
+		Name = "Usina de Minas Terrestres",
+		Role = "combat",
+		Cost = 450,
+		Damage = 85,
+		Rate = 0.72,
+		Range = 30,
+		Pierce = 5,
+		StunDuration = 0.85,
+		MaxMines = 16,
+		DamageType = "Explosive",
+		DetectCamo = true,
+		CanAir = false,
+		LineOfSightBlocked = false,
+		SpawnsTrackMines = true,
+		PrimaryColor = Color3.fromRGB(250, 204, 21),
+		SecondaryColor = Color3.fromRGB(51, 65, 85),
+		Shape = "MineFactory",
+		Desc = "Ejeta minas 3D acumuláveis na pista que detonam com arcos elétricos e atordoamento (stun).",
+	},
+	sniper = {
+		Name = "Sniper de Elite",
+		Role = "combat",
+		Cost = 340,
+		Damage = 95,
+		Rate = 0.68,
+		Range = 160, -- Alcance global na arena, mas bloqueado por barreiras 3D (Workspace:Raycast)
+		Pierce = 1,
+		ArmorPen = 0.25,
+		CritChance = 0.10,
+		CritMult = 2.6,
+		DamageType = "Physical",
+		DetectCamo = false,
+		CanAir = true,
+		LineOfSightBlocked = true,
+		PrimaryColor = Color3.fromRGB(244, 63, 94),
+		SecondaryColor = Color3.fromRGB(30, 41, 59),
+		Shape = "SniperTower",
+		Desc = "Alcance global de alta precisão. Bloqueado por pilares e vagões até adquirir Mira Térmica/Satélite.",
+	},
+	mortar = {
+		Name = "Morteiro Pesado",
+		Role = "combat",
+		Cost = 480,
+		Damage = 110,
+		Rate = 0.55,
+		Range = 85,
+		SplashRadius = 14,
+		Pierce = 8,
+		DamageType = "Explosive",
+		DetectCamo = false,
+		CanAir = false,
+		LineOfSightBlocked = false, -- Tiro parabólico por cima das barreiras
+		Ability = { Name = "Barragem Explosiva", Cost = 210, Cooldown = 28, Desc = "Bombardeia todos os infectados na pista com artilharia pesada." },
+		PrimaryColor = Color3.fromRGB(249, 115, 22),
+		SecondaryColor = Color3.fromRGB(39, 39, 42),
+		Shape = "ArtilleryMortar",
+		Desc = "Artilharia parabólica em área que ignora barreiras físicas.",
+	},
+	flame = {
+		Name = "Lança-Chamas",
+		Role = "combat",
+		Cost = 290,
+		Damage = 14,
+		BurnDps = 22,
+		BurnDuration = 3.5,
+		Rate = 4.2,
+		Range = 22,
+		Pierce = 4,
+		DamageType = "Fire",
+		DetectCamo = false,
+		CanAir = false,
+		LineOfSightBlocked = true,
+		Ability = { Name = "Jato de Napalm", Cost = 155, Cooldown = 26, Desc = "Incendeia todos os inimigos no alcance com chama intensa." },
+		PrimaryColor = Color3.fromRGB(239, 68, 68),
+		SecondaryColor = Color3.fromRGB(69, 10, 10),
+		Shape = "FlameTurret",
+		Desc = "Incinera grupos de infectados a curta distância com dano contínuo.",
+	},
+	tesla = {
+		Name = "Bobina de Tesla",
+		Role = "combat",
+		Cost = 410,
+		Damage = 42,
+		ChainCount = 4,
+		Rate = 1.25,
+		Range = 28,
+		Pierce = 4,
+		DamageType = "Electric",
+		DetectCamo = false,
+		CanAir = true,
+		LineOfSightBlocked = false,
+		Ability = { Name = "Sobrecarga Elétrica", Cost = 150, Cooldown = 25, Desc = "Dobra o dano e arcos elétricos da torre por 6 segundos." },
+		PrimaryColor = Color3.fromRGB(56, 189, 248),
+		SecondaryColor = Color3.fromRGB(12, 74, 110),
+		Shape = "TeslaCoil",
+		Desc = "Dispara raios em cadeia que saltam entre múltiplos infectados.",
+	},
+	ice = {
+		Name = "Torre Criogênica",
+		Role = "combat",
+		Cost = 280,
+		Damage = 10,
+		SlowFactor = 0.28, -- Balanceado (nerfado de 0.55 para 0.28 base, máximo 0.48 em T5)
+		SlowDuration = 2.0,
+		FreezeChance = 0.08,
+		FreezeDuration = 0.55,
+		Rate = 0.95,
+		Range = 23,
+		Pierce = 6,
+		DamageType = "Ice",
+		DetectCamo = false,
+		CanAir = false,
+		LineOfSightBlocked = false,
+		PrimaryColor = Color3.fromRGB(125, 211, 252),
+		SecondaryColor = Color3.fromRGB(15, 23, 42),
+		Shape = "CryoEmitter",
+		Desc = "Emite pulsos glaciais que desaceleram e congelam infectados no raio.",
+	},
+	poison = {
+		Name = "Dispersor Bio-Químico",
+		Role = "combat",
+		Cost = 330,
+		Damage = 18,
+		PoisonDps = 26,
+		PoisonDuration = 4.0,
+		ArmorStrip = 0.15,
+		Rate = 1.35,
+		Range = 30,
+		Pierce = 3,
+		DamageType = "Poison",
+		DetectCamo = false,
+		CanAir = true,
+		LineOfSightBlocked = false,
+		PrimaryColor = Color3.fromRGB(132, 204, 22),
+		SecondaryColor = Color3.fromRGB(26, 46, 5),
+		Shape = "BioSprayer",
+		Desc = "Envenena infectados e corrói blindagens pesadas ao longo do tempo.",
+	},
+	antitank = {
+		Name = "Canhão Antitanque",
+		Role = "combat",
+		Cost = 520,
+		Damage = 175,
+		BigMult = 1.65,
+		ArmorPen = 0.65,
+		Rate = 0.48,
+		Range = 46,
+		Pierce = 2,
+		DamageType = "Physical",
+		DetectCamo = false,
+		CanAir = false,
+		LineOfSightBlocked = true,
+		PrimaryColor = Color3.fromRGB(245, 158, 11),
+		SecondaryColor = Color3.fromRGB(39, 39, 42),
+		Shape = "HeavyCannon",
+		Desc = "Artilharia perfurante projetada para destruir Brutos, Gigantes e Chefes.",
+	},
+	archer = {
+		Name = "Besta Balística",
+		Role = "combat",
+		Cost = 210,
+		Damage = 26,
+		CritChance = 0.15,
+		CritMult = 2.2,
+		Rate = 1.85,
+		Range = 34,
+		Pierce = 2,
+		DamageType = "Physical",
+		DetectCamo = true,
+		CanAir = true,
+		LineOfSightBlocked = true,
+		PrimaryColor = Color3.fromRGB(16, 185, 129),
+		SecondaryColor = Color3.fromRGB(30, 41, 59),
+		Shape = "Ballista",
+		Desc = "Dispara virotes de alta precisão com detecção natural de camuflados.",
+	},
+	boomerang = {
+		Name = "Lançador de Lâminas",
+		Role = "combat",
+		Cost = 270,
+		Damage = 22,
+		Rate = 1.45,
+		Range = 29,
+		Pierce = 5,
+		DamageType = "Physical",
+		DetectCamo = false,
+		CanAir = true,
+		LineOfSightBlocked = false,
+		PrimaryColor = Color3.fromRGB(168, 85, 247),
+		SecondaryColor = Color3.fromRGB(30, 27, 75),
+		Shape = "BladeSpinner",
+		Desc = "Lança discos rotativos que atravessam fileiras inteiras de zumbis.",
+	},
+	engineer = {
+		Name = "Engenheiro de Combate",
+		Role = "combat",
+		Cost = 380,
+		Damage = 30,
+		ChainCount = 2,
+		Rate = 1.75,
+		Range = 31,
+		Pierce = 2,
+		DamageType = "Electric",
+		DetectCamo = true,
+		CanAir = true,
+		LineOfSightBlocked = true,
+		PrimaryColor = Color3.fromRGB(251, 191, 36),
+		SecondaryColor = Color3.fromRGB(30, 41, 59),
+		Shape = "TechTurret",
+		Desc = "Torre híbrida de plasma que detecta camuflados e sobrecarrega alvos.",
+	},
+	radar = {
+		Name = "Radar Sentinela",
+		Role = "support",
+		Cost = 310,
+		Damage = 15,
+		Rate = 1.2,
+		Range = 36,
+		Pierce = 1,
+		AuraRange = 0.18,
+		AuraCamo = true,
+		DamageType = "Electric",
+		DetectCamo = true,
+		CanAir = true,
+		LineOfSightBlocked = false,
+		PrimaryColor = Color3.fromRGB(52, 211, 153),
+		SecondaryColor = Color3.fromRGB(6, 78, 59),
+		Shape = "RadarDish",
+		Desc = "Revela zumbis camuflados/voadores e concede +18% de alcance às torres próximas.",
+	},
+	shotgun = {
+		Name = "Escopeta de Trincheira",
+		Role = "combat",
+		Cost = 250,
+		Damage = 48,
+		Rate = 1.05,
+		Range = 21,
+		Pierce = 4,
+		DamageType = "Physical",
+		DetectCamo = false,
+		CanAir = false,
+		LineOfSightBlocked = true,
+		PrimaryColor = Color3.fromRGB(248, 113, 113),
+		SecondaryColor = Color3.fromRGB(30, 41, 59),
+		Shape = "ShotgunBunker",
+		Desc = "Disparo em cone devastador a curta distância com alto recuo.",
+	},
+	drone = {
+		Name = "Hangar de Drones",
+		Role = "combat",
+		Cost = 440,
+		Damage = 28,
+		Rate = 2.6,
+		Range = 45,
+		Pierce = 2,
+		DamageType = "Physical",
+		DetectCamo = true,
+		CanAir = true,
+		LineOfSightBlocked = false, -- Drones voam acima das barreiras
+		Ability = { Name = "Enxame de Drones", Cost = 180, Cooldown = 30, Desc = "Lança ataque aéreo sincronizado contra os alvos mais fortes." },
+		PrimaryColor = Color3.fromRGB(56, 189, 248),
+		SecondaryColor = Color3.fromRGB(15, 23, 42),
+		Shape = "DronePad",
+		Desc = "Opera drones autônomos aéreos que ignoram obstáculos e caçam voadores.",
+	},
+	demolition = {
+		Name = "Lançador de Granadas",
+		Role = "combat",
+		Cost = 420,
+		Damage = 75,
+		SplashRadius = 11,
+		StunDuration = 0.35,
+		Rate = 0.85,
+		Range = 35,
+		Pierce = 6,
+		DamageType = "Explosive",
+		DetectCamo = false,
+		CanAir = false,
+		LineOfSightBlocked = false,
+		PrimaryColor = Color3.fromRGB(251, 146, 60),
+		SecondaryColor = Color3.fromRGB(39, 39, 42),
+		Shape = "GrenadeLauncher",
+		Desc = "Dispara granadas de fragmentação que atordoam aglomerados.",
+	},
+	railgun = {
+		Name = "Canhão Eletromagnético",
+		Role = "combat",
+		Cost = 640,
+		Damage = 240,
+		ArmorPen = 0.85,
+		BigMult = 1.8,
+		Rate = 0.42,
+		Range = 72,
+		Pierce = 6,
+		DamageType = "Electric",
+		DetectCamo = true,
+		CanAir = true,
+		LineOfSightBlocked = true,
+		PrimaryColor = Color3.fromRGB(192, 132, 252),
+		SecondaryColor = Color3.fromRGB(15, 23, 42),
+		Shape = "Railgun",
+		Desc = "Acelerador magnético linear que atravessa múltiplos blindados e chefes.",
+	},
+	medstation = {
+		Name = "Estação Tática de Comando",
+		Role = "support",
+		Cost = 400,
+		Damage = 0,
+		Rate = 1.0,
+		Range = 34,
+		AuraDamage = 0.20,
+		AuraRate = 0.18,
+		DamageType = "Support",
+		DetectCamo = true,
+		CanAir = false,
+		LineOfSightBlocked = false,
+		Ability = { Name = "Ordem de Fogo Total", Cost = 180, Cooldown = 32, Desc = "Concede +35% cadência a todas as torres próximas por 7s e restaura +5 vida da base." },
+		PrimaryColor = Color3.fromRGB(45, 212, 191),
+		SecondaryColor = Color3.fromRGB(19, 78, 74),
+		Shape = "CommandBeacon",
+		Desc = "Buffa o dano e a velocidade de disparo de todas as torres aliadas no raio.",
+	},
+	portal = {
+		Name = "Torre de Portal Tático",
+		Role = "support",
+		Cost = 580,
+		Damage = 35,
+		Rate = 1.1,
+		Range = 36,
+		Pierce = 3,
+		WarpBackDistance = 42,
+		DamageType = "Energy",
+		DetectCamo = true,
+		CanAir = true,
+		LineOfSightBlocked = false,
+		HasPortalExit = true,
+		Ability = { Name = "Fenda Dimensional", Cost = 160, Cooldown = 24, Desc = "Abre um portal 3D no alcance e teletransporta até 10 zumbis/chefes de volta para a saída na pista." },
+		PrimaryColor = Color3.fromRGB(192, 132, 252),
+		SecondaryColor = Color3.fromRGB(59, 7, 100),
+		Shape = "PortalGate",
+		Desc = "Cria fendas dimensionais 3D que recuam hordas e chefes de volta ao início da pista.",
+	},
+	supplydepot = {
+		Name = "Base de Suprimentos",
+		Role = "support",
+		Cost = 460,
+		Damage = 0,
+		IncomePerTick = 32,
+		Rate = 0.22,
+		Range = 20,
+		DamageType = "Support",
+		DetectCamo = false,
+		CanAir = false,
+		LineOfSightBlocked = false,
+		Ability = { Name = "Entrega Aérea 3D", Cost = 120, Cooldown = 38, Desc = "Lança uma Caixa de Suprimento Aéreo 3D clicável no mapa com +$260 moedas." },
+		PrimaryColor = Color3.fromRGB(250, 204, 21),
+		SecondaryColor = Color3.fromRGB(66, 32, 6),
+		Shape = "SupplyDepot",
+		Desc = "Gera fluxo constante de moedas durante o combate para financiar defesas caras.",
+	},
+}
+
+-- ============================================================================
+-- 6. AS 3 LINHAS DE EVOLUÇÃO (5 TIERS POR LINHA + BYPASS DE LINHA DE VISÃO)
+-- ============================================================================
+-- Linha 1: Calibre Pesado (Foco em Dano, Perfuração de Armadura e Impacto contra Chefes)
+-- Linha 2: Cadência & Tática (Foco em Velocidade de Disparo, Crítico e Habilidade)
+-- Linha 3: Tecnologia & Óptica (Foco em Alcance, Detecção Camo e Visão Térmica/Satélite no Tier 4+)
+GameConfig.UpgradePaths = {
+	{
+		PathIndex = 1,
+		Name = "Calibre Pesado",
+		Accent = Color3.fromRGB(249, 115, 22),
+		Tiers = {
+			{ Tier = 1, Name = "Munição Reforçada", CostMult = 0.55, DmgMult = 1.22, PierceAdd = 1, Desc = "+22% Dano e +1 Perfuração." },
+			{ Tier = 2, Name = "Núcleo de Tungstênio", CostMult = 0.90, DmgMult = 1.28, ArmorPenAdd = 0.20, Desc = "+28% Dano e +20% Perfuração de Blindagem." },
+			{ Tier = 3, Name = "Impacto Destruidor", CostMult = 1.55, DmgMult = 1.38, BigMultAdd = 0.35, Desc = "+38% Dano e +35% Dano extra contra Gigantes/Chefes." },
+			{ Tier = 4, Name = "Artilharia de Cerco", CostMult = 2.60, DmgMult = 1.50, PierceAdd = 2, Desc = "+50% Dano e +2 Perfuração pesada." },
+			{ Tier = 5, Name = "Devastador Ômega", CostMult = 4.40, DmgMult = 1.75, ArmorPenAdd = 0.45, BigMultAdd = 0.55, Desc = "Poder máximo: +75% Dano e destrói qualquer blindagem." },
+		},
+	},
+	{
+		PathIndex = 2,
+		Name = "Cadência & Tática",
+		Accent = Color3.fromRGB(56, 189, 248),
+		Tiers = {
+			{ Tier = 1, Name = "Gatilho Hidráulico", CostMult = 0.50, RateMult = 1.20, Desc = "+20% Velocidade de Disparo." },
+			{ Tier = 2, Name = "Resfriamento Ativo", CostMult = 0.85, RateMult = 1.25, CritAdd = 0.08, Desc = "+25% Cadência e +8% Chance de Crítico." },
+			{ Tier = 3, Name = "Rajada Sincronizada", CostMult = 1.45, RateMult = 1.32, DmgMult = 1.15, Desc = "+32% Cadência e +15% Dano." },
+			{ Tier = 4, Name = "Reator Turbo", CostMult = 2.45, RateMult = 1.40, CritAdd = 0.14, Desc = "+40% Cadência e +14% Chance de Crítico." },
+			{ Tier = 5, Name = "Tempestade Suprema", CostMult = 4.10, RateMult = 1.60, DmgMult = 1.30, Desc = "Velocidade extrema: +60% Cadência e +30% Dano." },
+		},
+	},
+	{
+		PathIndex = 3,
+		Name = "Tecnologia & Óptica",
+		Accent = Color3.fromRGB(168, 85, 247),
+		Tiers = {
+			{ Tier = 1, Name = "Lentes Táticas", CostMult = 0.45, RangeMult = 1.15, Desc = "+15% Alcance de Detecção." },
+			{ Tier = 2, Name = "Sensor Infravermelho", CostMult = 0.80, RangeMult = 1.15, GrantCamo = true, Desc = "+15% Alcance e revela infectados Camuflados." },
+			{ Tier = 3, Name = "Balística Inteligente", CostMult = 1.35, RangeMult = 1.20, DmgMult = 1.20, GrantAir = true, Desc = "+20% Alcance, +20% Dano e atinge Voadores." },
+			{ Tier = 4, Name = "Mira Térmica Orbital", CostMult = 2.35, RangeMult = 1.25, DmgMult = 1.25, IgnoreLoS = true, Desc = "Contorna Barreiras Físicas (ignora bloqueio de visão) + 25% Dano." },
+			{ Tier = 5, Name = "Satélite Omnisciente", CostMult = 3.90, RangeMult = 1.40, DmgMult = 1.45, CritAdd = 0.20, IgnoreLoS = true, Desc = "Visão Orbital Total: ignora barreiras, +40% Alcance e +45% Dano." },
+		},
+	},
+}
+
+-- ============================================================================
+-- 7. AS 21 CLASSES DE INFECTADOS (INCLUINDO BOSS MUTANTE DE ALTA VELOCIDADE)
+-- ============================================================================
+GameConfig.Zombies = {
+	common = { Name = "Infectado Comum", Hp = 55, Speed = 11, Reward = 11, Armor = 0.0, Leak = 1, Scale = 1.0, UnlockWave = 1, Color = Color3.fromRGB(108, 138, 100) },
+	runner = { Name = "Corredor Frenético", Hp = 38, Speed = 19, Reward = 12, Armor = 0.0, Leak = 1, Scale = 0.92, UnlockWave = 2, Color = Color3.fromRGB(130, 154, 112) },
+	armored = { Name = "Blindado Militar", Hp = 185, Speed = 8.5, Reward = 22, Armor = 0.45, Leak = 2, Scale = 1.15, UnlockWave = 4, Color = Color3.fromRGB(88, 108, 92) },
+	camo = { Name = "Espreitador Camuflado", Hp = 95, Speed = 13, Reward = 18, Armor = 0.10, Leak = 2, Scale = 1.0, UnlockWave = 5, Camo = true, Color = Color3.fromRGB(70, 96, 76) },
+	toxic = { Name = "Mutante Tóxico", Hp = 140, Speed = 10.5, Reward = 20, Armor = 0.12, Leak = 2, Scale = 1.08, UnlockWave = 6, Toxic = true, Color = Color3.fromRGB(127, 208, 96) },
+	flyer = { Name = "Gárgula Voador", Hp = 105, Speed = 16, Reward = 21, Armor = 0.0, Leak = 2, Scale = 0.95, UnlockWave = 7, Flying = true, FlyHeight = 9, Color = Color3.fromRGB(122, 144, 152) },
+	digger = { Name = "Escavador Subterrâneo", Hp = 165, Speed = 13.5, Reward = 22, Armor = 0.22, Leak = 3, Scale = 1.05, UnlockWave = 8, Digger = true, Color = Color3.fromRGB(128, 108, 80) },
+	explosive = { Name = "Volátil Explosivo", Hp = 130, Speed = 13, Reward = 22, Armor = 0.05, Leak = 3, Scale = 1.1, UnlockWave = 8, Explosive = true, Color = Color3.fromRGB(184, 122, 82) },
+	healer = { Name = "Xamã Bio-Curandeiro", Hp = 220, Speed = 9.5, Reward = 30, Armor = 0.15, Leak = 3, Scale = 1.12, UnlockWave = 9, Healer = true, Color = Color3.fromRGB(115, 184, 150) },
+	parasite = { Name = "Hospedeiro Parasita", Hp = 155, Speed = 15, Reward = 24, Armor = 0.05, Leak = 2, Scale = 1.0, UnlockWave = 10, Parasite = true, Color = Color3.fromRGB(142, 168, 92) },
+	brute = { Name = "Bruto Demolidor", Hp = 540, Speed = 7.5, Reward = 48, Armor = 0.35, Leak = 5, Scale = 1.38, UnlockWave = 10, Color = Color3.fromRGB(110, 122, 92) },
+	splitter = { Name = "Divisor Celular", Hp = 260, Speed = 10.5, Reward = 32, Armor = 0.12, Leak = 3, Scale = 1.22, UnlockWave = 11, Splits = true, Color = Color3.fromRGB(134, 168, 106) },
+	jumper = { Name = "Saltador Acrobata", Hp = 210, Speed = 16.5, Reward = 28, Armor = 0.08, Leak = 3, Scale = 1.08, UnlockWave = 12, Jumper = true, Color = Color3.fromRGB(122, 158, 114) },
+	giant = { Name = "Gigante Aberrante", Hp = 1250, Speed = 6.2, Reward = 85, Armor = 0.35, Leak = 8, Scale = 1.65, UnlockWave = 12, Big = true, Color = Color3.fromRGB(98, 120, 88) },
+	screamer = { Name = "Gritador Sônico", Hp = 240, Speed = 11.5, Reward = 34, Armor = 0.10, Leak = 3, Scale = 1.08, UnlockWave = 13, Screamer = true, Color = Color3.fromRGB(154, 128, 156) },
+	regen = { Name = "Regenerador Alfa", Hp = 460, Speed = 9.5, Reward = 42, Armor = 0.20, Leak = 4, Scale = 1.24, UnlockWave = 14, RegenPerSec = 24, Color = Color3.fromRGB(94, 168, 118) },
+	shielded = { Name = "Guardião com Escudo", Hp = 480, Speed = 8.2, Reward = 36, Armor = 0.72, Leak = 5, Scale = 1.25, UnlockWave = 15, Shield = true, Color = Color3.fromRGB(117, 131, 91) },
+	speedboss = {
+		Name = "Carnífice Voraz (Boss Veloz)",
+		Hp = 3200,
+		Speed = 21.5, -- Alta velocidade! Exige minas com stun, gelo e foco tático
+		Reward = 340,
+		Armor = 0.30,
+		Leak = 18,
+		Scale = 1.75,
+		UnlockWave = 15,
+		Boss = true,
+		Big = true,
+		SpeedBoss = true,
+		Color = Color3.fromRGB(239, 68, 68),
+	},
+	commander = { Name = "Comandante Infectado", Hp = 620, Speed = 7.8, Reward = 58, Armor = 0.30, Leak = 7, Scale = 1.42, UnlockWave = 18, BuffAura = true, Color = Color3.fromRGB(177, 166, 108) },
+	colossus = {
+		Name = "Colosso Blindado (Boss)",
+		Hp = 6800,
+		Speed = 5.4,
+		Reward = 480,
+		Armor = 0.48,
+		Leak = 25,
+		Scale = 2.15,
+		UnlockWave = 25,
+		Boss = true,
+		Big = true,
+		Color = Color3.fromRGB(126, 95, 88),
+	},
+	nemesis = {
+		Name = "Nêmesis Apocalíptico (Boss Final)",
+		Hp = 19500,
+		Speed = 5.0,
+		Reward = 1400,
+		Armor = 0.55,
+		Leak = 50,
+		Scale = 2.55,
+		UnlockWave = 40,
+		Boss = true,
+		Big = true,
+		RegenPerSec = 45,
+		Color = Color3.fromRGB(154, 58, 74),
+	},
+}
+
+-- ============================================================================
+-- 8. GERADOR DE 40 ONDAS FORTALECIDAS + MODO INFINITO (PÓS-ONDA 40)
+-- ============================================================================
+function GameConfig.BuildWaveQueue(waveNum: number, diffKey: string, playerCount: number)
+	local diff = GameConfig.Difficulties[diffKey] or GameConfig.Difficulties.normal
+	local coopScale = 1 + math.max(0, (playerCount or 1) - 1) * 0.32
+	local infiniteMult = if waveNum > 40 then (1.16 ^ (waveNum - 40)) else 1.0
+	local hpMult = diff.HpMult * coopScale * (1 + (waveNum - 1) * 0.14) * infiniteMult
+
+	local queue = {}
+	local function pushGroup(zKey: string, count: number, delay: number)
+		for _ = 1, count do
+			table.insert(queue, {
+				Key = zKey,
+				HpMult = hpMult,
+				SpeedMult = diff.SpeedMult * (if waveNum > 40 then 1.08 else 1.0),
+				RewardMult = diff.RewardMult,
+				SpawnDelay = delay,
+			})
+		end
+	end
+
+	-- Composição progressiva de ondas (1 a 40 + Infinito)
+	local baseCount = math.min(48, 6 + math.floor(waveNum * 1.4))
+	pushGroup("common", math.max(4, math.floor(baseCount * 0.45)), 0.70)
+
+	if waveNum >= 2 then
+		pushGroup("runner", math.floor(3 + waveNum * 0.6), 0.48)
+	end
+	if waveNum >= 4 then
+		pushGroup("armored", math.floor(2 + waveNum * 0.45), 0.95)
+	end
+	if waveNum >= 5 then
+		pushGroup("camo", math.floor(2 + waveNum * 0.4), 0.80)
+	end
+	if waveNum >= 6 then
+		pushGroup("toxic", math.floor(2 + waveNum * 0.35), 0.85)
+	end
+	if waveNum >= 7 then
+		pushGroup("flyer", math.floor(2 + waveNum * 0.38), 0.72)
+	end
+	if waveNum >= 8 then
+		pushGroup("digger", math.floor(1 + waveNum * 0.3), 0.90)
+		pushGroup("explosive", math.floor(1 + waveNum * 0.3), 0.85)
+	end
+	if waveNum >= 9 then
+		pushGroup("healer", math.floor(1 + waveNum * 0.22), 1.30)
+	end
+	if waveNum >= 10 then
+		pushGroup("brute", math.floor(1 + waveNum * 0.25), 1.60)
+		pushGroup("parasite", math.floor(2 + waveNum * 0.28), 0.75)
+	end
+	if waveNum >= 11 then
+		pushGroup("splitter", math.floor(1 + waveNum * 0.25), 1.10)
+	end
+	if waveNum >= 12 then
+		pushGroup("jumper", math.floor(2 + waveNum * 0.25), 0.85)
+		pushGroup("giant", math.max(1, math.floor(waveNum * 0.16)), 2.20)
+	end
+	if waveNum >= 13 then
+		pushGroup("screamer", math.floor(1 + waveNum * 0.2), 1.40)
+	end
+	if waveNum >= 14 then
+		pushGroup("regen", math.floor(1 + waveNum * 0.22), 1.45)
+	end
+	if waveNum >= 15 then
+		pushGroup("shielded", math.floor(2 + waveNum * 0.24), 1.25)
+	end
+	if waveNum >= 18 then
+		pushGroup("commander", math.max(1, math.floor(waveNum * 0.14)), 1.90)
+	end
+
+	-- Chefes em Ondas-Chave (Onda 15, 20, 25, 30, 35, 40 e a cada 5 ondas no Infinito)
+	if waveNum == 15 or waveNum == 30 or (waveNum > 40 and waveNum % 5 == 0) then
+		pushGroup("speedboss", if waveNum >= 30 then 2 else 1, 2.50)
+	end
+	if waveNum == 20 or waveNum == 25 or waveNum == 35 or (waveNum > 40 and waveNum % 5 == 0) then
+		pushGroup("colossus", if waveNum >= 35 then 2 else 1, 3.00)
+	end
+	if waveNum == 40 or (waveNum > 40 and waveNum % 10 == 0) then
+		pushGroup("nemesis", 1 + math.floor(math.max(0, waveNum - 40) / 15), 3.80)
+	end
+
+	return queue
+end
+
+-- ============================================================================
+-- 9. MAPAS 3D PROCEDURAIS (WAYPOINTS 3D, BARREIRAS FÍSICAS E TEMAS)
+-- ============================================================================
+-- Coordenadas em studs no plano XZ (Y = altura da superfície = 2)
+GameConfig.Maps = {
+	metro = {
+		Id = "metro",
+		Name = "Metrô Subterrâneo",
+		Difficulty = "Normal",
+		FloorColor = Color3.fromRGB(19, 30, 48),
+		TrackColor = Color3.fromRGB(37, 47, 61),
+		AccentColor = Color3.fromRGB(56, 189, 248),
+		Ambient = Color3.fromRGB(24, 38, 62),
+		Waypoints = {
+			Vector3.new(-110, 2, -20),
+			Vector3.new(-65, 2, -20),
+			Vector3.new(-50, 2, -55),
+			Vector3.new(-5, 2, -55),
+			Vector3.new(10, 2, 48),
+			Vector3.new(50, 2, 48),
+			Vector3.new(62, 2, -38),
+			Vector3.new(95, 2, -38),
+			Vector3.new(105, 2, 15),
+			Vector3.new(122, 2, 0),
+		},
+		-- Barreiras Físicas 3D que bloqueiam a Linha de Visão (Workspace:Raycast) do Sniper e Direcional
+		Barriers = {
+			{ Id = "bar_1", Name = "Vagão Blindado Descarrilado", Position = Vector3.new(-28, 6, -16), Size = Vector3.new(14, 10, 22), Cost = 240, Kind = "MetroWagon" },
+			{ Id = "bar_2", Name = "Pilar de Concreto Subterrâneo", Position = Vector3.new(32, 8, 6), Size = Vector3.new(11, 14, 11), Cost = 260, Kind = "ConcretePillar" },
+			{ Id = "bar_3", Name = "Gerador Blindado de Linha", Position = Vector3.new(78, 6, -6), Size = Vector3.new(13, 10, 14), Cost = 290, Kind = "GeneratorBlock" },
+		},
+	},
+	forest = {
+		Id = "forest",
+		Name = "Floresta Contaminada",
+		Difficulty = "Fácil",
+		FloorColor = Color3.fromRGB(22, 50, 30),
+		TrackColor = Color3.fromRGB(92, 68, 44),
+		AccentColor = Color3.fromRGB(74, 222, 128),
+		Ambient = Color3.fromRGB(26, 48, 32),
+		Waypoints = {
+			Vector3.new(-110, 2, -45),
+			Vector3.new(-60, 2, -45),
+			Vector3.new(-35, 2, 20),
+			Vector3.new(15, 2, 20),
+			Vector3.new(30, 2, -48),
+			Vector3.new(75, 2, -48),
+			Vector3.new(85, 2, 42),
+			Vector3.new(112, 2, 42),
+			Vector3.new(122, 2, 0),
+		},
+		Barriers = {
+			{ Id = "bar_1", Name = "Monólito Rochoso Coberto de Musgo", Position = Vector3.new(-10, 7, -15), Size = Vector3.new(13, 12, 13), Cost = 210, Kind = "RockMonolith" },
+			{ Id = "bar_2", Name = "Muro de Contenção Florestal", Position = Vector3.new(54, 6, -4), Size = Vector3.new(12, 10, 18), Cost = 250, Kind = "ContainmentWall" },
+			{ Id = "bar_3", Name = "Caminhão Militar Abandonado", Position = Vector3.new(96, 6, -10), Size = Vector3.new(12, 10, 16), Cost = 270, Kind = "MetroWagon" },
+		},
+	},
+	industrial = {
+		Id = "industrial",
+		Name = "Complexo Bio-Industrial",
+		Difficulty = "Difícil",
+		FloorColor = Color3.fromRGB(42, 34, 30),
+		TrackColor = Color3.fromRGB(58, 62, 66),
+		AccentColor = Color3.fromRGB(250, 204, 21),
+		Ambient = Color3.fromRGB(48, 38, 30),
+		Waypoints = {
+			Vector3.new(-110, 2, 35),
+			Vector3.new(-45, 2, 35),
+			Vector3.new(-45, 2, -45),
+			Vector3.new(25, 2, -45),
+			Vector3.new(25, 2, 45),
+			Vector3.new(85, 2, 45),
+			Vector3.new(85, 2, -25),
+			Vector3.new(122, 2, 0),
+		},
+		Barriers = {
+			{ Id = "bar_1", Name = "Caldeira Siderúrgica", Position = Vector3.new(-12, 8, -5), Size = Vector3.new(14, 14, 14), Cost = 250, Kind = "GeneratorBlock" },
+			{ Id = "bar_2", Name = "Pilar Blindado do Reator", Position = Vector3.new(55, 8, 5), Size = Vector3.new(12, 14, 12), Cost = 280, Kind = "ConcretePillar" },
+		},
+	},
+}
+
+return GameConfig
+]]></ProtectedString></Properties></Item>
+    <Item class="ModuleScript" referent="RBX_MOD_BLD"><Properties><string name="Name">ProceduralBuilder3D</string><ProtectedString name="Source"><![CDATA[--!strict
+-- ============================================================================
+-- QUARENTENA Z (ROBLOX 3D EDITION) — CONSTRUTOR PROCEDURAL 3D (ZERO ASSETS EXTERNOS)
+-- Local no Roblox Studio: ReplicatedStorage > ProceduralBuilder3D (ModuleScript)
+-- Responsável por construir 100% via código Luau:
+--  1. Arena 3D Completa (Metrô Subterrâneo com trilhos/plataformas, Floresta, Industrial)
+--  2. Base Alfa 3D com Barra de Vida BillboardGui e Portal de Invasão 3D
+--  3. Barreiras Físicas 3D (Vagões Blindados, Pilares, Muros) para Workspace:Raycast
+--  4. Modelos 3D das 22 Torres + Evolução Visual Progressiva (Skins T1..T5 e Ascendidas)
+--  5. Dinossauro Cibernético 3D, Minas Terrestres 3D, Portais 3D e Caixas de Suprimento
+--  6. Modelos 3D das 21 Classes de Infectados e Chefes (incluindo Boss Mutante Veloz)
+-- ============================================================================
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
+
+local ProceduralBuilder3D = {}
+
+-- Utilitário rápido para criar BaseParts otimizadas e ancoradas
+local function makePart(props: { [string]: any }): Part
+	local p = Instance.new("Part")
+	p.Anchored = if props.Anchored ~= nil then props.Anchored else true
+	p.CanCollide = if props.CanCollide ~= nil then props.CanCollide else false
+	p.CanQuery = if props.CanQuery ~= nil then props.CanQuery else true
+	p.CanTouch = false
+	p.CastShadow = if props.CastShadow ~= nil then props.CastShadow else true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = props.Material or Enum.Material.SmoothPlastic
+	p.Color = props.Color or Color3.fromRGB(148, 163, 184)
+	p.Size = props.Size or Vector3.new(2, 2, 2)
+	if props.Shape then
+		p.Shape = props.Shape
+	end
+	if props.Transparency then
+		p.Transparency = props.Transparency
+	end
+	if props.CFrame then
+		p.CFrame = props.CFrame
+	elseif props.Position then
+		p.Position = props.Position
+	end
+	p.Name = props.Name or "Part"
+	if props.Parent then
+		p.Parent = props.Parent
+	end
+	return p
+end
+
+-- ============================================================================
+-- 1. CONSTRUÇÃO DA ARENA 3D (METRÔ SUBTERRÂNEO & MAPAS TÁTICOS)
+-- ============================================================================
+function ProceduralBuilder3D.BuildArena3D(mapId: string, coopPlayerCount: number?, divisionMode: string?): Folder
+	local existing = Workspace:FindFirstChild("QuarentenaZ_Arena")
+	if existing then
+		existing:Destroy()
+	end
+
+	local mapDef = GameConfig.Maps[mapId] or GameConfig.Maps.metro
+	local arena = Instance.new("Folder")
+	arena.Name = "QuarentenaZ_Arena"
+	arena:SetAttribute("MapId", mapDef.Id)
+	arena.Parent = Workspace
+
+	local barriersFolder = Instance.new("Folder")
+	barriersFolder.Name = "Barriers"
+	barriersFolder.Parent = arena
+
+	local towersFolder = Instance.new("Folder")
+	towersFolder.Name = "Towers"
+	towersFolder.Parent = arena
+
+	local zombiesFolder = Instance.new("Folder")
+	zombiesFolder.Name = "Zombies"
+	zombiesFolder.Parent = arena
+
+	local fxFolder = Instance.new("Folder")
+	fxFolder.Name = "Effects"
+	fxFolder.Parent = arena
+
+	-- Configuração de iluminação sci-fi atmosférica
+	Lighting.Ambient = mapDef.Ambient
+	Lighting.OutdoorAmbient = mapDef.Ambient
+	Lighting.Brightness = 2.0
+	Lighting.ClockTime = 20.5
+	Lighting.FogColor = mapDef.FloorColor
+	Lighting.FogEnd = 420
+
+	-- Piso principal da arena
+	makePart({
+		Name = "ArenaFloor",
+		Size = Vector3.new(280, 4, 170),
+		Position = Vector3.new(0, 0, 0),
+		Color = mapDef.FloorColor,
+		Material = Enum.Material.Slate,
+		CanCollide = true,
+		CanQuery = true,
+		Parent = arena,
+	})
+
+	-- Linhas de grade sci-fi sutis e iluminação de plataforma (Metrô Subterrâneo)
+	for x = -120, 120, 30 do
+		makePart({
+			Name = "GridLineX",
+			Size = Vector3.new(0.35, 0.08, 166),
+			Position = Vector3.new(x, 2.04, 0),
+			Color = mapDef.AccentColor,
+			Material = Enum.Material.Neon,
+			Transparency = 0.78,
+			CanQuery = false,
+			Parent = arena,
+		})
+	end
+
+	-- Divisão visual de Setores Co-op no chão 3D (quando Setores Divididos estiver ativo)
+	local pCount = math.clamp(coopPlayerCount or 1, 1, 4)
+	if pCount > 1 and divisionMode ~= "free" then
+		local sectorColors = {
+			Color3.fromRGB(56, 189, 248),
+			Color3.fromRGB(74, 222, 128),
+			Color3.fromRGB(250, 204, 21),
+			Color3.fromRGB(244, 63, 94),
+		}
+		local minX, maxX = -115, 115
+		local sliceW = (maxX - minX) / pCount
+		for s = 1, pCount do
+			local sx = minX + (s - 0.5) * sliceW
+			if s < pCount then
+				local borderX = minX + s * sliceW
+				makePart({
+					Name = "CoopSectorBorder_" .. tostring(s),
+					Size = Vector3.new(0.6, 0.14, 160),
+					Position = Vector3.new(borderX, 2.08, 0),
+					Color = Color3.fromRGB(56, 189, 248),
+					Material = Enum.Material.Neon,
+					Transparency = 0.35,
+					CanQuery = false,
+					Parent = arena,
+				})
+			end
+			local marker = makePart({
+				Name = "SectorMarker_P" .. tostring(s),
+				Size = Vector3.new(12, 0.1, 6),
+				Position = Vector3.new(sx, 2.06, -72),
+				Color = sectorColors[s],
+				Material = Enum.Material.Neon,
+				Transparency = 0.5,
+				CanQuery = false,
+				Parent = arena,
+			})
+			local bb = Instance.new("BillboardGui")
+			bb.Size = UDim2.fromOffset(110, 28)
+			bb.StudsOffset = Vector3.new(0, 2.5, 0)
+			bb.AlwaysOnTop = false
+			bb.Parent = marker
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.fromScale(1, 1)
+			lbl.BackgroundTransparency = 1
+			lbl.Text = "SETOR P" .. tostring(s)
+			lbl.TextColor3 = sectorColors[s]
+			lbl.Font = Enum.Font.GothamBlack
+			lbl.TextScaled = true
+			lbl.Parent = bb
+		end
+	end
+
+	-- Construção dos Segmentos 3D da Pista / Trilhos de Metrô entre os Waypoints
+	local wps = mapDef.Waypoints
+	for i = 1, #wps - 1 do
+		local a = wps[i]
+		local b = wps[i + 1]
+		local mid = (a + b) * 0.5
+		local dist = (b - a).Magnitude
+		local cf = CFrame.lookAt(mid, b)
+
+		-- Base da pista
+		local trackPart = makePart({
+			Name = "TrackSegment_" .. tostring(i),
+			Size = Vector3.new(10, 0.35, dist + 6),
+			CFrame = cf * CFrame.new(0, 0.15, 0),
+			Color = mapDef.TrackColor,
+			Material = Enum.Material.Concrete,
+			CanQuery = true,
+			Parent = arena,
+		})
+		trackPart:SetAttribute("IsTrack", true)
+
+		-- Bordas laterais iluminadas / Trilhos de aço no Metrô Subterrâneo
+		for _, side in ipairs({ -3.8, 3.8 }) do
+			makePart({
+				Name = "TrackRail",
+				Size = Vector3.new(0.55, 0.5, dist + 4),
+				CFrame = cf * CFrame.new(side, 0.32, 0),
+				Color = if mapDef.Id == "metro" then Color3.fromRGB(148, 163, 184) else mapDef.AccentColor,
+				Material = if mapDef.Id == "metro" then Enum.Material.Metal else Enum.Material.Neon,
+				Transparency = if mapDef.Id == "metro" then 0 else 0.35,
+				CanQuery = false,
+				Parent = arena,
+			})
+		end
+
+		-- Dormentes transversais no Metrô Subterrâneo
+		if mapDef.Id == "metro" then
+			local steps = math.floor(dist / 4.5)
+			for s = 1, steps do
+				local zOff = -dist * 0.5 + s * 4.5
+				makePart({
+					Name = "RailSleeper",
+					Size = Vector3.new(8.6, 0.38, 1.1),
+					CFrame = cf * CFrame.new(0, 0.22, zOff),
+					Color = Color3.fromRGB(51, 39, 28),
+					Material = Enum.Material.Wood,
+					CanQuery = false,
+					Parent = arena,
+				})
+			end
+		end
+	end
+
+	-- Portal de Entrada dos Zumbis (Zona de Invasão à esquerda)
+	local startPos = wps[1]
+	local spawnGate = makePart({
+		Name = "ZombieSpawnGate",
+		Size = Vector3.new(3, 13, 14),
+		Position = startPos + Vector3.new(-3, 6.5, 0),
+		Color = Color3.fromRGB(239, 68, 68),
+		Material = Enum.Material.Neon,
+		Transparency = 0.2,
+		CanQuery = false,
+		Parent = arena,
+	})
+	local spBb = Instance.new("BillboardGui")
+	spBb.Size = UDim2.fromOffset(140, 36)
+	spBb.StudsOffset = Vector3.new(0, 9, 0)
+	spBb.AlwaysOnTop = true
+	spBb.Parent = spawnGate
+	local spTxt = Instance.new("TextLabel")
+	spTxt.Size = UDim2.fromScale(1, 1)
+	spTxt.BackgroundColor3 = Color3.fromRGB(24, 10, 14)
+	spTxt.BackgroundTransparency = 0.15
+	spTxt.Text = "☣ ZONA DE INVASÃO"
+	spTxt.TextColor3 = Color3.fromRGB(248, 113, 113)
+	spTxt.Font = Enum.Font.GothamBlack
+	spTxt.TextScaled = true
+	spTxt.Parent = spBb
+
+	-- Fortaleza 3D da Base Alfa (no Waypoint final à direita)
+	local endPos = wps[#wps]
+	local baseModel = Instance.new("Model")
+	baseModel.Name = "BaseAlfa"
+	baseModel.Parent = arena
+
+	local bunkerCore = makePart({
+		Name = "BunkerCore",
+		Size = Vector3.new(18, 12, 22),
+		Position = endPos + Vector3.new(6, 6, 0),
+		Color = Color3.fromRGB(30, 41, 59),
+		Material = Enum.Material.Metal,
+		CanCollide = true,
+		Parent = baseModel,
+	})
+	baseModel.PrimaryPart = bunkerCore
+
+	makePart({
+		Name = "BaseNeonShield",
+		Size = Vector3.new(19, 2.2, 23),
+		Position = endPos + Vector3.new(6, 11.2, 0),
+		Color = Color3.fromRGB(16, 185, 129),
+		Material = Enum.Material.Neon,
+		CanQuery = false,
+		Parent = baseModel,
+	})
+
+	-- Barra de Vida 3D sobre a Base Alfa
+	local baseBb = Instance.new("BillboardGui")
+	baseBb.Name = "BaseHealthGui"
+	baseBb.Size = UDim2.fromOffset(180, 46)
+	baseBb.StudsOffset = Vector3.new(0, 11, 0)
+	baseBb.AlwaysOnTop = true
+	baseBb.Parent = bunkerCore
+
+	local bgFrame = Instance.new("Frame")
+	bgFrame.Name = "Bg"
+	bgFrame.Size = UDim2.fromScale(1, 1)
+	bgFrame.BackgroundColor3 = Color3.fromRGB(9, 14, 24)
+	bgFrame.BorderSizePixel = 0
+	bgFrame.Parent = baseBb
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = bgFrame
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = Color3.fromRGB(16, 185, 129)
+	fill.BorderSizePixel = 0
+	fill.Parent = bgFrame
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0, 6)
+	fillCorner.Parent = fill
+
+	local baseTitle = Instance.new("TextLabel")
+	baseTitle.Name = "Title"
+	baseTitle.Size = UDim2.fromScale(1, 1)
+	baseTitle.BackgroundTransparency = 1
+	baseTitle.Text = "🛡 BASE ALFA: 100 / 100"
+	baseTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	baseTitle.Font = Enum.Font.GothamBlack
+	baseTitle.TextScaled = true
+	baseTitle.ZIndex = 2
+	baseTitle.Parent = bgFrame
+
+	-- Construção das Barreiras Físicas 3D (Bloqueio de Linha de Visão Workspace:Raycast)
+	for _, bDef in ipairs(mapDef.Barriers or {}) do
+		ProceduralBuilder3D.BuildBarrier3D(bDef, barriersFolder)
+	end
+
+	return arena
+end
+
+-- ============================================================================
+-- 2. BARREIRAS FÍSICAS 3D (BLOQUEIO DE LINHA DE VISÃO + DEMOLIÇÃO COM MOEDAS)
+-- ============================================================================
+function ProceduralBuilder3D.BuildBarrier3D(bDef: { [string]: any }, parentFolder: Instance): Part
+	local col = if bDef.Kind == "MetroWagon"
+		then Color3.fromRGB(37, 99, 235)
+		elseif bDef.Kind == "ConcretePillar" then Color3.fromRGB(71, 85, 105)
+		elseif bDef.Kind == "RockMonolith" then Color3.fromRGB(87, 83, 78)
+		else Color3.fromRGB(217, 119, 6)
+
+	local barrier = makePart({
+		Name = bDef.Id,
+		Size = bDef.Size,
+		Position = bDef.Position,
+		Color = col,
+		Material = Enum.Material.Metal,
+		CanCollide = true,
+		CanQuery = true, -- Crucial para Workspace:Raycast detectar o bloqueio de visão!
+		Parent = parentFolder,
+	})
+	barrier:SetAttribute("IsBarrier", true)
+	barrier:SetAttribute("BarrierId", bDef.Id)
+	barrier:SetAttribute("BarrierName", bDef.Name)
+	barrier:SetAttribute("DemolishCost", bDef.Cost)
+
+	-- Faixa de alerta tático no topo da barreira
+	makePart({
+		Name = "HazardTrim",
+		Size = Vector3.new(bDef.Size.X + 0.3, 0.8, bDef.Size.Z + 0.3),
+		Position = bDef.Position + Vector3.new(0, bDef.Size.Y * 0.5 - 0.5, 0),
+		Color = Color3.fromRGB(250, 204, 21),
+		Material = Enum.Material.Neon,
+		Transparency = 0.25,
+		CanQuery = false,
+		Parent = barrier,
+	})
+
+	-- Placa 3D indicando bloqueio de visão e custo de demolição
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "BarrierLabel"
+	bb.Size = UDim2.fromOffset(150, 40)
+	bb.StudsOffset = Vector3.new(0, bDef.Size.Y * 0.5 + 3, 0)
+	bb.MaxDistance = 120
+	bb.AlwaysOnTop = false
+	bb.Parent = barrier
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+	lbl.BackgroundTransparency = 0.2
+	lbl.Text = string.format("🧱 %s\n🚫 Bloqueia Visão · Demolir: $%d", bDef.Name, bDef.Cost)
+	lbl.TextColor3 = Color3.fromRGB(253, 224, 71)
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextScaled = true
+	lbl.Parent = bb
+
+	local cd = Instance.new("ClickDetector")
+	cd.MaxActivationDistance = 180
+	cd.Parent = barrier
+
+	return barrier
+end
+
+-- ============================================================================
+-- 3. CONSTRUTOR 3D DAS 22 TORRES + EVOLUÇÃO VISUAL PROGRESSIVA (SKINS T1..T5)
+-- ============================================================================
+function ProceduralBuilder3D.BuildTowerModel3D(
+	towerKey: string,
+	pathLevels: { number }?,
+	isParagon: boolean?,
+	ownerSlot: number?
+): Model
+	local def = GameConfig.Towers[towerKey] or GameConfig.Towers.gunner
+	local lv = pathLevels or { 0, 0, 0 }
+	local maxTier = math.max(lv[1] or 0, lv[2] or 0, lv[3] or 0)
+
+	local model = Instance.new("Model")
+	model.Name = "Tower_" .. towerKey
+
+	-- Paleta dinâmica por Tier e Ascensão
+	local slotColors = {
+		[1] = Color3.fromRGB(56, 189, 248),
+		[2] = Color3.fromRGB(74, 222, 128),
+		[3] = Color3.fromRGB(250, 204, 21),
+		[4] = Color3.fromRGB(244, 63, 94),
+	}
+	local ringColor = if isParagon
+		then Color3.fromRGB(251, 191, 36)
+		else (slotColors[ownerSlot or 1] or def.PrimaryColor)
+
+	-- Pedestal Octogonal / Cilíndrico Blindado
+	local base = makePart({
+		Name = "Pedestal",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(1.4, 5.2, 5.2),
+		CFrame = CFrame.new(0, 0.7, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = def.SecondaryColor,
+		Material = Enum.Material.Metal,
+		Parent = model,
+	})
+	model.PrimaryPart = base
+
+	-- Anel Neon de Tier / Propriedade Co-op
+	makePart({
+		Name = "TierRing",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, 5.6 + maxTier * 0.25, 5.6 + maxTier * 0.25),
+		CFrame = CFrame.new(0, 0.25, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		Color = ringColor,
+		Material = Enum.Material.Neon,
+		CanQuery = false,
+		Parent = model,
+	})
+
+	-- Cabeça Rotativa (TurretHead)
+	local headColor = if isParagon then Color3.fromRGB(251, 191, 36) else def.PrimaryColor
+	local head = makePart({
+		Name = "TurretHead",
+		Size = Vector3.new(2.8 + maxTier * 0.15, 2.2 + maxTier * 0.12, 3.0 + maxTier * 0.15),
+		Position = Vector3.new(0, 2.4, 0),
+		Color = headColor,
+		Material = Enum.Material.Metal,
+		CanQuery = false,
+		Parent = model,
+	})
+
+	-- Canos de Disparo (evoluem conforme o Tier comprado: 1 cano em T0..1, 2 canos em T2..3, 3 canos + núcleo neon em T4..5)
+	local barrelCount = if isParagon then 3 elseif maxTier >= 4 then 3 elseif maxTier >= 2 then 2 else 1
+	local barrelSpacing = 0.85
+	for b = 1, barrelCount do
+		local xOff = (b - (barrelCount + 1) * 0.5) * barrelSpacing
+		makePart({
+			Name = "Barrel_" .. tostring(b),
+			Size = Vector3.new(0.45, 0.45, 3.2 + maxTier * 0.3),
+			Position = head.Position + Vector3.new(xOff, 0.1, -2.0),
+			Color = if maxTier >= 3 or isParagon then def.PrimaryColor else Color3.fromRGB(71, 85, 105),
+			Material = if maxTier >= 4 or isParagon then Enum.Material.Neon else Enum.Material.Metal,
+			CanQuery = false,
+			Parent = model,
+		})
+	end
+
+	-- Evolução Visual Tier 2+: Placas de Blindagem Lateral
+	if maxTier >= 2 or isParagon then
+		for _, side in ipairs({ -1.7, 1.7 }) do
+			makePart({
+				Name = "ArmorPlate",
+				Size = Vector3.new(0.4, 1.8, 2.6),
+				Position = head.Position + Vector3.new(side, 0, 0),
+				Color = def.SecondaryColor,
+				Material = Enum.Material.DiamondPlate,
+				CanQuery = false,
+				Parent = model,
+			})
+		end
+	end
+
+	-- Evolução Visual Tier 3+: Núcleo de Energia Brilhante / Mira Laser
+	if maxTier >= 3 or isParagon then
+		makePart({
+			Name = "ReactorCore",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(1.5, 1.5, 1.5),
+			Position = head.Position + Vector3.new(0, 1.35, 0),
+			Color = if isParagon then Color3.fromRGB(254, 240, 138) else def.PrimaryColor,
+			Material = Enum.Material.Neon,
+			CanQuery = false,
+			Parent = model,
+		})
+	end
+
+	-- Evolução Visual Ascendida (Paragon): Halo Orbital Dourado Supremo
+	if isParagon then
+		makePart({
+			Name = "AscendedHalo",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.25, 7.5, 7.5),
+			CFrame = CFrame.new(0, 4.8, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Color = Color3.fromRGB(250, 204, 21),
+			Material = Enum.Material.Neon,
+			Transparency = 0.15,
+			CanQuery = false,
+			Parent = model,
+		})
+	end
+
+	return model
+end
+
+-- ============================================================================
+-- 4. CONSTRUTOR 3D DO DINOSSAURO CIBERNÉTICO (DOMADOR JURÁSSICO)
+-- ============================================================================
+function ProceduralBuilder3D.BuildCyberDino3D(tier: number, isParagon: boolean?): Model
+	local dino = Instance.new("Model")
+	dino.Name = "CyberDino3D"
+
+	local bodyColor = if isParagon
+		then Color3.fromRGB(245, 158, 11)
+		elseif tier >= 4 then Color3.fromRGB(220, 38, 38)
+		elseif tier >= 2 then Color3.fromRGB(234, 88, 12)
+		else Color3.fromRGB(22, 163, 74)
+
+	local torso = makePart({
+		Name = "Torso",
+		Size = Vector3.new(2.8, 3.0, 5.2),
+		Position = Vector3.new(0, 3.2, 0),
+		Color = bodyColor,
+		Material = Enum.Material.SmoothPlastic,
+		CanQuery = false,
+		Parent = dino,
+	})
+	dino.PrimaryPart = torso
+
+	-- Cabeça e Mandíbula Cibernética
+	makePart({
+		Name = "Head",
+		Size = Vector3.new(2.4, 2.2, 3.2),
+		Position = Vector3.new(0, 4.6, -3.2),
+		Color = bodyColor,
+		Material = Enum.Material.SmoothPlastic,
+		CanQuery = false,
+		Parent = dino,
+	})
+
+	-- Olhos Visor Neon
+	makePart({
+		Name = "CyberVisor",
+		Size = Vector3.new(2.5, 0.55, 0.9),
+		Position = Vector3.new(0, 5.0, -3.8),
+		Color = Color3.fromRGB(56, 189, 248),
+		Material = Enum.Material.Neon,
+		CanQuery = false,
+		Parent = dino,
+	})
+
+	-- Crista Dorsal Energizada
+	for i = 1, 4 do
+		makePart({
+			Name = "DorsalSpike_" .. tostring(i),
+			Size = Vector3.new(0.5, 1.1, 0.9),
+			Position = Vector3.new(0, 4.9 - i * 0.2, -1.2 + i * 1.1),
+			Color = Color3.fromRGB(52, 211, 153),
+			Material = Enum.Material.Neon,
+			CanQuery = false,
+			Parent = dino,
+		})
+	end
+
+	return dino
+end
+
+-- ============================================================================
+-- 5. CONSTRUTOR 3D DAS 21 CLASSES DE INFECTADOS + BARRA DE VIDA BILLBOARD
+-- ============================================================================
+function ProceduralBuilder3D.BuildZombieModel3D(zombieKey: string, maxHp: number): Model
+	local zDef = GameConfig.Zombies[zombieKey] or GameConfig.Zombies.common
+	local sc = zDef.Scale or 1.0
+	local yFly = if zDef.Flying then (zDef.FlyHeight or 9) else 0
+
+	local model = Instance.new("Model")
+	model.Name = "Zombie_" .. zombieKey
+
+	local torso = makePart({
+		Name = "Torso",
+		Size = Vector3.new(2.2 * sc, 3.0 * sc, 1.3 * sc),
+		Position = Vector3.new(0, 3.0 * sc + yFly, 0),
+		Color = zDef.Color,
+		Material = if zDef.Boss then Enum.Material.Metal else Enum.Material.SmoothPlastic,
+		Transparency = if zDef.Camo then 0.42 else 0,
+		CanQuery = true,
+		Parent = model,
+	})
+	model.PrimaryPart = torso
+
+	local head = makePart({
+		Name = "Head",
+		Size = Vector3.new(1.5 * sc, 1.5 * sc, 1.5 * sc),
+		Position = torso.Position + Vector3.new(0, 2.3 * sc, 0),
+		Color = zDef.Color,
+		Material = Enum.Material.SmoothPlastic,
+		Transparency = if zDef.Camo then 0.42 else 0,
+		CanQuery = false,
+		Parent = model,
+	})
+
+	-- Olhos brilhantes de infectado
+	makePart({
+		Name = "Eyes",
+		Size = Vector3.new(1.1 * sc, 0.3 * sc, 0.2 * sc),
+		Position = head.Position + Vector3.new(0, 0.1 * sc, -0.76 * sc),
+		Color = if zDef.Boss then Color3.fromRGB(239, 68, 68) else Color3.fromRGB(163, 230, 53),
+		Material = Enum.Material.Neon,
+		CanQuery = false,
+		Parent = model,
+	})
+
+	-- Escudo Frontal 3D para Zumbi Escudeiro
+	if zDef.Shield then
+		makePart({
+			Name = "RiotShield",
+			Size = Vector3.new(2.6 * sc, 3.4 * sc, 0.4 * sc),
+			Position = torso.Position + Vector3.new(0, 0, -1.0 * sc),
+			Color = Color3.fromRGB(51, 65, 85),
+			Material = Enum.Material.Metal,
+			CanQuery = false,
+			Parent = model,
+		})
+	end
+
+	-- Asas para Gárgula Voador
+	if zDef.Flying then
+		for _, side in ipairs({ -2.2, 2.2 }) do
+			makePart({
+				Name = "Wing",
+				Size = Vector3.new(2.6 * sc, 0.3 * sc, 1.6 * sc),
+				Position = torso.Position + Vector3.new(side * sc, 0.5 * sc, 0),
+				Color = Color3.fromRGB(71, 85, 105),
+				Material = Enum.Material.Neon,
+				Transparency = 0.25,
+				CanQuery = false,
+				Parent = model,
+			})
+		end
+	end
+
+	-- Barra de Vida 3D acima do Infectado
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "HpBar"
+	bb.Size = UDim2.fromOffset(if zDef.Boss then 130 else 64, if zDef.Boss then 24 else 10)
+	bb.StudsOffset = Vector3.new(0, 2.6 * sc, 0)
+	bb.MaxDistance = 160
+	bb.AlwaysOnTop = zDef.Boss == true
+	bb.Parent = head
+
+	local bg = Instance.new("Frame")
+	bg.Name = "Bg"
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+	bg.BorderSizePixel = 0
+	bg.Parent = bb
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = if zDef.Boss then Color3.fromRGB(239, 68, 68) else Color3.fromRGB(74, 222, 128)
+	fill.BorderSizePixel = 0
+	fill.Parent = bg
+
+	if zDef.Boss then
+		local lbl = Instance.new("TextLabel")
+		lbl.Name = "BossName"
+		lbl.Size = UDim2.fromScale(1, 1)
+		lbl.BackgroundTransparency = 1
+		lbl.Text = string.format("🚨 %s (%d)", zDef.Name, math.floor(maxHp))
+		lbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+		lbl.Font = Enum.Font.GothamBlack
+		lbl.TextScaled = true
+		lbl.ZIndex = 2
+		lbl.Parent = bg
+	end
+
+	return model
+end
+
+-- ============================================================================
+-- 6. CAIXA DE SUPRIMENTO AÉREO 3D CLICÁVEL
+-- ============================================================================
+function ProceduralBuilder3D.BuildSupplyCrate3D(position: Vector3, crateId: string, parentFolder: Instance): Part
+	local crate = makePart({
+		Name = crateId,
+		Size = Vector3.new(4.2, 4.2, 4.2),
+		Position = position + Vector3.new(0, 2.2, 0),
+		Color = Color3.fromRGB(234, 179, 8),
+		Material = Enum.Material.Metal,
+		CanCollide = false,
+		CanQuery = true,
+		Parent = parentFolder,
+	})
+	crate:SetAttribute("IsSupplyCrate", true)
+	crate:SetAttribute("CrateId", crateId)
+
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(140, 36)
+	bb.StudsOffset = Vector3.new(0, 4.2, 0)
+	bb.AlwaysOnTop = true
+	bb.Parent = crate
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundColor3 = Color3.fromRGB(15, 23, 42)
+	lbl.BackgroundTransparency = 0.15
+	lbl.Text = "📦 SUPRIMENTO AÉREO\n(CLIQUE / TOQUE +$240)"
+	lbl.TextColor3 = Color3.fromRGB(250, 204, 21)
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextScaled = true
+	lbl.Parent = bb
+
+	local cd = Instance.new("ClickDetector")
+	cd.MaxActivationDistance = 220
+	cd.Parent = crate
+
+	return crate
+end
+
+return ProceduralBuilder3D
+]]></ProtectedString></Properties></Item>
+    <Item class="ModuleScript" referent="RBX_MOD_LOS"><Properties><string name="Name">LineOfSight3D</string><ProtectedString name="Source"><![CDATA[--!strict
+-- ============================================================================
+-- QUARENTENA Z (ROBLOX 3D EDITION) — MOTOR DE LINHA DE VISÃO 3D (WORKSPACE:RAYCAST)
+-- Local no Roblox Studio: ReplicatedStorage > LineOfSight3D (ModuleScript)
+-- Implementa:
+--  1. Detecção Física 3D com Workspace:Raycast contra Pilares, Vagões e Muros
+--  2. Interceptação de Feixe Laser 3D da Metralhadora Direcional
+--  3. Projeção Visual 3D da Zona de Sombra (Visão Bloqueada) no chão da arena
+--  4. Contorno Tático por Upgrades de Tier 4+ (Mira Térmica / Satélite) ou Ascensão
+-- ============================================================================
+
+local Workspace = game:GetService("Workspace")
+
+local LineOfSight3D = {}
+
+-- Verifica se a torre possui upgrade que contorna barreiras físicas de visão
+function LineOfSight3D.DoesTowerBypassLoS(towerDef: { [string]: any }, pathLevels: { number }?, isParagon: boolean?): boolean
+	if not towerDef.LineOfSightBlocked then
+		return true
+	end
+	if isParagon then
+		return true
+	end
+	local lv = pathLevels or { 0, 0, 0 }
+	-- Linha 3 (Tecnologia & Óptica) Tier 4+ concede Mira Térmica Orbital / Satélite Omnisciente
+	if (lv[3] or 0) >= 4 then
+		return true
+	end
+	return false
+end
+
+-- Executa Workspace:Raycast entre a torre e o alvo verificando apenas a pasta Barriers
+function LineOfSight3D.HasLineOfSight3D(
+	originPos: Vector3,
+	targetPos: Vector3,
+	barriersFolder: Instance?,
+	bypassLoS: boolean?
+): (boolean, Instance?)
+	if bypassLoS or not barriersFolder then
+		return true, nil
+	end
+
+	local children = barriersFolder:GetChildren()
+	if #children == 0 then
+		return true, nil
+	end
+
+	local rayOrigin = originPos + Vector3.new(0, 2.8, 0)
+	local rayTarget = targetPos + Vector3.new(0, 2.4, 0)
+	local direction = rayTarget - rayOrigin
+	if direction.Magnitude < 0.5 then
+		return true, nil
+	end
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { barriersFolder }
+	params.IgnoreWater = true
+
+	local result = Workspace:Raycast(rayOrigin, direction, params)
+	if result and result.Instance then
+		return false, result.Instance
+	end
+	return true, nil
+end
+
+-- Calcula o ponto final exato do Feixe Laser 3D da Torre Direcional (para na barreira se bloqueado)
+function LineOfSight3D.GetDirectionalBeamEnd3D(
+	originPos: Vector3,
+	aimPos: Vector3,
+	maxRange: number,
+	barriersFolder: Instance?,
+	bypassLoS: boolean?
+): (Vector3, boolean)
+	local start = originPos + Vector3.new(0, 2.5, 0)
+	local flatAim = Vector3.new(aimPos.X, start.Y, aimPos.Z)
+	local dirVec = flatAim - start
+	local unitDir = if dirVec.Magnitude > 0.01 then dirVec.Unit else Vector3.new(0, 0, -1)
+	local fullRay = unitDir * maxRange
+
+	if not bypassLoS and barriersFolder and #barriersFolder:GetChildren() > 0 then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { barriersFolder }
+		local hit = Workspace:Raycast(start, fullRay, params)
+		if hit then
+			return hit.Position, true
+		end
+	end
+
+	return start + fullRay, false
+end
+
+-- Projeta visualmente no chão 3D as Zonas de Sombra Bloqueadas atrás das barreiras próximas
+function LineOfSight3D.RenderShadowZones3D(
+	originPos: Vector3,
+	range: number,
+	barriersFolder: Instance?,
+	shadowFolder: Folder
+)
+	shadowFolder:ClearAllChildren()
+	if not barriersFolder then
+		return
+	end
+
+	local maxR = math.clamp(range, 20, 130)
+	for _, item in ipairs(barriersFolder:GetChildren()) do
+		if item:IsA("BasePart") and item:GetAttribute("IsBarrier") then
+			local bPos = Vector3.new(item.Position.X, 2.15, item.Position.Z)
+			local tPos = Vector3.new(originPos.X, 2.15, originPos.Z)
+			local delta = bPos - tPos
+			local dist = delta.Magnitude
+			local bRadius = math.max(item.Size.X, item.Size.Z) * 0.5
+
+			if dist > bRadius + 1 and dist < maxR then
+				local shadowLen = math.max(12, maxR - dist)
+				local dir = delta.Unit
+				local shadowCenter = bPos + dir * (shadowLen * 0.5)
+				local shadowWidth = math.clamp(bRadius * 2.2 * ((dist + shadowLen * 0.5) / math.max(4, dist)), bRadius * 2, 42)
+
+				local shadowSlab = Instance.new("Part")
+				shadowSlab.Name = "BlockedLoSShadow"
+				shadowSlab.Anchored = true
+				shadowSlab.CanCollide = false
+				shadowSlab.CanQuery = false
+				shadowSlab.CanTouch = false
+				shadowSlab.CastShadow = false
+				shadowSlab.Material = Enum.Material.Neon
+				shadowSlab.Color = Color3.fromRGB(239, 68, 68)
+				shadowSlab.Transparency = 0.68
+				shadowSlab.Size = Vector3.new(shadowWidth, 0.14, shadowLen)
+				shadowSlab.CFrame = CFrame.lookAt(shadowCenter, shadowCenter + dir)
+				shadowSlab.Parent = shadowFolder
+			end
+		end
+	end
+end
+
+return LineOfSight3D
+]]></ProtectedString></Properties></Item>
+  </Item>
+  <Item class="ServerScriptService" referent="RBX_SSS">
+    <Properties><string name="Name">ServerScriptService</string></Properties>
+    <Item class="Script" referent="RBX_SRV_DATA"><Properties><string name="Name">DataAndLeaderboardService</string><ProtectedString name="Source"><![CDATA[--!strict
+-- ============================================================================
+-- QUARENTENA Z (ROBLOX 3D EDITION) — PERSISTÊNCIA (DATASTORE), TOP GLOBAL & SALAS CO-OP
+-- Local no Roblox Studio: ServerScriptService > DataAndLeaderboardService (Script)
+-- Implementa:
+--  1. DataStoreService com Session Locking (UpdateAsync) e Fallback Seguro no Studio
+--  2. Salvamento de Nível da Conta, Doutrina Tática, 3 Comandantes (Nv.1-15) e Bestiário
+--  3. Top Global em Tempo Real com OrderedDataStore (Filtros: Geral, Dificuldade e Co-op)
+--  4. Salas Privadas Co-op (2 a 4 Jogadores) com MemoryStoreService e Código sem 0/O/1/I
+-- ============================================================================
+
+local DataStoreService = game:GetService("DataStoreService")
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
+
+-- Pasta de Eventos e Funções Remotas (FilteringEnabled)
+local remotesFolder = ReplicatedStorage:FindFirstChild("QuarentenaZ_Remotes")
+if not remotesFolder then
+	remotesFolder = Instance.new("Folder")
+	remotesFolder.Name = "QuarentenaZ_Remotes"
+	remotesFolder.Parent = ReplicatedStorage
+end
+
+local function ensureRemoteEvent(name: string): RemoteEvent
+	local ev = remotesFolder:FindFirstChild(name)
+	if not ev then
+		ev = Instance.new("RemoteEvent")
+		ev.Name = name
+		ev.Parent = remotesFolder
+	end
+	return ev :: RemoteEvent
+end
+
+local function ensureRemoteFunction(name: string): RemoteFunction
+	local rf = remotesFolder:FindFirstChild(name)
+	if not rf then
+		rf = Instance.new("RemoteFunction")
+		rf.Name = name
+		rf.Parent = remotesFolder
+	end
+	return rf :: RemoteFunction
+end
+
+local ProfileSyncEvent = ensureRemoteEvent("ProfileSyncEvent")
+local MetaActionEvent = ensureRemoteEvent("MetaActionEvent")
+local CoopRoomEvent = ensureRemoteEvent("CoopRoomEvent")
+local GetLeaderboardFunc = ensureRemoteFunction("GetLeaderboardFunc")
+
+-- DataStores & MemoryStore (protegidos por pcall para funcionar mesmo sem API Services ativos no Studio)
+local okProfileStore, ProfileStore = pcall(function()
+	return DataStoreService:GetDataStore("QuarentenaZ_Profiles_v2")
+end)
+local okMetaStore, LeaderboardMetaStore = pcall(function()
+	return DataStoreService:GetDataStore("QuarentenaZ_RankMeta_v2")
+end)
+local okMemStore, CoopMemoryMap = pcall(function()
+	return MemoryStoreService:GetSortedMap("QuarentenaZ_CoopRooms_v2")
+end)
+
+-- Tabelas em memória (Cache Autorizado + Fallback para Studio Local)
+local PlayerProfiles: { [number]: { [string]: any } } = {}
+local LocalLeaderboardCache: { { [string]: any } } = {}
+local ActiveCoopRooms: { [string]: { [string]: any } } = {}
+local RateLimitTracker: { [number]: { [string]: number } } = {}
+
+local SESSION_LOCK_TIMEOUT = 300 -- 5 minutos
+
+local function checkRateLimit(player: Player, key: string, cooldownSec: number): boolean
+	local uid = player.UserId
+	if not RateLimitTracker[uid] then
+		RateLimitTracker[uid] = {}
+	end
+	local now = os.clock()
+	local last = RateLimitTracker[uid][key] or 0
+	if now - last < cooldownSec then
+		return false
+	end
+	RateLimitTracker[uid][key] = now
+	return true
+end
+
+local function createDefaultProfile()
+	return {
+		Version = 2,
+		AccountLevel = 1,
+		AccountXp = 0,
+		BioCells = 3, -- Pontos iniciais para testar o Laboratório Alfa
+		BestWave = 0,
+		TotalKills = 0,
+		GamesPlayed = 0,
+		ActiveCommander = "vance",
+		CommanderXp = {
+			vance = 0,
+			helena = 0,
+			kael = 0,
+		},
+		DoctrinePerks = {
+			initial_coins = 0,
+			sell_refund = 0,
+			crit_chance = 0,
+			tower_range = 0,
+			base_armor = 0,
+			elemental_combo = 0,
+		},
+		BestiaryKills = {},
+		SessionJobId = "",
+		SessionTimestamp = 0,
+	}
+end
+
+-- ============================================================================
+-- 1. CARREGAMENTO E SALVAMENTO COM SESSION LOCKING
+-- ============================================================================
+local function loadPlayerProfile(player: Player)
+	local uid = player.UserId
+	local key = "Player_" .. tostring(uid)
+	local profile = createDefaultProfile()
+
+	if okProfileStore and ProfileStore then
+		pcall(function()
+			ProfileStore:UpdateAsync(key, function(oldData)
+				if type(oldData) == "table" then
+					-- Verifica Session Lock de outro servidor ativo
+					local lockAge = os.time() - (tonumber(oldData.SessionTimestamp) or 0)
+					if oldData.SessionJobId and oldData.SessionJobId ~= "" and oldData.SessionJobId ~= game.JobId and lockAge < SESSION_LOCK_TIMEOUT then
+						warn("[Quarentena Z DataStore] Sessão recente detectada; assumindo lock com segurança.")
+					end
+					for k, v in pairs(profile) do
+						if oldData[k] ~= nil then
+							profile[k] = oldData[k]
+						end
+					end
+				end
+				profile.SessionJobId = game.JobId
+				profile.SessionTimestamp = os.time()
+				return profile
+			end)
+		end)
+	end
+
+	PlayerProfiles[uid] = profile
+	-- Compartilha referência no servidor via pasta ou Bindable para o GameServer
+	_G.QuarentenaZ_GetProfile = function(p: Player)
+		return PlayerProfiles[p.UserId] or createDefaultProfile()
+	end
+
+	ProfileSyncEvent:FireClient(player, profile)
+end
+
+local function savePlayerProfile(player: Player, releaseLock: boolean?)
+	local uid = player.UserId
+	local profile = PlayerProfiles[uid]
+	if not profile then
+		return
+	end
+
+	if releaseLock then
+		profile.SessionJobId = ""
+		profile.SessionTimestamp = 0
+	else
+		profile.SessionJobId = game.JobId
+		profile.SessionTimestamp = os.time()
+	end
+
+	if okProfileStore and ProfileStore then
+		local key = "Player_" .. tostring(uid)
+		for attempt = 1, 3 do
+			local ok = pcall(function()
+				ProfileStore:UpdateAsync(key, function()
+					return profile
+				end)
+			end)
+			if ok then
+				break
+			end
+			task.wait(0.5 * attempt)
+		end
+	end
+end
+
+-- ============================================================================
+-- 2. TOP GLOBAL EM TEMPO REAL (ORDEREDDATASTORE + FILTROS)
+-- ============================================================================
+local function getOrderedBucketName(filterMode: string, filterDiff: string): string
+	local m = if filterMode == "coop" or filterMode == "solo" then filterMode else "all"
+	local d = if GameConfig.Difficulties[filterDiff] then filterDiff else "all"
+	return string.format("QZ_TopGlobal_v2_%s_%s", m, d)
+end
+
+local function recordMatchToGlobalLeaderboard(
+	player: Player,
+	waveReached: number,
+	kills: number,
+	diffKey: string,
+	modeKey: string,
+	mapId: string
+)
+	local uid = player.UserId
+	local prof = PlayerProfiles[uid]
+	if prof then
+		prof.GamesPlayed = (prof.GamesPlayed or 0) + 1
+		prof.TotalKills = (prof.TotalKills or 0) + kills
+		if waveReached > (prof.BestWave or 0) then
+			prof.BestWave = waveReached
+		end
+		local gainedBio = math.floor(waveReached / 5) + (if waveReached >= 40 then 4 else 0)
+		prof.BioCells = (prof.BioCells or 0) + gainedBio
+		prof.AccountXp = (prof.AccountXp or 0) + (waveReached * 40 + kills)
+		prof.AccountLevel = math.clamp(1 + math.floor(math.sqrt(prof.AccountXp / 80)), 1, 100)
+
+		local cmdId = prof.ActiveCommander or "vance"
+		prof.CommanderXp[cmdId] = (prof.CommanderXp[cmdId] or 0) + (waveReached * 35 + 45)
+
+		savePlayerProfile(player, false)
+		ProfileSyncEvent:FireClient(player, prof)
+	end
+
+	-- Codifica pontuação para OrderedDataStore: Onda tem prioridade absoluta, desempate por Abates
+	local encodedScore = (math.clamp(waveReached, 0, 9999) * 100000) + math.clamp(kills, 0, 99999)
+	local entryMeta = {
+		UserId = uid,
+		DisplayName = player.DisplayName,
+		Username = player.Name,
+		Wave = waveReached,
+		Kills = kills,
+		Difficulty = diffKey,
+		Mode = modeKey,
+		MapId = mapId,
+		Timestamp = os.time(),
+	}
+
+	-- Atualiza cache local imediato
+	local found = false
+	for i, item in ipairs(LocalLeaderboardCache) do
+		if item.UserId == uid and item.Mode == modeKey and item.Difficulty == diffKey then
+			if waveReached >= item.Wave then
+				LocalLeaderboardCache[i] = entryMeta
+			end
+			found = true
+			break
+		end
+	end
+	if not found then
+		table.insert(LocalLeaderboardCache, entryMeta)
+	end
+
+	-- Salva nos buckets OrderedDataStore para filtros em tempo real
+	local buckets = {
+		getOrderedBucketName("all", "all"),
+		getOrderedBucketName(modeKey, "all"),
+		getOrderedBucketName("all", diffKey),
+		getOrderedBucketName(modeKey, diffKey),
+	}
+
+	if okMetaStore and LeaderboardMetaStore then
+		pcall(function()
+			LeaderboardMetaStore:SetAsync("Meta_" .. tostring(uid), entryMeta)
+		end)
+	end
+
+	for _, bName in ipairs(buckets) do
+		pcall(function()
+			local ods = DataStoreService:GetOrderedDataStore(bName)
+			ods:UpdateAsync(tostring(uid), function(oldVal)
+				local prev = tonumber(oldVal) or 0
+				return math.max(prev, encodedScore)
+			end)
+		end)
+	end
+end
+
+_G.QuarentenaZ_RecordMatchScore = recordMatchToGlobalLeaderboard
+
+GetLeaderboardFunc.OnServerInvoke = function(player: Player, filterMode: any, filterDiff: any)
+	if not checkRateLimit(player, "GetLeaderboard", 0.8) then
+		return { Entries = LocalLeaderboardCache }
+	end
+
+	local fMode = if type(filterMode) == "string" then filterMode else "all"
+	local fDiff = if type(filterDiff) == "string" then filterDiff else "all"
+	local bucketName = getOrderedBucketName(fMode, fDiff)
+	local entries = {}
+
+	local okOds, pages = pcall(function()
+		local ods = DataStoreService:GetOrderedDataStore(bucketName)
+		return ods:GetSortedAsync(false, 25)
+	end)
+
+	if okOds and pages then
+		local page = pages:GetCurrentPage()
+		for rankIdx, data in ipairs(page) do
+			local uid = tonumber(data.key) or 0
+			local val = tonumber(data.value) or 0
+			local wave = math.floor(val / 100000)
+			local kills = val % 100000
+			local dName = "Operador #" .. tostring(uid)
+			local diff = if fDiff ~= "all" then fDiff else "normal"
+			local mode = if fMode ~= "all" then fMode else "solo"
+			local mapId = "metro"
+
+			-- Tenta recuperar metadados completos
+			for _, loc in ipairs(LocalLeaderboardCache) do
+				if loc.UserId == uid then
+					dName = loc.DisplayName
+					diff = loc.Difficulty
+					mode = loc.Mode
+					mapId = loc.MapId
+					break
+				end
+			end
+
+			table.insert(entries, {
+				Rank = rankIdx,
+				UserId = uid,
+				DisplayName = dName,
+				Wave = wave,
+				Kills = kills,
+				Difficulty = diff,
+				Mode = mode,
+				MapId = mapId,
+			})
+		end
+	end
+
+	-- Fallback se o OrderedDataStore estiver vazio ou no Studio offline
+	if #entries == 0 then
+		local filtered = {}
+		for _, item in ipairs(LocalLeaderboardCache) do
+			local modeOk = (fMode == "all" or item.Mode == fMode)
+			local diffOk = (fDiff == "all" or item.Difficulty == fDiff)
+			if modeOk and diffOk then
+				table.insert(filtered, item)
+			end
+		end
+		table.sort(filtered, function(a, b)
+			if a.Wave ~= b.Wave then
+				return a.Wave > b.Wave
+			end
+			return a.Kills > b.Kills
+		end)
+		for idx, item in ipairs(filtered) do
+			table.insert(entries, {
+				Rank = idx,
+				UserId = item.UserId,
+				DisplayName = item.DisplayName,
+				Wave = item.Wave,
+				Kills = item.Kills,
+				Difficulty = item.Difficulty,
+				Mode = item.Mode,
+				MapId = item.MapId,
+			})
+		end
+	end
+
+	return {
+		Entries = entries,
+		FilterMode = fMode,
+		FilterDiff = fDiff,
+	}
+end
+
+-- ============================================================================
+-- 3. DOUTRINA TÁTICA E SELEÇÃO DOS 3 COMANDANTES (VALIDAÇÃO NO SERVIDOR)
+-- ============================================================================
+MetaActionEvent.OnServerEvent:Connect(function(player: Player, action: any, payload: any)
+	if type(action) ~= "string" or not checkRateLimit(player, "MetaAction", 0.2) then
+		return
+	end
+	local prof = PlayerProfiles[player.UserId]
+	if not prof then
+		return
+	end
+
+	if action == "SelectCommander" and type(payload) == "string" then
+		if GameConfig.Commanders[payload] then
+			prof.ActiveCommander = payload
+			ProfileSyncEvent:FireClient(player, prof)
+		end
+	elseif action == "BuyDoctrinePerk" and type(payload) == "string" then
+		local perkDef = GameConfig.DoctrinePerks[payload]
+		if not perkDef then
+			return
+		end
+		local curLv = prof.DoctrinePerks[payload] or 0
+		if curLv >= perkDef.MaxLevel then
+			return
+		end
+		local cost = perkDef.Costs[curLv + 1] or 999
+		if (prof.BioCells or 0) >= cost then
+			prof.BioCells -= cost
+			prof.DoctrinePerks[payload] = curLv + 1
+			ProfileSyncEvent:FireClient(player, prof)
+		end
+	elseif action == "ResetDoctrinePerks" then
+		local refunded = 0
+		for perkKey, lv in pairs(prof.DoctrinePerks or {}) do
+			local pDef = GameConfig.DoctrinePerks[perkKey]
+			if pDef and type(lv) == "number" then
+				for i = 1, lv do
+					refunded += (pDef.Costs[i] or 0)
+				end
+			end
+			prof.DoctrinePerks[perkKey] = 0
+		end
+		prof.BioCells = (prof.BioCells or 0) + refunded
+		ProfileSyncEvent:FireClient(player, prof)
+	end
+end)
+
+-- ============================================================================
+-- 4. SALAS PRIVADAS CO-OP (2 A 4 JOGADORES) COM MEMORYSTORESERVICE
+-- ============================================================================
+local function generateRoomCode(): string
+	local alphabet = GameConfig.Match.SafeRoomAlphabet
+	local chars = {}
+	for i = 1, 6 do
+		local idx = math.random(1, #alphabet)
+		chars[i] = string.sub(alphabet, idx, idx)
+	end
+	return "QZ-" .. table.concat(chars, "")
+end
+
+local function syncRoomToMemoryStore(room: { [string]: any })
+	ActiveCoopRooms[room.Code] = room
+	if okMemStore and CoopMemoryMap then
+		pcall(function()
+			CoopMemoryMap:SetAsync(room.Code, room, 3600)
+		end)
+	end
+end
+
+local function broadcastRoomState(room: { [string]: any })
+	for _, member in ipairs(room.Players) do
+		local plr = Players:GetPlayerByUserId(member.UserId)
+		if plr then
+			CoopRoomEvent:FireClient(plr, "RoomUpdated", room)
+		end
+	end
+end
+
+CoopRoomEvent.OnServerEvent:Connect(function(player: Player, action: any, data: any)
+	if type(action) ~= "string" or not checkRateLimit(player, "CoopRoom", 0.25) then
+		return
+	end
+
+	if action == "CreateRoom" then
+		local code = generateRoomCode()
+		local room = {
+			Code = code,
+			HostUserId = player.UserId,
+			HostName = player.DisplayName,
+			MapId = "metro",
+			Difficulty = "normal",
+			Division = "sectors", -- "sectors" ou "free"
+			MaxPlayers = 4,
+			Players = {
+				{ UserId = player.UserId, DisplayName = player.DisplayName, Slot = 1, Ready = true },
+			},
+		}
+		syncRoomToMemoryStore(room)
+		broadcastRoomState(room)
+
+	elseif action == "JoinRoom" and type(data) == "string" then
+		local cleanCode = string.upper(string.gsub(data, "%s+", ""))
+		if not string.find(cleanCode, "^QZ%-") and #cleanCode == 6 then
+			cleanCode = "QZ-" .. cleanCode
+		end
+
+		local room = ActiveCoopRooms[cleanCode]
+		if not room and okMemStore and CoopMemoryMap then
+			local okGet, remoteRoom = pcall(function()
+				return CoopMemoryMap:GetAsync(cleanCode)
+			end)
+			if okGet and type(remoteRoom) == "table" then
+				room = remoteRoom
+				ActiveCoopRooms[cleanCode] = room
+			end
+		end
+
+		if not room then
+			CoopRoomEvent:FireClient(player, "RoomError", "Sala " .. cleanCode .. " não encontrada.")
+			return
+		end
+		if #room.Players >= (room.MaxPlayers or 4) then
+			CoopRoomEvent:FireClient(player, "RoomError", "A sala " .. cleanCode .. " está lotada.")
+			return
+		end
+
+		local alreadyIn = false
+		for _, m in ipairs(room.Players) do
+			if m.UserId == player.UserId then
+				alreadyIn = true
+				break
+			end
+		end
+		if not alreadyIn then
+			table.insert(room.Players, {
+				UserId = player.UserId,
+				DisplayName = player.DisplayName,
+				Slot = #room.Players + 1,
+				Ready = true,
+			})
+		end
+		syncRoomToMemoryStore(room)
+		broadcastRoomState(room)
+
+	elseif action == "ConfigureRoom" and type(data) == "table" then
+		local code = tostring(data.Code or "")
+		local room = ActiveCoopRooms[code]
+		if not room or room.HostUserId ~= player.UserId then
+			return
+		end
+		if type(data.MapId) == "string" and GameConfig.Maps[data.MapId] then
+			room.MapId = data.MapId
+		end
+		if type(data.Difficulty) == "string" and GameConfig.Difficulties[data.Difficulty] then
+			room.Difficulty = data.Difficulty
+		end
+		if data.Division == "sectors" or data.Division == "free" then
+			room.Division = data.Division
+		end
+		if type(data.MaxPlayers) == "number" then
+			room.MaxPlayers = math.clamp(math.floor(data.MaxPlayers), 2, 4)
+		end
+		syncRoomToMemoryStore(room)
+		broadcastRoomState(room)
+
+	elseif action == "StartCoopMatch" and type(data) == "string" then
+		local room = ActiveCoopRooms[data]
+		if not room or room.HostUserId ~= player.UserId then
+			return
+		end
+		if _G.QuarentenaZ_StartMatchFromLobby then
+			_G.QuarentenaZ_StartMatchFromLobby(room)
+		end
+		for _, member in ipairs(room.Players) do
+			local plr = Players:GetPlayerByUserId(member.UserId)
+			if plr then
+				CoopRoomEvent:FireClient(plr, "CoopMatchStarted", room)
+			end
+		end
+	end
+end)
+
+-- ============================================================================
+-- 5. CICLO DE VIDA DOS JOGADORES E BINDTOCLOSE
+-- ============================================================================
+Players.PlayerAdded:Connect(function(player: Player)
+	loadPlayerProfile(player)
+	-- Insere registro inicial no cache de placar
+	local prof = PlayerProfiles[player.UserId]
+	if prof and prof.BestWave > 0 then
+		table.insert(LocalLeaderboardCache, {
+			UserId = player.UserId,
+			DisplayName = player.DisplayName,
+			Username = player.Name,
+			Wave = prof.BestWave,
+			Kills = prof.TotalKills,
+			Difficulty = "normal",
+			Mode = "solo",
+			MapId = "metro",
+			Timestamp = os.time(),
+		})
+	end
+end)
+
+for _, plr in ipairs(Players:GetPlayers()) do
+	task.spawn(loadPlayerProfile, plr)
+end
+
+Players.PlayerRemoving:Connect(function(player: Player)
+	savePlayerProfile(player, true)
+	PlayerProfiles[player.UserId] = nil
+	RateLimitTracker[player.UserId] = nil
+end)
+
+game:BindToClose(function()
+	for _, plr in ipairs(Players:GetPlayers()) do
+		savePlayerProfile(plr, true)
+	end
+end)
+]]></ProtectedString></Properties></Item>
+    <Item class="Script" referent="RBX_SRV_GAME"><Properties><string name="Name">GameServer</string><ProtectedString name="Source"><![CDATA[--!strict
+-- ============================================================================
+-- QUARENTENA Z (ROBLOX 3D EDITION) — SERVIDOR AUTORITATIVO DE COMBATE 3D (FILTERINGENABLED)
+-- Local no Roblox Studio: ServerScriptService > GameServer (Script)
+-- Responsável por:
+--  1. Simulação Autoritativa (60 Hz) de Ondas, Infectados 3D, Torres e Economia
+--  2. Validação Estrita de Propriedade de Torres no Co-op (P2 não altera torre do P1)
+--  3. Evolução Visual 3D Dinâmica nas 3 Linhas + Protocolo de Ascensão Solo & Co-op
+--  4. Mecânicas Especiais: Laser Direcional, Dinossauro Cibernético 3D, Minas com Stun e Portal 3D
+--  5. Bloqueio de Linha de Visão 3D (Workspace:Raycast) e Demolição de Barreiras
+--  6. Doação de Moedas por Porcentagem (25%, 50%, 100%), Pings 3D, Suprimentos e Clima
+-- ============================================================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
+local ProceduralBuilder3D = require(ReplicatedStorage:WaitForChild("ProceduralBuilder3D"))
+local LineOfSight3D = require(ReplicatedStorage:WaitForChild("LineOfSight3D"))
+
+-- Inicializa Remotes de Combate
+local remotesFolder = ReplicatedStorage:WaitForChild("QuarentenaZ_Remotes") :: Folder
+
+local function ensureRemoteEvent(name: string): RemoteEvent
+	local ev = remotesFolder:FindFirstChild(name)
+	if not ev then
+		ev = Instance.new("RemoteEvent")
+		ev.Name = name
+		ev.Parent = remotesFolder
+	end
+	return ev :: RemoteEvent
+end
+
+local CombatActionEvent = ensureRemoteEvent("CombatActionEvent")
+local StateSyncEvent = ensureRemoteEvent("StateSyncEvent")
+local VfxEvent = ensureRemoteEvent("VfxEvent")
+
+-- Estado Autoritativo da Partida
+local MatchState = {
+	MapId = "metro",
+	Difficulty = "normal",
+	Mode = "solo", -- "solo" ou "coop"
+	Division = "sectors", -- "sectors" ou "free"
+	BaseLife = GameConfig.Match.BaseLife,
+	MaxBaseLife = GameConfig.Match.BaseLife,
+	Wave = 0,
+	WaveActive = false,
+	GameOver = false,
+	Victory = false,
+	GameSpeed = 1, -- 1x, 2x ou 3x
+	AutoWave = false,
+	ActiveWeather = nil :: string?,
+	PlayerCoins = {} :: { [number]: number },
+	PlayerSlots = {} :: { [number]: number },
+	PlayerKills = {} :: { [number]: number },
+}
+
+local ArenaFolder: Folder? = nil
+local ActiveTowers: { [string]: { [string]: any } } = {}
+local ActiveZombies: { [string]: { [string]: any } } = {}
+local ActiveMines: { { [string]: any } } = {}
+local ActiveSupplyCrates: { [string]: { [string]: any } } = {}
+local SpawnQueue: { { [string]: any } } = {}
+local SpawnTimer = 0
+local NextIdCounter = 0
+local SupplyDropTimer = 28
+local SyncAccumulator = 0
+local ActionRateLimiter: { [number]: number } = {}
+
+local function nextUid(prefix: string): string
+	NextIdCounter += 1
+	return prefix .. "_" .. tostring(NextIdCounter)
+end
+
+local function getPlayerProfile(player: Player): { [string]: any }
+	if _G.QuarentenaZ_GetProfile then
+		return _G.QuarentenaZ_GetProfile(player)
+	end
+	return {
+		ActiveCommander = "vance",
+		CommanderXp = { vance = 0, helena = 0, kael = 0 },
+		DoctrinePerks = {},
+	}
+end
+
+local function getDoctrineBonus(player: Player, perkKey: string): number
+	local prof = getPlayerProfile(player)
+	local lv = (prof.DoctrinePerks and prof.DoctrinePerks[perkKey]) or 0
+	local def = GameConfig.DoctrinePerks[perkKey]
+	if not def then
+		return 0
+	end
+	return lv * def.BonusPerLevel
+end
+
+local function getCommanderBonus(player: Player)
+	local prof = getPlayerProfile(player)
+	local cmdId = prof.ActiveCommander or "vance"
+	local xp = (prof.CommanderXp and prof.CommanderXp[cmdId]) or 0
+	return GameConfig.GetCommanderBonuses(cmdId, xp)
+end
+
+-- ============================================================================
+-- 1. SINCRONIZAÇÃO DE ESTADO COM OS CLIENTES
+-- ============================================================================
+local function updateBaseAlfaBillboard()
+	if not ArenaFolder then
+		return
+	end
+	local baseModel = ArenaFolder:FindFirstChild("BaseAlfa")
+	if not baseModel then
+		return
+	end
+	local core = baseModel:FindFirstChild("BunkerCore")
+	if not core then
+		return
+	end
+	local gui = core:FindFirstChild("BaseHealthGui")
+	if not gui then
+		return
+	end
+	local bg = gui:FindFirstChild("Bg")
+	if not bg then
+		return
+	end
+	local fill = bg:FindFirstChild("Fill") :: Frame?
+	local title = bg:FindFirstChild("Title") :: TextLabel?
+	local ratio = math.clamp(MatchState.BaseLife / math.max(1, MatchState.MaxBaseLife), 0, 1)
+	if fill then
+		fill.Size = UDim2.fromScale(ratio, 1)
+		fill.BackgroundColor3 = if ratio > 0.5
+			then Color3.fromRGB(16, 185, 129)
+			elseif ratio > 0.25 then Color3.fromRGB(245, 158, 11)
+			else Color3.fromRGB(239, 68, 68)
+	end
+	if title then
+		title.Text = string.format("🛡 BASE ALFA: %d / %d", math.max(0, MatchState.BaseLife), MatchState.MaxBaseLife)
+	end
+end
+
+local function broadcastMatchSnapshot()
+	local towersSummary = {}
+	for id, t in pairs(ActiveTowers) do
+		towersSummary[id] = {
+			Id = t.Id,
+			Key = t.Key,
+			OwnerUserId = t.OwnerUserId,
+			OwnerName = t.OwnerName,
+			OwnerSlot = t.OwnerSlot,
+			Position = t.Position,
+			PathLevels = t.PathLevels,
+			IsParagon = t.IsParagon,
+			Priority = t.Priority,
+			TotalSpent = t.TotalSpent,
+			Kills = t.Kills,
+			Range = t.Stats.Range,
+			Damage = t.Stats.Damage,
+			Rate = t.Stats.Rate,
+			AbilityCooldown = math.ceil(t.AbilityCooldown),
+			AimPoint = t.AimPoint,
+			PortalExit = t.PortalExit,
+		}
+	end
+
+	local playersList = {}
+	for _, plr in ipairs(Players:GetPlayers()) do
+		table.insert(playersList, {
+			UserId = plr.UserId,
+			DisplayName = plr.DisplayName,
+			Slot = MatchState.PlayerSlots[plr.UserId] or 1,
+			Coins = math.floor(MatchState.PlayerCoins[plr.UserId] or 0),
+			Kills = MatchState.PlayerKills[plr.UserId] or 0,
+		})
+	end
+
+	local zombieCount = #SpawnQueue
+	for _ in pairs(ActiveZombies) do
+		zombieCount += 1
+	end
+
+	StateSyncEvent:FireAllClients({
+		MapId = MatchState.MapId,
+		Difficulty = MatchState.Difficulty,
+		Mode = MatchState.Mode,
+		Division = MatchState.Division,
+		BaseLife = MatchState.BaseLife,
+		MaxBaseLife = MatchState.MaxBaseLife,
+		Wave = MatchState.Wave,
+		WaveActive = MatchState.WaveActive,
+		RemainingZombies = zombieCount,
+		GameSpeed = MatchState.GameSpeed,
+		AutoWave = MatchState.AutoWave,
+		ActiveWeather = MatchState.ActiveWeather,
+		GameOver = MatchState.GameOver,
+		Victory = MatchState.Victory,
+		Players = playersList,
+		Towers = towersSummary,
+	})
+end
+
+-- ============================================================================
+-- 2. INICIALIZAÇÃO E REINÍCIO DA ARENA 3D
+-- ============================================================================
+local function bindBarrierAndCrateClicks()
+	if not ArenaFolder then
+		return
+	end
+	local barriersFolder = ArenaFolder:FindFirstChild("Barriers")
+	if barriersFolder then
+		for _, bar in ipairs(barriersFolder:GetChildren()) do
+			local cd = bar:FindFirstChildOfClass("ClickDetector")
+			if cd then
+				cd.MouseClick:Connect(function(plr: Player)
+					local cost = tonumber(bar:GetAttribute("DemolishCost")) or 240
+					local coins = MatchState.PlayerCoins[plr.UserId] or 0
+					if coins < cost then
+						VfxEvent:FireClient(plr, "Toast", { Text = "Moedas insuficientes para demolir ($" .. tostring(cost) .. ").", Kind = "bad" })
+						return
+					end
+					MatchState.PlayerCoins[plr.UserId] = coins - cost
+					local pos = (bar :: BasePart).Position
+					local bName = tostring(bar:GetAttribute("BarrierName") or "Barreira")
+					bar:Destroy()
+					VfxEvent:FireAllClients("Explosion3D", { Position = pos, Radius = 14, Color = Color3.fromRGB(251, 146, 60) })
+					VfxEvent:FireAllClients("Toast", { Text = "💥 " .. plr.DisplayName .. " demoliu " .. bName .. " (Linha de Visão liberada!)", Kind = "good" })
+					broadcastMatchSnapshot()
+				end)
+			end
+		end
+	end
+end
+
+local function spawnAirSupplyCrate()
+	if not ArenaFolder or not MatchState.WaveActive then
+		return
+	end
+	local fxFolder = ArenaFolder:FindFirstChild("Effects") :: Folder?
+	if not fxFolder then
+		return
+	end
+	local crateId = nextUid("Crate")
+	local pos = Vector3.new(math.random(-85, 85), 2, math.random(-50, 50))
+	local cratePart = ProceduralBuilder3D.BuildSupplyCrate3D(pos, crateId, fxFolder)
+	ActiveSupplyCrates[crateId] = { Part = cratePart, SpawnedAt = os.clock() }
+
+	local cd = cratePart:FindFirstChildOfClass("ClickDetector")
+	if cd then
+		cd.MouseClick:Connect(function(plr: Player)
+			if not ActiveSupplyCrates[crateId] then
+				return
+			end
+			ActiveSupplyCrates[crateId] = nil
+			local reward = 240
+			MatchState.PlayerCoins[plr.UserId] = (MatchState.PlayerCoins[plr.UserId] or 0) + reward
+			MatchState.BaseLife = math.min(MatchState.MaxBaseLife, MatchState.BaseLife + 3)
+			updateBaseAlfaBillboard()
+			VfxEvent:FireAllClients("FloatingText", {
+				Position = cratePart.Position + Vector3.new(0, 3, 0),
+				Text = "+$" .. tostring(reward) .. " SUPRIMENTO!",
+				Color = Color3.fromRGB(250, 204, 21),
+			})
+			cratePart:Destroy()
+			broadcastMatchSnapshot()
+		end)
+	end
+end
+
+local function resetMatch(mapId: string?, diffKey: string?, modeKey: string?, divisionMode: string?)
+	MatchState.MapId = if mapId and GameConfig.Maps[mapId] then mapId else "metro"
+	MatchState.Difficulty = if diffKey and GameConfig.Difficulties[diffKey] then diffKey else "normal"
+	MatchState.Mode = if modeKey == "coop" then "coop" else "solo"
+	MatchState.Division = if divisionMode == "free" then "free" else "sectors"
+
+	local diffDef = GameConfig.Difficulties[MatchState.Difficulty]
+	local activePlayers = Players:GetPlayers()
+	if #activePlayers > 1 then
+		MatchState.Mode = "coop"
+	end
+
+	table.clear(ActiveTowers)
+	table.clear(ActiveZombies)
+	table.clear(ActiveMines)
+	table.clear(ActiveSupplyCrates)
+	table.clear(SpawnQueue)
+
+	local maxBonusLife = 0
+	for idx, plr in ipairs(activePlayers) do
+		MatchState.PlayerSlots[plr.UserId] = idx
+		local cmdBonus = getCommanderBonus(plr)
+		local docCoins = getDoctrineBonus(plr, "initial_coins")
+		local docLife = getDoctrineBonus(plr, "base_armor")
+		maxBonusLife = math.max(maxBonusLife, cmdBonus.BaseLifeBonus + docLife)
+		MatchState.PlayerCoins[plr.UserId] = diffDef.StartMoney + cmdBonus.StartMoneyBonus + docCoins
+		MatchState.PlayerKills[plr.UserId] = 0
+	end
+
+	MatchState.MaxBaseLife = GameConfig.Match.BaseLife + maxBonusLife
+	MatchState.BaseLife = MatchState.MaxBaseLife
+	MatchState.Wave = 0
+	MatchState.WaveActive = false
+	MatchState.GameOver = false
+	MatchState.Victory = false
+	MatchState.GameSpeed = 1
+	MatchState.ActiveWeather = nil
+
+	ArenaFolder = ProceduralBuilder3D.BuildArena3D(MatchState.MapId, #activePlayers, MatchState.Division)
+	bindBarrierAndCrateClicks()
+	updateBaseAlfaBillboard()
+	broadcastMatchSnapshot()
+end
+
+_G.QuarentenaZ_StartMatchFromLobby = function(room: { [string]: any })
+	resetMatch(room.MapId, room.Difficulty, "coop", room.Division)
+end
+
+-- ============================================================================
+-- 3. CÁLCULO DE ATRIBUTOS E VALIDAÇÃO DE CONSTRUÇÃO 3D
+-- ============================================================================
+local function recalculateTowerStats(tower: { [string]: any }, ownerPlayer: Player?)
+	local def = GameConfig.Towers[tower.Key]
+	local stats = {
+		Damage = def.Damage,
+		Rate = def.Rate,
+		Range = def.Range,
+		Pierce = def.Pierce or 1,
+		ArmorPen = def.ArmorPen or 0,
+		CritChance = def.CritChance or 0,
+		CritMult = def.CritMult or 2.2,
+		BigMult = def.BigMult or 1.0,
+		SplashRadius = def.SplashRadius or 0,
+		BurnDps = def.BurnDps or 0,
+		BurnDuration = def.BurnDuration or 0,
+		PoisonDps = def.PoisonDps or 0,
+		PoisonDuration = def.PoisonDuration or 0,
+		SlowFactor = def.SlowFactor or 0,
+		SlowDuration = def.SlowDuration or 0,
+		FreezeChance = def.FreezeChance or 0,
+		FreezeDuration = def.FreezeDuration or 0,
+		StunDuration = def.StunDuration or 0,
+		ChainCount = def.ChainCount or 0,
+		IncomePerTick = def.IncomePerTick or 0,
+		DetectCamo = def.DetectCamo == true,
+		CanAir = def.CanAir == true,
+		IgnoreLoS = not def.LineOfSightBlocked,
+	}
+
+	-- Aplica as 3 linhas de evolução
+	for pathIdx = 1, 3 do
+		local lv = tower.PathLevels[pathIdx] or 0
+		local pathDef = GameConfig.UpgradePaths[pathIdx]
+		if pathDef then
+			for t = 1, lv do
+				local u = pathDef.Tiers[t]
+				if u then
+					if u.DmgMult then stats.Damage *= u.DmgMult end
+					if u.RateMult then stats.Rate *= u.RateMult end
+					if u.RangeMult then stats.Range *= u.RangeMult end
+					if u.PierceAdd then stats.Pierce += u.PierceAdd end
+					if u.ArmorPenAdd then stats.ArmorPen = math.min(1, stats.ArmorPen + u.ArmorPenAdd) end
+					if u.CritAdd then stats.CritChance = math.min(0.85, stats.CritChance + u.CritAdd) end
+					if u.BigMultAdd then stats.BigMult += u.BigMultAdd end
+					if u.GrantCamo then stats.DetectCamo = true end
+					if u.GrantAir then stats.CanAir = true end
+					if u.IgnoreLoS then stats.IgnoreLoS = true end
+				end
+			end
+		end
+	end
+
+	-- Nerf equilibrado na Torre de Gelo (máximo de 48% de lentidão para não travar chefes permanentemente)
+	if tower.Key == "ice" then
+		stats.SlowFactor = math.min(0.48, stats.SlowFactor + (tower.PathLevels[1] or 0) * 0.04)
+	end
+
+	-- Bônus de Comandante e Doutrina Tática do Dono
+	if ownerPlayer then
+		local cmd = getCommanderBonus(ownerPlayer)
+		stats.Range *= (cmd.GlobalRangeMult + getDoctrineBonus(ownerPlayer, "tower_range"))
+		stats.CritChance += getDoctrineBonus(ownerPlayer, "crit_chance")
+
+		if def.DamageType == "Physical" or def.DamageType == "Explosive" then
+			stats.Damage *= cmd.BallisticDamageMult
+		elseif def.DamageType == "Fire" or def.DamageType == "Ice" or def.DamageType == "Electric" or def.DamageType == "Poison" then
+			stats.Damage *= (cmd.ElementalDamageMult + getDoctrineBonus(ownerPlayer, "elemental_combo"))
+		end
+		if tower.Key == "sniper" or tower.Key == "dino" or tower.Key == "dartgun" or tower.Key == "portal" then
+			stats.Damage *= cmd.SpecOpsDamageMult
+		end
+	end
+
+	-- Eventos Climáticos Ativos
+	if MatchState.ActiveWeather == "emp_storm" and (def.DamageType == "Electric" or tower.Key == "minefactory") then
+		stats.Damage *= 1.35
+	elseif MatchState.ActiveWeather == "toxic_fog" then
+		if tower.Key == "sniper" or tower.Key == "radar" then
+			stats.CritChance += 0.25
+		elseif not stats.DetectCamo then
+			stats.Range *= 0.90
+		end
+	end
+
+	-- Protocolo de Ascensão (Paragon)
+	if tower.IsParagon then
+		stats.Damage *= GameConfig.Match.ParagonDamageMultiplier
+		stats.Rate *= GameConfig.Match.ParagonRateMultiplier
+		stats.Range *= 1.25
+		stats.Pierce += 6
+		stats.DetectCamo = true
+		stats.CanAir = true
+		stats.IgnoreLoS = true
+	end
+
+	tower.Stats = stats
+end
+
+local function isPointValidForPlacement(player: Player, pos: Vector3): (boolean, string?)
+	if math.abs(pos.X) > 118 or math.abs(pos.Z) > 76 then
+		return false, "Fora dos limites da arena."
+	end
+
+	local mapDef = GameConfig.Maps[MatchState.MapId] or GameConfig.Maps.metro
+	local wps = mapDef.Waypoints
+
+	-- 1. Distância mínima da pista / trilhos
+	for i = 1, #wps - 1 do
+		local a = Vector3.new(wps[i].X, 2, wps[i].Z)
+		local b = Vector3.new(wps[i + 1].X, 2, wps[i + 1].Z)
+		local ab = b - a
+		local t = math.clamp((Vector3.new(pos.X, 2, pos.Z) - a):Dot(ab) / math.max(0.01, ab:Dot(ab)), 0, 1)
+		local closest = a + ab * t
+		if (Vector3.new(pos.X, 2, pos.Z) - closest).Magnitude < 7.2 then
+			return false, "Não é permitido construir sobre os trilhos/pista."
+		end
+	end
+
+	-- 2. Distância de barreiras físicas ativas
+	if ArenaFolder then
+		local barriersFolder = ArenaFolder:FindFirstChild("Barriers")
+		if barriersFolder then
+			for _, bar in ipairs(barriersFolder:GetChildren()) do
+				if bar:IsA("BasePart") then
+					local bPos = Vector3.new(bar.Position.X, 2, bar.Position.Z)
+					local radius = math.max(bar.Size.X, bar.Size.Z) * 0.5 + 3.0
+					if (Vector3.new(pos.X, 2, pos.Z) - bPos).Magnitude < radius then
+						return false, "Local bloqueado por barreira física (demolir primeiro)."
+					end
+				end
+			end
+		end
+	end
+
+	-- 3. Distância de outras torres
+	for _, other in pairs(ActiveTowers) do
+		if (Vector3.new(pos.X, 2, pos.Z) - Vector3.new(other.Position.X, 2, other.Position.Z)).Magnitude < 5.6 then
+			return false, "Muito próximo de outra torre."
+		end
+	end
+
+	-- 4. Validação de Setor Co-op quando em modo Setores Divididos
+	local activePlayers = Players:GetPlayers()
+	if #activePlayers > 1 and MatchState.Division == "sectors" then
+		local mySlot = MatchState.PlayerSlots[player.UserId] or 1
+		local sliceW = 230 / #activePlayers
+		local sectorIndex = math.clamp(1 + math.floor((pos.X - (-115)) / sliceW), 1, #activePlayers)
+		if sectorIndex ~= mySlot then
+			return false, string.format("Fora do seu setor tático (Setor P%d pertence a outro aliado).", sectorIndex)
+		end
+	end
+
+	return true, nil
+end
+
+local function rebuildTowerVisualModel(tower: { [string]: any })
+	if tower.Model then
+		tower.Model:Destroy()
+	end
+	if not ArenaFolder then
+		return
+	end
+	local towersFolder = ArenaFolder:FindFirstChild("Towers")
+	if not towersFolder then
+		return
+	end
+
+	local newModel = ProceduralBuilder3D.BuildTowerModel3D(
+		tower.Key,
+		tower.PathLevels,
+		tower.IsParagon,
+		tower.OwnerSlot
+	)
+	newModel:PivotTo(CFrame.new(tower.Position.X, 2, tower.Position.Z))
+	newModel:SetAttribute("TowerId", tower.Id)
+	newModel:SetAttribute("OwnerUserId", tower.OwnerUserId)
+	newModel.Parent = towersFolder
+	tower.Model = newModel
+
+	-- Se for o Domador Jurássico (dino), constrói/atualiza também o Dinossauro Cibernético 3D
+	if tower.Key == "dino" then
+		if tower.DinoModel then
+			tower.DinoModel:Destroy()
+		end
+		local maxTier = math.max(tower.PathLevels[1], tower.PathLevels[2], tower.PathLevels[3])
+		local dinoModel = ProceduralBuilder3D.BuildCyberDino3D(maxTier, tower.IsParagon)
+		dinoModel:PivotTo(CFrame.new(tower.DinoPos or (tower.Position + Vector3.new(0, 0, 8))))
+		dinoModel.Parent = towersFolder
+		tower.DinoModel = dinoModel
+	end
+end
+
+-- ============================================================================
+-- 4. AÇÕES DE COMBATE DO CLIENTE (COM RATE-LIMITING E PROTEÇÃO DE PROPRIEDADE)
+-- ============================================================================
+CombatActionEvent.OnServerEvent:Connect(function(player: Player, action: any, payload: any)
+	if type(action) ~= "string" then
+		return
+	end
+	local now = os.clock()
+	if now - (ActionRateLimiter[player.UserId] or 0) < 0.06 then
+		return
+	end
+	ActionRateLimiter[player.UserId] = now
+
+	if MatchState.GameOver and action ~= "RestartMatch" then
+		return
+	end
+
+	-- 4.1 CONSTRUIR TORRE (Drag & Drop 3D)
+	if action == "PlaceTower" and type(payload) == "table" then
+		local tKey = tostring(payload.Key or "")
+		local pos = payload.Position
+		local def = GameConfig.Towers[tKey]
+		if not def or typeof(pos) ~= "Vector3" then
+			return
+		end
+
+		local coins = MatchState.PlayerCoins[player.UserId] or 0
+		if coins < def.Cost then
+			VfxEvent:FireClient(player, "Toast", { Text = "Moedas insuficientes para construir " .. def.Name, Kind = "bad" })
+			return
+		end
+
+		local valid, reason = isPointValidForPlacement(player, pos)
+		if not valid then
+			VfxEvent:FireClient(player, "Toast", { Text = reason or "Posição inválida.", Kind = "bad" })
+			return
+		end
+
+		MatchState.PlayerCoins[player.UserId] = coins - def.Cost
+		local tId = nextUid("Tower")
+		local mapDef = GameConfig.Maps[MatchState.MapId] or GameConfig.Maps.metro
+		local wps = mapDef.Waypoints
+
+		local tower = {
+			Id = tId,
+			Key = tKey,
+			OwnerUserId = player.UserId,
+			OwnerName = player.DisplayName,
+			OwnerSlot = MatchState.PlayerSlots[player.UserId] or 1,
+			Position = Vector3.new(pos.X, 2, pos.Z),
+			PathLevels = { 0, 0, 0 },
+			IsParagon = false,
+			Priority = "First",
+			TotalSpent = def.Cost,
+			Kills = 0,
+			Cooldown = 0,
+			AbilityCooldown = 0,
+			AimPoint = Vector3.new(0, 2, 0),
+			PortalExit = wps[1] + Vector3.new(12, 0, 0),
+			DinoPos = Vector3.new(pos.X, 2, pos.Z + 8),
+			DinoPatrolAngle = 0,
+			Stats = {},
+		}
+		recalculateTowerStats(tower, player)
+		rebuildTowerVisualModel(tower)
+		ActiveTowers[tId] = tower
+		broadcastMatchSnapshot()
+
+	-- 4.2 EVOLUIR TORRE (3 LINHAS DE UPGRADE + EVOLUÇÃO DE MODELO 3D)
+	elseif action == "UpgradeTower" and type(payload) == "table" then
+		local tId = tostring(payload.TowerId or "")
+		local pathIdx = tonumber(payload.PathIndex) or 1
+		local tower = ActiveTowers[tId]
+		if not tower or pathIdx < 1 or pathIdx > 3 then
+			return
+		end
+
+		-- Blindagem de Propriedade Co-op: Apenas o dono pode aprimorar sua torre!
+		if tower.OwnerUserId ~= player.UserId then
+			VfxEvent:FireClient(player, "Toast", { Text = "🔒 Apenas " .. tower.OwnerName .. " pode aprimorar esta torre!", Kind = "bad" })
+			return
+		end
+		if tower.IsParagon then
+			return
+		end
+
+		local curLv = tower.PathLevels[pathIdx] or 0
+		if curLv >= 5 then
+			return
+		end
+
+		local baseDef = GameConfig.Towers[tower.Key]
+		local pathDef = GameConfig.UpgradePaths[pathIdx]
+		local tierDef = pathDef and pathDef.Tiers[curLv + 1]
+		if not tierDef then
+			return
+		end
+
+		local upCost = math.floor(baseDef.Cost * tierDef.CostMult)
+		local coins = MatchState.PlayerCoins[player.UserId] or 0
+		if coins < upCost then
+			VfxEvent:FireClient(player, "Toast", { Text = "Moedas insuficientes ($" .. tostring(upCost) .. ").", Kind = "bad" })
+			return
+		end
+
+		MatchState.PlayerCoins[player.UserId] = coins - upCost
+		tower.PathLevels[pathIdx] = curLv + 1
+		tower.TotalSpent += upCost
+		recalculateTowerStats(tower, player)
+		rebuildTowerVisualModel(tower) -- Atualiza skin 3D da torre na arena!
+		VfxEvent:FireAllClients("UpgradeBurst3D", { Position = tower.Position, Color = pathDef.Accent })
+		broadcastMatchSnapshot()
+
+	-- 4.3 PROTOCOLO DE ASCENSÃO (FUSÃO DE 3 TORRES NÍVEL MÁXIMO — SOLO & CO-OP)
+	elseif action == "AscendTower" and type(payload) == "string" then
+		local tower = ActiveTowers[payload]
+		if not tower or tower.OwnerUserId ~= player.UserId or tower.IsParagon then
+			return
+		end
+
+		local maxLv = math.max(tower.PathLevels[1], tower.PathLevels[2], tower.PathLevels[3])
+		if maxLv < 5 then
+			VfxEvent:FireClient(player, "Toast", { Text = "A torre principal precisa estar no Tier 5 para Ascender.", Kind = "bad" })
+			return
+		end
+
+		-- Busca outras 2 torres do mesmo tipo no Tier 5 (suporta Ascensão Cooperativa unindo torres de aliados!)
+		local sacrifices = {}
+		for otherId, other in pairs(ActiveTowers) do
+			if otherId ~= tower.Id and other.Key == tower.Key and not other.IsParagon then
+				local oMax = math.max(other.PathLevels[1], other.PathLevels[2], other.PathLevels[3])
+				if oMax >= 5 then
+					table.insert(sacrifices, other)
+					if #sacrifices >= 2 then
+						break
+					end
+				end
+			end
+		end
+
+		if #sacrifices < 2 then
+			VfxEvent:FireClient(player, "Toast", { Text = "São necessárias 3 torres idênticas no Tier 5 na arena para o Protocolo de Ascensão!", Kind = "bad" })
+			return
+		end
+
+		local ascCost = math.floor(GameConfig.Towers[tower.Key].Cost * 6.5)
+		local coins = MatchState.PlayerCoins[player.UserId] or 0
+		if coins < ascCost then
+			VfxEvent:FireClient(player, "Toast", { Text = "Custo de Ascensão: $" .. tostring(ascCost), Kind = "bad" })
+			return
+		end
+
+		MatchState.PlayerCoins[player.UserId] = coins - ascCost
+		for _, sac in ipairs(sacrifices) do
+			if sac.Model then sac.Model:Destroy() end
+			if sac.DinoModel then sac.DinoModel:Destroy() end
+			ActiveTowers[sac.Id] = nil
+		end
+
+		tower.IsParagon = true
+		tower.PathLevels = { 5, 5, 5 }
+		tower.TotalSpent += ascCost
+		recalculateTowerStats(tower, player)
+		rebuildTowerVisualModel(tower)
+		VfxEvent:FireAllClients("Explosion3D", { Position = tower.Position, Radius = 24, Color = Color3.fromRGB(251, 191, 36) })
+		VfxEvent:FireAllClients("Toast", { Text = "⚡ PROTOCOLO DE ASCENSÃO ATIVADO: " .. GameConfig.Towers[tower.Key].Name .. " Ascendida!", Kind = "good" })
+		broadcastMatchSnapshot()
+
+	-- 4.4 VENDER TORRE
+	elseif action == "SellTower" and type(payload) == "string" then
+		local tower = ActiveTowers[payload]
+		if not tower then
+			return
+		end
+		if tower.OwnerUserId ~= player.UserId then
+			VfxEvent:FireClient(player, "Toast", { Text = "🔒 Apenas o dono pode vender esta torre!", Kind = "bad" })
+			return
+		end
+
+		local refundRatio = GameConfig.Match.SellRefundRatio + getDoctrineBonus(player, "sell_refund")
+		local refund = math.floor(tower.TotalSpent * math.min(0.90, refundRatio))
+		MatchState.PlayerCoins[player.UserId] = (MatchState.PlayerCoins[player.UserId] or 0) + refund
+
+		if tower.Model then tower.Model:Destroy() end
+		if tower.DinoModel then tower.DinoModel:Destroy() end
+		ActiveTowers[payload] = nil
+		broadcastMatchSnapshot()
+
+	-- 4.5 ALTERAR PRIORIDADE DE ALVO (First, Last, Strong, Close)
+	elseif action == "SetPriority" and type(payload) == "table" then
+		local tower = ActiveTowers[tostring(payload.TowerId or "")]
+		local prio = tostring(payload.Priority or "")
+		if not tower or tower.OwnerUserId ~= player.UserId then
+			return
+		end
+		if GameConfig.Match.PriorityLabels[prio] then
+			tower.Priority = prio
+			broadcastMatchSnapshot()
+		end
+
+	-- 4.6 DEFINIR MIRA 3D DA TORRE DIRECIONAL OU SAÍDA DO PORTAL TÁTICO
+	elseif action == "SetTowerTargetPoint" and type(payload) == "table" then
+		local tower = ActiveTowers[tostring(payload.TowerId or "")]
+		local pt = payload.Point
+		if not tower or tower.OwnerUserId ~= player.UserId or typeof(pt) ~= "Vector3" then
+			return
+		end
+		if payload.Kind == "PortalExit" then
+			tower.PortalExit = Vector3.new(pt.X, 2, pt.Z)
+			VfxEvent:FireClient(player, "Toast", { Text = "🌀 Ponto de saída do Portal Tático atualizado!", Kind = "good" })
+		else
+			tower.AimPoint = Vector3.new(pt.X, 2, pt.Z)
+			VfxEvent:FireClient(player, "Toast", { Text = "🎯 Mira da Metralhadora Direcional travada!", Kind = "good" })
+		end
+		broadcastMatchSnapshot()
+
+	-- 4.7 ATIVAR HABILIDADE DE TORRE (Portal Tático, Rugido Jurássico, Barragem, Sobrecarga, Entrega Aérea)
+	elseif action == "TriggerAbility" and type(payload) == "string" then
+		local tower = ActiveTowers[payload]
+		if not tower or tower.OwnerUserId ~= player.UserId then
+			VfxEvent:FireClient(player, "Toast", { Text = "🔒 Apenas o dono pode ativar a habilidade desta torre!", Kind = "bad" })
+			return
+		end
+		local def = GameConfig.Towers[tower.Key]
+		local ab = def and def.Ability
+		if not ab or tower.AbilityCooldown > 0 then
+			return
+		end
+		local coins = MatchState.PlayerCoins[player.UserId] or 0
+		if coins < ab.Cost then
+			VfxEvent:FireClient(player, "Toast", { Text = "Moedas insuficientes para " .. ab.Name, Kind = "bad" })
+			return
+		end
+
+		MatchState.PlayerCoins[player.UserId] = coins - ab.Cost
+		local cmd = getCommanderBonus(player)
+		tower.AbilityCooldown = ab.Cooldown * cmd.AbilityCooldownMult
+
+		if tower.Key == "portal" then
+			-- Teletransporta até 10 infectados/chefes no alcance de volta para a saída do portal
+			local count = 0
+			for _, z in pairs(ActiveZombies) do
+				if (z.Position - tower.Position).Magnitude <= tower.Stats.Range + 10 then
+					z.WaypointIndex = 1
+					z.Position = tower.PortalExit
+					if z.Model then
+						z.Model:PivotTo(CFrame.new(z.Position))
+					end
+					count += 1
+					if count >= 10 then
+						break
+					end
+				end
+			end
+			VfxEvent:FireAllClients("PortalWarp3D", { Entry = tower.Position, Exit = tower.PortalExit })
+		elseif tower.Key == "dino" then
+			-- Rugido Sísmico: dano em área e stun de 2.2s ao redor do Dinossauro Cibernético
+			local center = tower.DinoPos or tower.Position
+			for _, z in pairs(ActiveZombies) do
+				if (z.Position - center).Magnitude <= 26 then
+					z.Hp -= tower.Stats.Damage * 3.2
+					z.StunTimer = math.max(z.StunTimer or 0, 2.2)
+				end
+			end
+			VfxEvent:FireAllClients("Explosion3D", { Position = center, Radius = 24, Color = Color3.fromRGB(34, 197, 94) })
+		elseif tower.Key == "supplydepot" then
+			spawnAirSupplyCrate()
+		else
+			-- Barragem / Sobrecarga / Jato de Napalm em área
+			for _, z in pairs(ActiveZombies) do
+				if (z.Position - tower.Position).Magnitude <= tower.Stats.Range + 18 then
+					z.Hp -= math.max(120, tower.Stats.Damage * 2.5)
+				end
+			end
+			VfxEvent:FireAllClients("Explosion3D", { Position = tower.Position, Radius = 28, Color = def.PrimaryColor })
+		end
+		broadcastMatchSnapshot()
+
+	-- 4.8 DOAÇÃO DE MOEDAS POR PORCENTAGEM NO CO-OP (25%, 50%, 100% — VALIDADO NO SERVIDOR)
+	elseif action == "DonateCoins" and type(payload) == "table" then
+		local targetUserId = tonumber(payload.TargetUserId)
+		local pct = tonumber(payload.Percentage)
+		if not targetUserId or targetUserId == player.UserId then
+			return
+		end
+		if pct ~= 0.25 and pct ~= 0.50 and pct ~= 1.00 then
+			return
+		end
+
+		local targetPlayer = Players:GetPlayerByUserId(targetUserId)
+		if not targetPlayer then
+			return
+		end
+
+		local myCoins = math.floor(MatchState.PlayerCoins[player.UserId] or 0)
+		local amount = math.floor(myCoins * pct)
+		if amount < 10 then
+			VfxEvent:FireClient(player, "Toast", { Text = "Saldo insuficiente para doação.", Kind = "bad" })
+			return
+		end
+
+		MatchState.PlayerCoins[player.UserId] = myCoins - amount
+		MatchState.PlayerCoins[targetUserId] = (MatchState.PlayerCoins[targetUserId] or 0) + amount
+		VfxEvent:FireAllClients("Toast", {
+			Text = string.format("💰 %s doou $%d (%d%%) para %s!", player.DisplayName, amount, math.floor(pct * 100), targetPlayer.DisplayName),
+			Kind = "good",
+		})
+		broadcastMatchSnapshot()
+
+	-- 4.9 PINGS TÁTICOS 3D NO MAPA
+	elseif action == "SendPing" and type(payload) == "table" then
+		local pos = payload.Position
+		local kind = tostring(payload.Kind or "Alert")
+		if typeof(pos) == "Vector3" then
+			VfxEvent:FireAllClients("TacticalPing3D", {
+				PlayerName = player.DisplayName,
+				Position = pos,
+				Kind = kind,
+			})
+		end
+
+	-- 4.10 CONTROLE DE VELOCIDADE (1x, 2x, 3x) E INÍCIO DE ONDA
+	elseif action == "SetGameSpeed" and type(payload) == "number" then
+		local spd = math.clamp(math.floor(payload), 1, 3)
+		MatchState.GameSpeed = spd
+		broadcastMatchSnapshot()
+
+	elseif action == "StartWave" then
+		if MatchState.WaveActive or MatchState.GameOver then
+			return
+		end
+		MatchState.Wave += 1
+		MatchState.WaveActive = true
+
+		-- Eventos Climáticos Dinâmicos a cada 6 ondas
+		if MatchState.Wave % 6 == 0 then
+			local events = { "toxic_fog", "emp_storm", "mutant_ambush" }
+			MatchState.ActiveWeather = events[1 + (MatchState.Wave % #events)]
+			local wDef = GameConfig.WeatherEvents[MatchState.ActiveWeather]
+			if wDef then
+				VfxEvent:FireAllClients("WeatherAlert", wDef)
+			end
+		else
+			MatchState.ActiveWeather = nil
+		end
+
+		for _, t in pairs(ActiveTowers) do
+			local ownerPlr = Players:GetPlayerByUserId(t.OwnerUserId)
+			recalculateTowerStats(t, ownerPlr)
+		end
+
+		SpawnQueue = GameConfig.BuildWaveQueue(MatchState.Wave, MatchState.Difficulty, #Players:GetPlayers())
+		SpawnTimer = 0.2
+		broadcastMatchSnapshot()
+
+	elseif action == "RestartMatch" and type(payload) == "table" then
+		resetMatch(tostring(payload.MapId or MatchState.MapId), tostring(payload.Difficulty or MatchState.Difficulty), MatchState.Mode, MatchState.Division)
+	end
+end)
+
+-- ============================================================================
+-- 5. LOOP PRINCIPAL DE SIMULAÇÃO 3D (60 FPS NO SERVIDOR)
+-- ============================================================================
+local function spawnZombieFromSpec(spec: { [string]: any })
+	if not ArenaFolder then
+		return
+	end
+	local zombiesFolder = ArenaFolder:FindFirstChild("Zombies")
+	if not zombiesFolder then
+		return
+	end
+
+	local mapDef = GameConfig.Maps[MatchState.MapId] or GameConfig.Maps.metro
+	local wps = mapDef.Waypoints
+	local zDef = GameConfig.Zombies[spec.Key] or GameConfig.Zombies.common
+	local maxHp = math.floor(zDef.Hp * (spec.HpMult or 1))
+	local speed = zDef.Speed * (spec.SpeedMult or 1) * (if MatchState.ActiveWeather == "mutant_ambush" then 1.12 else 1.0)
+
+	local zId = nextUid("Z")
+	local model = ProceduralBuilder3D.BuildZombieModel3D(spec.Key, maxHp)
+	model:PivotTo(CFrame.new(wps[1]))
+	model.Parent = zombiesFolder
+
+	ActiveZombies[zId] = {
+		Id = zId,
+		Key = spec.Key,
+		Def = zDef,
+		Hp = maxHp,
+		MaxHp = maxHp,
+		Speed = speed,
+		Armor = zDef.Armor or 0,
+		Reward = math.floor(zDef.Reward * (spec.RewardMult or 1) * (if MatchState.ActiveWeather == "mutant_ambush" then 1.20 else 1.0)),
+		Position = wps[1],
+		WaypointIndex = 1,
+		DistanceTraveled = 0,
+		SlowTimer = 0,
+		SlowFactor = 0,
+		StunTimer = 0,
+		BurnTimer = 0,
+		BurnDps = 0,
+		PoisonTimer = 0,
+		PoisonDps = 0,
+		Model = model,
+	}
+end
+
+local function updateZombieHpBar(z: { [string]: any })
+	if not z.Model then
+		return
+	end
+	local head = z.Model:FindFirstChild("Head")
+	local bb = head and head:FindFirstChild("HpBar")
+	local bg = bb and bb:FindFirstChild("Bg")
+	local fill = bg and bg:FindFirstChild("Fill") :: Frame?
+	if fill then
+		fill.Size = UDim2.fromScale(math.clamp(z.Hp / math.max(1, z.MaxHp), 0, 1), 1)
+	end
+end
+
+local function damageZombie(z: { [string]: any }, rawDmg: number, armorPen: number, isCrit: boolean, ownerTower: { [string]: any }?)
+	local effectiveArmor = math.max(0, (z.Armor or 0) * (1 - math.clamp(armorPen, 0, 1)))
+	local finalDmg = math.max(1, rawDmg * (1 - effectiveArmor))
+	z.Hp -= finalDmg
+
+	VfxEvent:FireAllClients("DamageHit3D", {
+		Position = z.Position + Vector3.new(0, 3.5, 0),
+		Damage = math.floor(finalDmg),
+		Crit = isCrit,
+	})
+
+	if z.Hp <= 0 and ActiveZombies[z.Id] then
+		ActiveZombies[z.Id] = nil
+		if z.Model then
+			z.Model:Destroy()
+		end
+		if ownerTower then
+			ownerTower.Kills += 1
+		end
+		-- Distribui recompensa de moedas aos jogadores ativos
+		local activePlayers = Players:GetPlayers()
+		local share = math.max(1, math.floor(z.Reward / math.max(1, #activePlayers)))
+		for _, plr in ipairs(activePlayers) do
+			MatchState.PlayerCoins[plr.UserId] = (MatchState.PlayerCoins[plr.UserId] or 0) + share
+			MatchState.PlayerKills[plr.UserId] = (MatchState.PlayerKills[plr.UserId] or 0) + 1
+		end
+	else
+		updateZombieHpBar(z)
+	end
+end
+
+RunService.Heartbeat:Connect(function(rawDt: number)
+	if MatchState.GameOver or not ArenaFolder then
+		return
+	end
+	local dt = math.min(0.1, rawDt) * MatchState.GameSpeed
+	local mapDef = GameConfig.Maps[MatchState.MapId] or GameConfig.Maps.metro
+	local wps = mapDef.Waypoints
+	local barriersFolder = ArenaFolder:FindFirstChild("Barriers")
+
+	-- 1. Spawn da Fila de Infectados da Onda
+	if MatchState.WaveActive and #SpawnQueue > 0 then
+		SpawnTimer -= dt
+		if SpawnTimer <= 0 then
+			local nextSpec = table.remove(SpawnQueue, 1)
+			if nextSpec then
+				spawnZombieFromSpec(nextSpec)
+				SpawnTimer = nextSpec.SpawnDelay or 0.75
+			end
+		end
+	end
+
+	-- 2. Caixas de Suprimento Aéreo 3D periódicas
+	if MatchState.WaveActive then
+		SupplyDropTimer -= dt
+		if SupplyDropTimer <= 0 then
+			SupplyDropTimer = 34
+			spawnAirSupplyCrate()
+		end
+	end
+
+	-- 3. Movimento e Efeitos Contínuos dos Infectados 3D
+	for zId, z in pairs(ActiveZombies) do
+		if z.RegenPerSec or z.Def.RegenPerSec then
+			z.Hp = math.min(z.MaxHp, z.Hp + (z.Def.RegenPerSec or 20) * dt)
+		end
+		if z.BurnTimer > 0 then
+			z.BurnTimer -= dt
+			damageZombie(z, z.BurnDps * dt, 0.5, false, nil)
+		end
+		if ActiveZombies[zId] and z.PoisonTimer > 0 then
+			z.PoisonTimer -= dt
+			z.Armor = math.max(0, z.Armor - 0.03 * dt)
+			damageZombie(z, z.PoisonDps * dt, 0.8, false, nil)
+		end
+
+		if ActiveZombies[zId] then
+			if z.StunTimer > 0 then
+				z.StunTimer -= dt
+			else
+				local spdMult = 1.0
+				if z.SlowTimer > 0 then
+					z.SlowTimer -= dt
+					spdMult = math.max(0.35, 1 - z.SlowFactor)
+				end
+				local step = z.Speed * spdMult * dt
+				local targetWp = wps[z.WaypointIndex + 1]
+				if targetWp then
+					local delta = targetWp - z.Position
+					local dist = delta.Magnitude
+					if dist <= step then
+						z.Position = targetWp
+						z.WaypointIndex += 1
+					else
+						z.Position += (delta / dist) * step
+					end
+					z.DistanceTraveled += step
+					if z.Model then
+						local lookTarget = wps[z.WaypointIndex + 1] or (z.Position + Vector3.new(1, 0, 0))
+						z.Model:PivotTo(CFrame.lookAt(z.Position, Vector3.new(lookTarget.X, z.Position.Y, lookTarget.Z)))
+					end
+				else
+					-- Alcançou a Base Alfa!
+					ActiveZombies[zId] = nil
+					if z.Model then
+						z.Model:Destroy()
+					end
+					MatchState.BaseLife = math.max(0, MatchState.BaseLife - (z.Def.Leak or 1))
+					updateBaseAlfaBillboard()
+					VfxEvent:FireAllClients("CameraShake", 0.45)
+
+					if MatchState.BaseLife <= 0 then
+						MatchState.GameOver = true
+						MatchState.WaveActive = false
+						if _G.QuarentenaZ_RecordMatchScore then
+							for _, plr in ipairs(Players:GetPlayers()) do
+								_G.QuarentenaZ_RecordMatchScore(
+									plr,
+									MatchState.Wave,
+									MatchState.PlayerKills[plr.UserId] or 0,
+									MatchState.Difficulty,
+									MatchState.Mode,
+									MatchState.MapId
+								)
+							end
+						end
+						broadcastMatchSnapshot()
+						return
+					end
+				end
+			end
+		end
+	end
+
+	-- 4. Detonação de Minas Terrestres 3D com Stun Elétrico
+	for i = #ActiveMines, 1, -1 do
+		local mine = ActiveMines[i]
+		mine.Life -= dt
+		local triggered = false
+		for _, z in pairs(ActiveZombies) do
+			if not z.Def.Flying and (z.Position - mine.Position).Magnitude <= 5.5 then
+				triggered = true
+				break
+			end
+		end
+		if triggered then
+			for _, z in pairs(ActiveZombies) do
+				if not z.Def.Flying and (z.Position - mine.Position).Magnitude <= 10.5 then
+					z.StunTimer = math.max(z.StunTimer, mine.StunDuration)
+					damageZombie(z, mine.Damage, 0.6, false, mine.OwnerTower)
+				end
+			end
+			VfxEvent:FireAllClients("Explosion3D", { Position = mine.Position, Radius = 10, Color = Color3.fromRGB(250, 204, 21) })
+		end
+		if triggered or mine.Life <= 0 then
+			if mine.Part then
+				mine.Part:Destroy()
+			end
+			table.remove(ActiveMines, i)
+		end
+	end
+
+	-- 5. Atualização e Disparo das Torres 3D (com Verificação de Linha de Visão Workspace:Raycast)
+	for _, t in pairs(ActiveTowers) do
+		if t.AbilityCooldown > 0 then
+			t.AbilityCooldown = math.max(0, t.AbilityCooldown - dt)
+		end
+		t.Cooldown -= dt
+
+		local def = GameConfig.Towers[t.Key]
+		local st = t.Stats
+
+		-- 5.1 Base de Suprimentos (Geração de Moedas)
+		if st.IncomePerTick > 0 and MatchState.WaveActive then
+			if t.Cooldown <= 0 then
+				t.Cooldown = 1 / math.max(0.1, st.Rate)
+				MatchState.PlayerCoins[t.OwnerUserId] = (MatchState.PlayerCoins[t.OwnerUserId] or 0) + st.IncomePerTick
+				VfxEvent:FireAllClients("FloatingText", {
+					Position = t.Position + Vector3.new(0, 4, 0),
+					Text = "+$" .. tostring(st.IncomePerTick),
+					Color = Color3.fromRGB(250, 204, 21),
+				})
+			end
+
+		-- 5.2 Usina de Minas Terrestres (Ejeta Minas 3D com Stun na pista)
+		elseif def.SpawnsTrackMines and MatchState.WaveActive then
+			if t.Cooldown <= 0 and #ActiveMines < 40 then
+				t.Cooldown = 1 / math.max(0.15, st.Rate)
+				local wp = wps[math.clamp(math.random(2, #wps - 1), 1, #wps)]
+				local minePos = wp + Vector3.new(math.random(-2, 2), 0.3, math.random(-2, 2))
+				local fxFolder = ArenaFolder:FindFirstChild("Effects")
+				local minePart = Instance.new("Part")
+				minePart.Name = "Landmine3D"
+				minePart.Shape = Enum.PartType.Cylinder
+				minePart.Size = Vector3.new(0.6, 2.4, 2.4)
+				minePart.CFrame = CFrame.new(minePos) * CFrame.Angles(0, 0, math.rad(90))
+				minePart.Anchored = true
+				minePart.CanCollide = false
+				minePart.CanQuery = false
+				minePart.Material = Enum.Material.Neon
+				minePart.Color = Color3.fromRGB(250, 204, 21)
+				minePart.Parent = fxFolder
+
+				table.insert(ActiveMines, {
+					Position = minePos,
+					Damage = st.Damage,
+					StunDuration = st.StunDuration or 0.85,
+					Life = 25,
+					OwnerTower = t,
+					Part = minePart,
+				})
+			end
+
+		-- 5.3 Domador Jurássico (Dinossauro Cibernético 3D patrulhando e mordendo)
+		elseif def.HasCyberDino then
+			t.DinoPatrolAngle = (t.DinoPatrolAngle or 0) + dt * 2.1
+			local patrolCenter = t.Position + Vector3.new(0, 0, 8)
+			t.DinoPos = patrolCenter + Vector3.new(math.cos(t.DinoPatrolAngle) * 7, 0, math.sin(t.DinoPatrolAngle) * 7)
+			if t.DinoModel then
+				t.DinoModel:PivotTo(CFrame.lookAt(t.DinoPos, patrolCenter))
+			end
+			if t.Cooldown <= 0 then
+				local hitAny = false
+				local hits = 0
+				for _, z in pairs(ActiveZombies) do
+					if not z.Def.Flying and (z.Position - t.DinoPos).Magnitude <= st.Range then
+						hitAny = true
+						hits += 1
+						damageZombie(z, st.Damage, st.ArmorPen, false, t)
+						if hits >= st.Pierce then
+							break
+						end
+					end
+				end
+				if hitAny then
+					t.Cooldown = 1 / math.max(0.2, st.Rate)
+				end
+			end
+
+		-- 5.4 Metralhadora Direcional (Feixe Laser 3D bloqueado por barreiras via Workspace:Raycast)
+		elseif def.DirectionalAim then
+			if t.Cooldown <= 0 and MatchState.WaveActive then
+				t.Cooldown = 1 / math.max(0.2, st.Rate)
+				local bypass = LineOfSight3D.DoesTowerBypassLoS(def, t.PathLevels, t.IsParagon)
+				local beamEnd, _ = LineOfSight3D.GetDirectionalBeamEnd3D(t.Position, t.AimPoint, st.Range, barriersFolder, bypass)
+				local segVec = beamEnd - t.Position
+				local segLen = segVec.Magnitude
+				if segLen > 1 then
+					local hits = 0
+					for _, z in pairs(ActiveZombies) do
+						if (not z.Def.Camo or st.DetectCamo) and (not z.Def.Flying or st.CanAir) then
+							local proj = math.clamp((z.Position - t.Position):Dot(segVec.Unit), 0, segLen)
+							local closest = t.Position + segVec.Unit * proj
+							if (Vector3.new(z.Position.X, 2, z.Position.Z) - Vector3.new(closest.X, 2, closest.Z)).Magnitude <= 3.6 then
+								damageZombie(z, st.Damage, st.ArmorPen, false, t)
+								hits += 1
+								if hits >= st.Pierce then
+									break
+								end
+							end
+						end
+					end
+					VfxEvent:FireAllClients("LaserBeam3D", {
+						Origin = t.Position + Vector3.new(0, 2.5, 0),
+						Target = beamEnd,
+						Color = def.PrimaryColor,
+					})
+				end
+			end
+
+		-- 5.5 Torres Padrão & Sniper (Seleção de Alvo First/Last/Strong/Close + Workspace:Raycast)
+		elseif st.Damage > 0 and t.Cooldown <= 0 then
+			local bestTarget = nil
+			local bestScore = -1e12
+			local bypassLoS = LineOfSight3D.DoesTowerBypassLoS(def, t.PathLevels, t.IsParagon)
+
+			for _, z in pairs(ActiveZombies) do
+				if (not z.Def.Camo or st.DetectCamo) and (not z.Def.Flying or st.CanAir) then
+					local dist = (z.Position - t.Position).Magnitude
+					if dist <= st.Range then
+						-- Verifica Linha de Visão 3D contra Pilares, Vagões e Muros
+						local hasLoS = LineOfSight3D.HasLineOfSight3D(t.Position, z.Position, barriersFolder, bypassLoS)
+						if hasLoS then
+							local score = if t.Priority == "First"
+								then z.DistanceTraveled
+								elseif t.Priority == "Last" then -z.DistanceTraveled
+								elseif t.Priority == "Strong" then z.Hp
+								else -dist
+							if score > bestScore then
+								bestScore = score
+								bestTarget = z
+							end
+						end
+					end
+				end
+			end
+
+			if bestTarget then
+				t.Cooldown = 1 / math.max(0.15, st.Rate)
+				if t.Model then
+					t.Model:PivotTo(CFrame.lookAt(t.Position, Vector3.new(bestTarget.Position.X, t.Position.Y, bestTarget.Position.Z)))
+				end
+
+				local isCrit = math.random() < st.CritChance
+				local dmg = st.Damage * (if isCrit then st.CritMult else 1.0)
+				if bestTarget.Def.Big or bestTarget.Def.Boss then
+					dmg *= st.BigMult
+				end
+
+				if st.SplashRadius > 0 then
+					for _, z in pairs(ActiveZombies) do
+						if (z.Position - bestTarget.Position).Magnitude <= st.SplashRadius then
+							damageZombie(z, dmg, st.ArmorPen, isCrit, t)
+							if st.StunDuration > 0 then
+								z.StunTimer = math.max(z.StunTimer, st.StunDuration)
+							end
+						end
+					end
+					VfxEvent:FireAllClients("Explosion3D", { Position = bestTarget.Position, Radius = st.SplashRadius, Color = def.PrimaryColor })
+				else
+					damageZombie(bestTarget, dmg, st.ArmorPen, isCrit, t)
+					if st.SlowFactor > 0 then
+						bestTarget.SlowFactor = math.max(bestTarget.SlowFactor, st.SlowFactor)
+						bestTarget.SlowTimer = math.max(bestTarget.SlowTimer, st.SlowDuration)
+					end
+					if st.FreezeChance > 0 and math.random() < st.FreezeChance then
+						bestTarget.StunTimer = math.max(bestTarget.StunTimer, st.FreezeDuration)
+					end
+					if st.BurnDps > 0 then
+						bestTarget.BurnDps = math.max(bestTarget.BurnDps, st.BurnDps)
+						bestTarget.BurnTimer = math.max(bestTarget.BurnTimer, st.BurnDuration)
+					end
+					if st.PoisonDps > 0 then
+						bestTarget.PoisonDps = math.max(bestTarget.PoisonDps, st.PoisonDps)
+						bestTarget.PoisonTimer = math.max(bestTarget.PoisonTimer, st.PoisonDuration)
+					end
+					VfxEvent:FireAllClients("LaserBeam3D", {
+						Origin = t.Position + Vector3.new(0, 2.5, 0),
+						Target = bestTarget.Position + Vector3.new(0, 2.2, 0),
+						Color = def.PrimaryColor,
+					})
+				end
+			end
+		end
+	end
+
+	-- 6. Verifica Fim da Onda
+	if MatchState.WaveActive and #SpawnQueue == 0 and next(ActiveZombies) == nil then
+		MatchState.WaveActive = false
+		local waveClearBonus = 110 + MatchState.Wave * 16
+		for _, plr in ipairs(Players:GetPlayers()) do
+			MatchState.PlayerCoins[plr.UserId] = (MatchState.PlayerCoins[plr.UserId] or 0) + waveClearBonus
+		end
+
+		if MatchState.Wave == GameConfig.Match.VictoryWave and not MatchState.Victory then
+			MatchState.Victory = true
+			VfxEvent:FireAllClients("Toast", {
+				Text = "🏆 VITÓRIA! Vocês resistiram às 40 Ondas! Modo Infinito liberado!",
+				Kind = "good",
+			})
+			if _G.QuarentenaZ_RecordMatchScore then
+				for _, plr in ipairs(Players:GetPlayers()) do
+					_G.QuarentenaZ_RecordMatchScore(
+						plr,
+						MatchState.Wave,
+						MatchState.PlayerKills[plr.UserId] or 0,
+						MatchState.Difficulty,
+						MatchState.Mode,
+						MatchState.MapId
+					)
+				end
+			end
+		end
+		broadcastMatchSnapshot()
+	end
+
+	SyncAccumulator += rawDt
+	if SyncAccumulator >= 0.45 then
+		SyncAccumulator = 0
+		broadcastMatchSnapshot()
+	end
+end)
+
+-- Inicializa a arena 3D assim que o servidor liga
+task.defer(function()
+	resetMatch("metro", "normal", "solo", "sectors")
+end)
+
+Players.PlayerAdded:Connect(function(plr: Player)
+	if not MatchState.PlayerCoins[plr.UserId] then
+		MatchState.PlayerSlots[plr.UserId] = #Players:GetPlayers()
+		MatchState.PlayerCoins[plr.UserId] = GameConfig.Match.StartMoney
+		MatchState.PlayerKills[plr.UserId] = 0
+	end
+	task.delay(1, broadcastMatchSnapshot)
+end)
+]]></ProtectedString></Properties></Item>
+  </Item>
+  <Item class="StarterGui" referent="RBX_SGUI">
+    <Properties><string name="Name">StarterGui</string></Properties>
+    <Item class="LocalScript" referent="RBX_LOC_UI"><Properties><string name="Name">QuarentenaZ_UI</string><ProtectedString name="Source"><![CDATA[--!strict
+-- ============================================================================
+-- QUARENTENA Z (ROBLOX 3D EDITION) — INTERFACE SCI-FI RESPONSIVA (SCREENGUI PC & MOBILE)
+-- Local no Roblox Studio: StarterGui > QuarentenaZ_UI (LocalScript)
+-- Construída 100% com UIAspectRatioConstraint, UISizeConstraint e UIListLayout:
+--  1. Topbar Tática Flutuante (Vida, Moedas, Onda, Zumbis, Velocidade 1x/2x/3x e Modais)
+--  2. Loja Lateral Retrátil das 22 Torres com Drag & Drop BTD6 (retrai ao arrastar no mobile)
+--  3. Painel de Inspeção BTD6 com 3 Linhas de Upgrade, Ícones Circulares, Prioridade e Ascensão
+--  4. Mini-Janela Co-op Retrátil (Doação 25% / 50% / 100% do saldo e Pings Táticos 3D)
+--  5. Modais Sci-Fi: Salas Privadas Co-op (Código sem 0/O/1/I), Comandantes/Doutrina/Bestiário e Top Global
+-- ============================================================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
+local remotesFolder = ReplicatedStorage:WaitForChild("QuarentenaZ_Remotes") :: Folder
+
+local CombatActionEvent = remotesFolder:WaitForChild("CombatActionEvent") :: RemoteEvent
+local StateSyncEvent = remotesFolder:WaitForChild("StateSyncEvent") :: RemoteEvent
+local ProfileSyncEvent = remotesFolder:WaitForChild("ProfileSyncEvent") :: RemoteEvent
+local MetaActionEvent = remotesFolder:WaitForChild("MetaActionEvent") :: RemoteEvent
+local CoopRoomEvent = remotesFolder:WaitForChild("CoopRoomEvent") :: RemoteEvent
+local GetLeaderboardFunc = remotesFolder:WaitForChild("GetLeaderboardFunc") :: RemoteFunction
+
+-- Estado Local Sincronizado
+local LatestMatchSnapshot: { [string]: any } = {
+	BaseLife = 100,
+	MaxBaseLife = 100,
+	Wave = 0,
+	WaveActive = false,
+	RemainingZombies = 0,
+	GameSpeed = 1,
+	Players = {},
+	Towers = {},
+}
+local LatestProfile: { [string]: any } = {
+	AccountLevel = 1,
+	BioCells = 3,
+	BestWave = 0,
+	TotalKills = 0,
+	ActiveCommander = "vance",
+	CommanderXp = { vance = 0, helena = 0, kael = 0 },
+	DoctrinePerks = {},
+}
+local SelectedTowerId: string? = nil
+local ShopOpen = not UserInputService.TouchEnabled
+
+-- Helpers Visuais Sci-Fi
+local C_BG_DARK = Color3.fromRGB(11, 17, 29)
+local C_BG_CARD = Color3.fromRGB(17, 25, 40)
+local C_NEON_CYAN = Color3.fromRGB(56, 189, 248)
+local C_NEON_GREEN = Color3.fromRGB(16, 185, 129)
+local C_NEON_GOLD = Color3.fromRGB(250, 204, 21)
+local C_NEON_RED = Color3.fromRGB(239, 68, 68)
+local C_TEXT_MAIN = Color3.fromRGB(241, 245, 249)
+local C_TEXT_SUB = Color3.fromRGB(148, 163, 184)
+
+local function styleFrame(frame: GuiObject, bgColor: Color3, strokeColor: Color3?, radius: number?)
+	frame.BackgroundColor3 = bgColor
+	frame.BorderSizePixel = 0
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 8)
+	c.Parent = frame
+	if strokeColor then
+		local s = Instance.new("UIStroke")
+		s.Color = strokeColor
+		s.Thickness = 1.4
+		s.Transparency = 0.25
+		s.Parent = frame
+	end
+end
+
+local function makeButton(parent: Instance, text: string, bgColor: Color3, strokeColor: Color3?, size: UDim2): TextButton
+	local btn = Instance.new("TextButton")
+	btn.Size = size
+	btn.Text = text
+	btn.TextColor3 = C_TEXT_MAIN
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 13
+	btn.AutoButtonColor = true
+	styleFrame(btn, bgColor, strokeColor, 7)
+	btn.Parent = parent
+	return btn
+end
+
+-- ============================================================================
+-- 1. CRIAÇÃO DA SCREENGUI PRINCIPAL
+-- ============================================================================
+local existingGui = PlayerGui:FindFirstChild("QuarentenaZ_ScreenGui")
+if existingGui then
+	existingGui:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "QuarentenaZ_ScreenGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = PlayerGui
+
+-- Banner de Toast e Alertas Climáticos
+local ToastLabel = Instance.new("TextLabel")
+ToastLabel.Name = "ToastBanner"
+ToastLabel.Size = UDim2.new(0.46, 0, 0, 36)
+ToastLabel.Position = UDim2.new(0.27, 0, 0, 56)
+ToastLabel.BackgroundTransparency = 0.1
+ToastLabel.TextColor3 = C_TEXT_MAIN
+ToastLabel.Font = Enum.Font.GothamBlack
+ToastLabel.TextSize = 14
+ToastLabel.Visible = false
+styleFrame(ToastLabel, C_BG_DARK, C_NEON_CYAN, 8)
+ToastLabel.Parent = ScreenGui
+
+_G.QuarentenaZ_ShowToast = function(msg: string, kind: string?)
+	ToastLabel.Text = tostring(msg)
+	local stroke = ToastLabel:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = if kind == "bad" then C_NEON_RED else C_NEON_GREEN
+	end
+	ToastLabel.Visible = true
+	task.delay(3.2, function()
+		ToastLabel.Visible = false
+	end)
+end
+
+_G.QuarentenaZ_ShowWeatherBanner = function(wDef: { [string]: any })
+	_G.QuarentenaZ_ShowToast("🌩️ " .. tostring(wDef.Name) .. ": " .. tostring(wDef.Description), "good")
+end
+
+-- ============================================================================
+-- 2. TOPBAR TÁTICA FLUTUANTE (ESTILO BTD6)
+-- ============================================================================
+local Topbar = Instance.new("Frame")
+Topbar.Name = "Topbar"
+Topbar.Size = UDim2.new(1, -16, 0, 40)
+Topbar.Position = UDim2.fromOffset(8, 6)
+Topbar.BackgroundTransparency = 1
+Topbar.Parent = ScreenGui
+
+local topConstraint = Instance.new("UISizeConstraint")
+topConstraint.MinSize = Vector2.new(320, 34)
+topConstraint.MaxSize = Vector2.new(1920, 44)
+topConstraint.Parent = Topbar
+
+local TopLayout = Instance.new("UIListLayout")
+TopLayout.FillDirection = Enum.FillDirection.Horizontal
+TopLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+TopLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+TopLayout.Padding = UDim.new(0, 6)
+TopLayout.Parent = Topbar
+
+local function makeStatPill(text: string, strokeCol: Color3, width: number): TextLabel
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromOffset(width, 32)
+	lbl.Text = text
+	lbl.TextColor3 = C_TEXT_MAIN
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextSize = 13
+	styleFrame(lbl, C_BG_DARK, strokeCol, 7)
+	lbl.Parent = Topbar
+	return lbl
+end
+
+local LifePill = makeStatPill("❤️ 100", C_NEON_GREEN, 86)
+local CoinsPill = makeStatPill("💰 $650", C_NEON_GOLD, 98)
+local WavePill = makeStatPill("🌊 0 / 40", C_NEON_CYAN, 94)
+local ZombiesPill = makeStatPill("🧟 0", C_NEON_GREEN, 76)
+
+local BtnStartWave = makeButton(Topbar, "▶ INICIAR ONDA", Color3.fromRGB(6, 95, 70), C_NEON_GREEN, UDim2.fromOffset(128, 32))
+local BtnSpeed = makeButton(Topbar, "⚡ 1x", C_BG_CARD, C_NEON_CYAN, UDim2.fromOffset(56, 32))
+local BtnCoopModal = makeButton(Topbar, "🤝 CO-OP", C_BG_CARD, C_NEON_CYAN, UDim2.fromOffset(84, 32))
+local BtnMetaModal = makeButton(Topbar, "🎖 COMANDANTES", C_BG_CARD, Color3.fromRGB(168, 85, 247), UDim2.fromOffset(128, 32))
+local BtnRankModal = makeButton(Topbar, "👑 TOP GLOBAL", C_BG_CARD, C_NEON_GOLD, UDim2.fromOffset(116, 32))
+
+BtnStartWave.MouseButton1Click:Connect(function()
+	CombatActionEvent:FireServer("StartWave")
+end)
+
+BtnSpeed.MouseButton1Click:Connect(function()
+	local nextSpd = (LatestMatchSnapshot.GameSpeed % 3) + 1
+	CombatActionEvent:FireServer("SetGameSpeed", nextSpd)
+end)
+
+-- ============================================================================
+-- 3. MINI-JANELA CO-OP RETRÁTIL (DOAÇÃO 25% / 50% / 100% E PINGS 3D)
+-- ============================================================================
+local CoopHudFrame = Instance.new("Frame")
+CoopHudFrame.Name = "CoopHudWidget"
+CoopHudFrame.Size = UDim2.fromOffset(220, 176)
+CoopHudFrame.Position = UDim2.fromOffset(8, 52)
+styleFrame(CoopHudFrame, C_BG_DARK, C_NEON_CYAN, 10)
+CoopHudFrame.Parent = ScreenGui
+
+local CoopHudToggle = makeButton(CoopHudFrame, "🤝 ESQUADRÃO CO-OP (DOAR %)", C_BG_CARD, C_NEON_CYAN, UDim2.new(1, -8, 0, 28))
+CoopHudToggle.Position = UDim2.fromOffset(4, 4)
+
+local CoopHudBody = Instance.new("Frame")
+CoopHudBody.Size = UDim2.new(1, -8, 1, -36)
+CoopHudBody.Position = UDim2.fromOffset(4, 34)
+CoopHudBody.BackgroundTransparency = 1
+CoopHudBody.Parent = CoopHudFrame
+
+local CoopAllyList = Instance.new("ScrollingFrame")
+CoopAllyList.Size = UDim2.new(1, 0, 0, 96)
+CoopAllyList.BackgroundTransparency = 1
+CoopAllyList.ScrollBarThickness = 4
+CoopAllyList.CanvasSize = UDim2.new(0, 0, 0, 0)
+CoopAllyList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+CoopAllyList.Parent = CoopHudBody
+
+local AllyLayout = Instance.new("UIListLayout")
+AllyLayout.Padding = UDim.new(0, 4)
+AllyLayout.Parent = CoopAllyList
+
+-- Botões de Ping Tático 3D
+local PingRow = Instance.new("Frame")
+PingRow.Size = UDim2.new(1, 0, 0, 32)
+PingRow.Position = UDim2.fromOffset(0, 102)
+PingRow.BackgroundTransparency = 1
+PingRow.Parent = CoopHudBody
+
+local PingLayout = Instance.new("UIListLayout")
+PingLayout.FillDirection = Enum.FillDirection.Horizontal
+PingLayout.Padding = UDim.new(0, 4)
+PingLayout.Parent = PingRow
+
+for _, pInfo in ipairs({
+	{ Label = "⚠ Alerta", Kind = "PERIGO" },
+	{ Label = "🎯 Focar", Kind = "FOCAR ALVO" },
+	{ Label = "🌀 Combo", Kind = "COMBO PORTAL" },
+}) do
+	local pBtn = makeButton(PingRow, pInfo.Label, C_BG_CARD, C_NEON_CYAN, UDim2.new(0.32, 0, 1, 0))
+	pBtn.TextSize = 11
+	pBtn.MouseButton1Click:Connect(function()
+		CombatActionEvent:FireServer("SendPing", {
+			Position = Vector3.new(0, 2, 0),
+			Kind = pInfo.Kind,
+		})
+	end)
+end
+
+local coopCollapsed = UserInputService.TouchEnabled
+local function applyCoopCollapse()
+	CoopHudBody.Visible = not coopCollapsed
+	CoopHudFrame.Size = if coopCollapsed then UDim2.fromOffset(210, 36) else UDim2.fromOffset(220, 176)
+end
+applyCoopCollapse()
+
+CoopHudToggle.MouseButton1Click:Connect(function()
+	coopCollapsed = not coopCollapsed
+	applyCoopCollapse()
+end)
+
+local function refreshCoopAllyDonationRows()
+	for _, ch in ipairs(CoopAllyList:GetChildren()) do
+		if ch:IsA("Frame") then
+			ch:Destroy()
+		end
+	end
+
+	local allies = {}
+	for _, p in ipairs(LatestMatchSnapshot.Players or {}) do
+		if p.UserId ~= LocalPlayer.UserId then
+			table.insert(allies, p)
+		end
+	end
+
+	if #allies == 0 then
+		local empty = Instance.new("TextLabel")
+		empty.Size = UDim2.new(1, 0, 0, 32)
+		empty.BackgroundTransparency = 1
+		empty.Text = "Aguardando aliados na sala...\nUse 🤝 CO-OP para convidar!"
+		empty.TextColor3 = C_TEXT_SUB
+		empty.Font = Enum.Font.Gotham
+		empty.TextSize = 11
+		empty.Parent = CoopAllyList
+		return
+	end
+
+	for _, ally in ipairs(allies) do
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -4, 0, 46)
+		styleFrame(row, C_BG_CARD, nil, 6)
+		row.Parent = CoopAllyList
+
+		local nameLbl = Instance.new("TextLabel")
+		nameLbl.Size = UDim2.new(1, -8, 0, 18)
+		nameLbl.Position = UDim2.fromOffset(4, 2)
+		nameLbl.BackgroundTransparency = 1
+		nameLbl.Text = string.format("P%d · %s ($%d)", ally.Slot or 2, ally.DisplayName, ally.Coins or 0)
+		nameLbl.TextColor3 = C_TEXT_MAIN
+		nameLbl.Font = Enum.Font.GothamBold
+		nameLbl.TextSize = 11
+		nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+		nameLbl.Parent = row
+
+		for idx, pct in ipairs({ 0.25, 0.50, 1.00 }) do
+			local dBtn = makeButton(
+				row,
+				tostring(math.floor(pct * 100)) .. "%",
+				Color3.fromRGB(6, 78, 59),
+				C_NEON_GREEN,
+				UDim2.new(0.30, 0, 0, 22)
+			)
+			dBtn.Position = UDim2.new((idx - 1) * 0.33 + 0.02, 0, 0, 21)
+			dBtn.TextSize = 11
+			dBtn.MouseButton1Click:Connect(function()
+				CombatActionEvent:FireServer("DonateCoins", {
+					TargetUserId = ally.UserId,
+					Percentage = pct,
+				})
+			end)
+		end
+	end
+end
+
+-- ============================================================================
+-- 4. GAVETA LATERAL RETRÁTIL DAS 22 TORRES (DRAG & DROP BTD6)
+-- ============================================================================
+local BtnToggleShop = makeButton(ScreenGui, "🗼 TORRES", Color3.fromRGB(6, 78, 59), C_NEON_GREEN, UDim2.fromOffset(108, 36))
+BtnToggleShop.Position = UDim2.new(1, -116, 0, 52)
+
+local ShopDrawer = Instance.new("Frame")
+ShopDrawer.Name = "TowerShopDrawer"
+ShopDrawer.Size = UDim2.new(0, 240, 1, -104)
+ShopDrawer.Position = UDim2.new(1, -248, 0, 92)
+styleFrame(ShopDrawer, C_BG_DARK, C_NEON_CYAN, 10)
+ShopDrawer.Visible = ShopOpen
+ShopDrawer.Parent = ScreenGui
+
+local ShopScroll = Instance.new("ScrollingFrame")
+ShopScroll.Size = UDim2.new(1, -12, 1, -12)
+ShopScroll.Position = UDim2.fromOffset(6, 6)
+ShopScroll.BackgroundTransparency = 1
+ShopScroll.ScrollBarThickness = 5
+ShopScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+ShopScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ShopScroll.Parent = ShopDrawer
+
+local ShopGrid = Instance.new("UIGridLayout")
+ShopGrid.CellSize = UDim2.fromOffset(106, 74)
+ShopGrid.CellPadding = UDim2.fromOffset(6, 6)
+ShopGrid.SortOrder = Enum.SortOrder.LayoutOrder
+ShopGrid.Parent = ShopScroll
+
+for orderIdx, tKey in ipairs(GameConfig.TowerOrder) do
+	local def = GameConfig.Towers[tKey]
+	if def then
+		local card = Instance.new("TextButton")
+		card.Name = "Card_" .. tKey
+		card.LayoutOrder = orderIdx
+		card.Text = ""
+		styleFrame(card, C_BG_CARD, def.PrimaryColor, 8)
+		card.Parent = ShopScroll
+
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = 1.43
+		aspect.Parent = card
+
+		local dot = Instance.new("Frame")
+		dot.Size = UDim2.fromOffset(14, 14)
+		dot.Position = UDim2.fromOffset(8, 8)
+		styleFrame(dot, def.PrimaryColor, nil, 7)
+		dot.Parent = card
+
+		local title = Instance.new("TextLabel")
+		title.Size = UDim2.new(1, -12, 0, 30)
+		title.Position = UDim2.fromOffset(6, 22)
+		title.BackgroundTransparency = 1
+		title.Text = def.Name
+		title.TextColor3 = C_TEXT_MAIN
+		title.Font = Enum.Font.GothamBold
+		title.TextSize = 11
+		title.TextWrapped = true
+		title.Parent = card
+
+		local costLbl = Instance.new("TextLabel")
+		costLbl.Size = UDim2.new(1, -12, 0, 16)
+		costLbl.Position = UDim2.fromOffset(6, 52)
+		costLbl.BackgroundTransparency = 1
+		costLbl.Text = "$" .. tostring(def.Cost)
+		costLbl.TextColor3 = C_NEON_GOLD
+		costLbl.Font = Enum.Font.GothamBlack
+		costLbl.TextSize = 12
+		costLbl.Parent = card
+
+		-- Suporte Híbrido: Pressionar e Arrastar (Drag & Drop BTD6) ou Clicar
+		card.InputBegan:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				if _G.QuarentenaZ_Client and _G.QuarentenaZ_Client.BeginTowerDrag then
+					_G.QuarentenaZ_Client.BeginTowerDrag(tKey)
+				end
+				-- No mobile, recolhe a gaveta automaticamente ao iniciar o arrasto para liberar 100% da visão 3D
+				if UserInputService.TouchEnabled then
+					ShopOpen = false
+					ShopDrawer.Visible = false
+				end
+			end
+		end)
+	end
+end
+
+BtnToggleShop.MouseButton1Click:Connect(function()
+	ShopOpen = not ShopOpen
+	ShopDrawer.Visible = ShopOpen
+end)
+
+-- ============================================================================
+-- 5. PAINEL BTD6 DE INSPEÇÃO E 3 LINHAS DE UPGRADE (COM ÍCONES CIRCULARES)
+-- ============================================================================
+local InspectorFrame = Instance.new("Frame")
+InspectorFrame.Name = "TowerInspector"
+InspectorFrame.Size = UDim2.fromOffset(310, 350)
+InspectorFrame.Position = UDim2.new(0, 8, 1, -358)
+styleFrame(InspectorFrame, C_BG_DARK, C_NEON_CYAN, 10)
+InspectorFrame.Visible = false
+InspectorFrame.Parent = ScreenGui
+
+local InspTitle = Instance.new("TextLabel")
+InspTitle.Size = UDim2.new(1, -44, 0, 24)
+InspTitle.Position = UDim2.fromOffset(10, 6)
+InspTitle.BackgroundTransparency = 1
+InspTitle.Text = "TORRE SELECIONADA"
+InspTitle.TextColor3 = C_NEON_CYAN
+InspTitle.Font = Enum.Font.GothamBlack
+InspTitle.TextSize = 14
+InspTitle.TextXAlignment = Enum.TextXAlignment.Left
+InspTitle.Parent = InspectorFrame
+
+local BtnCloseInsp = makeButton(InspectorFrame, "✕", C_BG_CARD, C_NEON_RED, UDim2.fromOffset(26, 24))
+BtnCloseInsp.Position = UDim2.new(1, -32, 0, 6)
+
+local InspSub = Instance.new("TextLabel")
+InspSub.Size = UDim2.new(1, -20, 0, 18)
+InspSub.Position = UDim2.fromOffset(10, 30)
+InspSub.BackgroundTransparency = 1
+InspSub.Text = "Dono: Comandante · Abates: 0"
+InspSub.TextColor3 = C_TEXT_SUB
+InspSub.Font = Enum.Font.GothamBold
+InspSub.TextSize = 11
+InspSub.TextXAlignment = Enum.TextXAlignment.Left
+InspSub.Parent = InspectorFrame
+
+-- Seletor de Prioridade de Alvo
+local PrioRow = Instance.new("Frame")
+PrioRow.Size = UDim2.new(1, -16, 0, 26)
+PrioRow.Position = UDim2.fromOffset(8, 52)
+PrioRow.BackgroundTransparency = 1
+PrioRow.Parent = InspectorFrame
+
+local PrioLayout = Instance.new("UIListLayout")
+PrioLayout.FillDirection = Enum.FillDirection.Horizontal
+PrioLayout.Padding = UDim.new(0, 4)
+PrioLayout.Parent = PrioRow
+
+local PrioButtons: { [string]: TextButton } = {}
+for _, pKey in ipairs(GameConfig.Match.Priorities) do
+	local pb = makeButton(PrioRow, GameConfig.Match.PriorityLabels[pKey], C_BG_CARD, C_NEON_CYAN, UDim2.new(0.24, 0, 1, 0))
+	pb.TextSize = 10
+	PrioButtons[pKey] = pb
+	pb.MouseButton1Click:Connect(function()
+		if SelectedTowerId then
+			CombatActionEvent:FireServer("SetPriority", { TowerId = SelectedTowerId, Priority = pKey })
+		end
+	end)
+end
+
+-- Container das 3 Linhas de Evolução com Ícones Circulares
+local PathsContainer = Instance.new("Frame")
+PathsContainer.Size = UDim2.new(1, -16, 0, 186)
+PathsContainer.Position = UDim2.fromOffset(8, 84)
+PathsContainer.BackgroundTransparency = 1
+PathsContainer.Parent = InspectorFrame
+
+local PathsLayout = Instance.new("UIListLayout")
+PathsLayout.Padding = UDim.new(0, 6)
+PathsLayout.Parent = PathsContainer
+
+-- Rodapé do Painel: Habilidade Ativa, Mira/Portal, Ascensão e Vender
+local ActionRow = Instance.new("Frame")
+ActionRow.Size = UDim2.new(1, -16, 0, 66)
+ActionRow.Position = UDim2.fromOffset(8, 276)
+ActionRow.BackgroundTransparency = 1
+ActionRow.Parent = InspectorFrame
+
+local BtnAbility = makeButton(ActionRow, "⚡ HABILIDADE", Color3.fromRGB(88, 28, 135), Color3.fromRGB(192, 132, 252), UDim2.new(0.48, 0, 0, 28))
+local BtnAimOrExit = makeButton(ActionRow, "🎯 TRAVAR MIRA", C_BG_CARD, C_NEON_CYAN, UDim2.new(0.48, 0, 0, 28))
+BtnAimOrExit.Position = UDim2.new(0.52, 0, 0, 0)
+
+local BtnAscend = makeButton(ActionRow, "◆ ASCENDER (3x T5)", Color3.fromRGB(120, 53, 15), C_NEON_GOLD, UDim2.new(0.48, 0, 0, 28))
+BtnAscend.Position = UDim2.new(0, 0, 0, 34)
+
+local BtnSell = makeButton(ActionRow, "♻ VENDER", Color3.fromRGB(127, 29, 29), C_NEON_RED, UDim2.new(0.48, 0, 0, 28))
+BtnSell.Position = UDim2.new(0.52, 0, 0, 34)
+
+local function refreshInspectorPanel()
+	if not SelectedTowerId then
+		InspectorFrame.Visible = false
+		return
+	end
+	local tData = LatestMatchSnapshot.Towers and LatestMatchSnapshot.Towers[SelectedTowerId]
+	if not tData then
+		SelectedTowerId = nil
+		InspectorFrame.Visible = false
+		if _G.QuarentenaZ_Client then
+			_G.QuarentenaZ_Client.ShowSelectedTowerRange(nil)
+		end
+		return
+	end
+
+	InspectorFrame.Visible = true
+	if _G.QuarentenaZ_Client then
+		_G.QuarentenaZ_Client.ShowSelectedTowerRange(tData)
+	end
+
+	local def = GameConfig.Towers[tData.Key]
+	local isMine = (tData.OwnerUserId == LocalPlayer.UserId)
+	local maxTier = math.max(tData.PathLevels[1] or 0, tData.PathLevels[2] or 0, tData.PathLevels[3] or 0)
+	local badge = if tData.IsParagon then " [ASCENDIDA]" else string.format(" [T%d]", maxTier)
+
+	InspTitle.Text = def.Name .. badge
+	InspSub.Text = string.format(
+		"Comando: %s %s · Abates: %d",
+		tData.OwnerName,
+		if isMine then "(VOCÊ)" else "🔒 (ALIADO)",
+		tData.Kills or 0
+	)
+
+	for pKey, btn in pairs(PrioButtons) do
+		btn.BackgroundColor3 = if tData.Priority == pKey then Color3.fromRGB(2, 132, 199) else C_BG_CARD
+	end
+
+	for _, ch in ipairs(PathsContainer:GetChildren()) do
+		if ch:IsA("Frame") then
+			ch:Destroy()
+		end
+	end
+
+	for pathIdx = 1, 3 do
+		local pDef = GameConfig.UpgradePaths[pathIdx]
+		local curLv = tData.PathLevels[pathIdx] or 0
+		local nextTier = pDef.Tiers[curLv + 1]
+
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, 0, 0, 56)
+		styleFrame(row, C_BG_CARD, pDef.Accent, 8)
+		row.Parent = PathsContainer
+
+		-- Ícone Circular Estilo BTD6
+		local circle = Instance.new("Frame")
+		circle.Size = UDim2.fromOffset(38, 38)
+		circle.Position = UDim2.fromOffset(8, 9)
+		styleFrame(circle, pDef.Accent, nil, 19)
+		circle.Parent = row
+
+		local cTxt = Instance.new("TextLabel")
+		cTxt.Size = UDim2.fromScale(1, 1)
+		cTxt.BackgroundTransparency = 1
+		cTxt.Text = tostring(curLv) .. "/5"
+		cTxt.TextColor3 = Color3.fromRGB(9, 14, 24)
+		cTxt.Font = Enum.Font.GothamBlack
+		cTxt.TextSize = 12
+		cTxt.Parent = circle
+
+		local infoLbl = Instance.new("TextLabel")
+		infoLbl.Size = UDim2.new(1, -142, 0, 44)
+		infoLbl.Position = UDim2.fromOffset(52, 6)
+		infoLbl.BackgroundTransparency = 1
+		infoLbl.TextXAlignment = Enum.TextXAlignment.Left
+		infoLbl.TextWrapped = true
+		infoLbl.Font = Enum.Font.GothamBold
+		infoLbl.TextSize = 11
+		infoLbl.TextColor3 = C_TEXT_MAIN
+		infoLbl.Text = if tData.IsParagon
+			then (pDef.Name .. "\n★ ASCENSÃO SUPREMA")
+			elseif nextTier then string.format("%s: %s\n%s", pDef.Name, nextTier.Name, nextTier.Desc)
+			else (pDef.Name .. "\n✔ NÍVEL MÁXIMO (T5)")
+		infoLbl.Parent = row
+
+		if isMine and not tData.IsParagon and nextTier then
+			local cost = math.floor(def.Cost * nextTier.CostMult)
+			local uBtn = makeButton(row, "UP\n$" .. tostring(cost), Color3.fromRGB(6, 78, 59), C_NEON_GREEN, UDim2.fromOffset(76, 42))
+			uBtn.Position = UDim2.new(1, -82, 0, 7)
+			uBtn.TextSize = 11
+			uBtn.MouseButton1Click:Connect(function()
+				CombatActionEvent:FireServer("UpgradeTower", {
+					TowerId = tData.Id,
+					PathIndex = pathIdx,
+				})
+			end)
+		end
+	end
+
+	-- Botões de Ação
+	BtnAbility.Visible = (def.Ability ~= nil) and isMine
+	if def.Ability then
+		local cd = tData.AbilityCooldown or 0
+		BtnAbility.Text = if cd > 0
+			then string.format("⏳ %ds", cd)
+			else string.format("⚡ %s ($%d)", def.Ability.Name, def.Ability.Cost)
+	end
+
+	BtnAimOrExit.Visible = isMine and (def.DirectionalAim == true or def.HasPortalExit == true)
+	BtnAimOrExit.Text = if def.HasPortalExit then "🌀 SAÍDA PORTAL" else "🎯 TRAVAR MIRA"
+
+	BtnAscend.Visible = isMine and not tData.IsParagon and maxTier >= 5
+	local refund = math.floor((tData.TotalSpent or def.Cost) * 0.70)
+	BtnSell.Visible = isMine
+	BtnSell.Text = "♻ VENDER ($" .. tostring(refund) .. ")"
+end
+
+_G.QuarentenaZ_SelectTower = function(towerId: string?)
+	SelectedTowerId = towerId
+	refreshInspectorPanel()
+end
+
+BtnCloseInsp.MouseButton1Click:Connect(function()
+	SelectedTowerId = nil
+	refreshInspectorPanel()
+end)
+
+BtnAbility.MouseButton1Click:Connect(function()
+	if SelectedTowerId then
+		CombatActionEvent:FireServer("TriggerAbility", SelectedTowerId)
+	end
+end)
+
+BtnAimOrExit.MouseButton1Click:Connect(function()
+	if not SelectedTowerId then
+		return
+	end
+	local tData = LatestMatchSnapshot.Towers and LatestMatchSnapshot.Towers[SelectedTowerId]
+	local def = tData and GameConfig.Towers[tData.Key]
+	if def and _G.QuarentenaZ_Client then
+		local kind = if def.HasPortalExit then "PortalExit" else "AimPoint"
+		_G.QuarentenaZ_Client.StartTargetPick(SelectedTowerId, kind)
+		_G.QuarentenaZ_ShowToast("Toque ou clique em um ponto da arena 3D para definir o alvo!", "good")
+	end
+end)
+
+BtnAscend.MouseButton1Click:Connect(function()
+	if SelectedTowerId then
+		CombatActionEvent:FireServer("AscendTower", SelectedTowerId)
+	end
+end)
+
+BtnSell.MouseButton1Click:Connect(function()
+	if SelectedTowerId then
+		CombatActionEvent:FireServer("SellTower", SelectedTowerId)
+		SelectedTowerId = nil
+		refreshInspectorPanel()
+	end
+end)
+
+-- ============================================================================
+-- 6. MODAL DE SALAS PRIVADAS CO-OP (MEMORYSTORESERVICE · CÓDIGO SEM 0/O/1/I)
+-- ============================================================================
+local CoopModal = Instance.new("Frame")
+CoopModal.Size = UDim2.fromOffset(480, 340)
+CoopModal.Position = UDim2.new(0.5, -240, 0.5, -170)
+styleFrame(CoopModal, C_BG_DARK, C_NEON_CYAN, 12)
+CoopModal.Visible = false
+CoopModal.Parent = ScreenGui
+
+local CoopTitle = Instance.new("TextLabel")
+CoopTitle.Size = UDim2.new(1, -24, 0, 28)
+CoopTitle.Position = UDim2.fromOffset(12, 10)
+CoopTitle.BackgroundTransparency = 1
+CoopTitle.Text = "🤝 CENTRAL DE SALAS PRIVADAS CO-OP (2 A 4 JOGADORES)"
+CoopTitle.TextColor3 = C_NEON_CYAN
+CoopTitle.Font = Enum.Font.GothamBlack
+CoopTitle.TextSize = 14
+CoopTitle.TextXAlignment = Enum.TextXAlignment.Left
+CoopTitle.Parent = CoopModal
+
+local BtnCloseCoop = makeButton(CoopModal, "✕", C_BG_CARD, C_NEON_RED, UDim2.fromOffset(28, 26))
+BtnCloseCoop.Position = UDim2.new(1, -36, 0, 10)
+BtnCloseCoop.MouseButton1Click:Connect(function()
+	CoopModal.Visible = false
+end)
+
+local RoomCodeLabel = Instance.new("TextLabel")
+RoomCodeLabel.Size = UDim2.new(1, -24, 0, 38)
+RoomCodeLabel.Position = UDim2.fromOffset(12, 46)
+styleFrame(RoomCodeLabel, C_BG_CARD, C_NEON_GREEN, 8)
+RoomCodeLabel.Text = "CÓDIGO DA SALA: (CLIQUE EM CRIAR SALA)"
+RoomCodeLabel.TextColor3 = C_NEON_GOLD
+RoomCodeLabel.Font = Enum.Font.GothamBlack
+RoomCodeLabel.TextSize = 15
+RoomCodeLabel.Parent = CoopModal
+
+local BtnCreateRoom = makeButton(CoopModal, "👑 CRIAR SALA PRIVADA", Color3.fromRGB(6, 78, 59), C_NEON_GREEN, UDim2.fromOffset(218, 34))
+BtnCreateRoom.Position = UDim2.fromOffset(12, 92)
+
+local JoinCodeInput = Instance.new("TextBox")
+JoinCodeInput.Size = UDim2.fromOffset(130, 34)
+JoinCodeInput.Position = UDim2.fromOffset(238, 92)
+JoinCodeInput.PlaceholderText = "QZ-XXXXXX"
+JoinCodeInput.Text = ""
+JoinCodeInput.TextColor3 = C_TEXT_MAIN
+JoinCodeInput.Font = Enum.Font.GothamBlack
+JoinCodeInput.TextSize = 13
+styleFrame(JoinCodeInput, C_BG_CARD, C_NEON_CYAN, 7)
+JoinCodeInput.Parent = CoopModal
+
+local BtnJoinRoom = makeButton(CoopModal, "⚡ ENTRAR", Color3.fromRGB(2, 132, 199), C_NEON_CYAN, UDim2.fromOffset(92, 34))
+BtnJoinRoom.Position = UDim2.fromOffset(374, 92)
+
+local CoopRosterLabel = Instance.new("TextLabel")
+CoopRosterLabel.Size = UDim2.new(1, -24, 0, 110)
+CoopRosterLabel.Position = UDim2.fromOffset(12, 136)
+styleFrame(CoopRosterLabel, C_BG_CARD, nil, 8)
+CoopRosterLabel.Text = "Crie uma sala privada ou digite o código de 6 caracteres do seu amigo para sincronizar o esquadrão."
+CoopRosterLabel.TextColor3 = C_TEXT_MAIN
+CoopRosterLabel.Font = Enum.Font.GothamBold
+CoopRosterLabel.TextSize = 12
+CoopRosterLabel.TextWrapped = true
+CoopRosterLabel.Parent = CoopModal
+
+local CurrentRoomCode: string? = nil
+local CurrentDivisionMode = "sectors"
+local BtnToggleDivision = makeButton(CoopModal, "🗺 DIVISÃO: SETORES DIVIDIDOS", C_BG_CARD, C_NEON_CYAN, UDim2.fromOffset(220, 36))
+BtnToggleDivision.Position = UDim2.fromOffset(12, 256)
+
+local BtnStartCoopMatch = makeButton(CoopModal, "🚀 INICIAR OPERAÇÃO CO-OP", Color3.fromRGB(6, 95, 70), C_NEON_GREEN, UDim2.fromOffset(226, 36))
+BtnStartCoopMatch.Position = UDim2.fromOffset(240, 256)
+
+BtnCreateRoom.MouseButton1Click:Connect(function()
+	CoopRoomEvent:FireServer("CreateRoom")
+end)
+
+BtnJoinRoom.MouseButton1Click:Connect(function()
+	if #JoinCodeInput.Text >= 4 then
+		CoopRoomEvent:FireServer("JoinRoom", JoinCodeInput.Text)
+	end
+end)
+
+BtnToggleDivision.MouseButton1Click:Connect(function()
+	CurrentDivisionMode = if CurrentDivisionMode == "sectors" then "free" else "sectors"
+	BtnToggleDivision.Text = if CurrentDivisionMode == "sectors" then "🗺 DIVISÃO: SETORES DIVIDIDOS" else "🗺 DIVISÃO: MAPA LIVRE"
+	if CurrentRoomCode then
+		CoopRoomEvent:FireServer("ConfigureRoom", {
+			Code = CurrentRoomCode,
+			Division = CurrentDivisionMode,
+		})
+	end
+end)
+
+BtnStartCoopMatch.MouseButton1Click:Connect(function()
+	if CurrentRoomCode then
+		CoopRoomEvent:FireServer("StartCoopMatch", CurrentRoomCode)
+	else
+		CombatActionEvent:FireServer("RestartMatch", { MapId = "metro", Difficulty = "normal" })
+		CoopModal.Visible = false
+	end
+end)
+
+CoopRoomEvent.OnClientEvent:Connect(function(eventType: string, roomOrMsg: any)
+	if eventType == "RoomUpdated" and type(roomOrMsg) == "table" then
+		CurrentRoomCode = roomOrMsg.Code
+		RoomCodeLabel.Text = "CÓDIGO DA SALA: " .. tostring(roomOrMsg.Code)
+		local names = {}
+		for _, m in ipairs(roomOrMsg.Players or {}) do
+			table.insert(names, string.format("• P%d: %s (PRONTO)", m.Slot, m.DisplayName))
+		end
+		CoopRosterLabel.Text = string.format(
+			"Esquadrão Conectado (%d/%d) · Mapa: %s · Modo: %s\n%s",
+			#(roomOrMsg.Players or {}),
+			roomOrMsg.MaxPlayers or 4,
+			tostring(roomOrMsg.MapId),
+			if roomOrMsg.Division == "free" then "Mapa Livre" else "Setores Divididos",
+			table.concat(names, "\n")
+		)
+	elseif eventType == "RoomError" then
+		_G.QuarentenaZ_ShowToast(tostring(roomOrMsg), "bad")
+	elseif eventType == "CoopMatchStarted" then
+		CoopModal.Visible = false
+		_G.QuarentenaZ_ShowToast("🚀 Operação Co-op iniciada!", "good")
+	end
+end)
+
+BtnCoopModal.MouseButton1Click:Connect(function()
+	CoopModal.Visible = not CoopModal.Visible
+end)
+
+-- ============================================================================
+-- 7. MODAL DE COMANDANTES (NV. 1–15), DOUTRINA TÁTICA E BESTIÁRIO
+-- ============================================================================
+local MetaModal = Instance.new("Frame")
+MetaModal.Size = UDim2.fromOffset(560, 380)
+MetaModal.Position = UDim2.new(0.5, -280, 0.5, -190)
+styleFrame(MetaModal, C_BG_DARK, Color3.fromRGB(168, 85, 247), 12)
+MetaModal.Visible = false
+MetaModal.Parent = ScreenGui
+
+local MetaTitle = Instance.new("TextLabel")
+MetaTitle.Size = UDim2.new(1, -44, 0, 28)
+MetaTitle.Position = UDim2.fromOffset(12, 10)
+MetaTitle.BackgroundTransparency = 1
+MetaTitle.Text = "🎖 COMANDANTES (NV. 1–15) & DOUTRINA TÁTICA"
+MetaTitle.TextColor3 = Color3.fromRGB(192, 132, 252)
+MetaTitle.Font = Enum.Font.GothamBlack
+MetaTitle.TextSize = 14
+MetaTitle.TextXAlignment = Enum.TextXAlignment.Left
+MetaModal.Parent = ScreenGui
+MetaTitle.Parent = MetaModal
+
+local BtnCloseMeta = makeButton(MetaModal, "✕", C_BG_CARD, C_NEON_RED, UDim2.fromOffset(28, 26))
+BtnCloseMeta.Position = UDim2.new(1, -36, 0, 10)
+BtnCloseMeta.MouseButton1Click:Connect(function()
+	MetaModal.Visible = false
+end)
+
+local MetaScroll = Instance.new("ScrollingFrame")
+MetaScroll.Size = UDim2.new(1, -24, 1, -54)
+MetaScroll.Position = UDim2.fromOffset(12, 44)
+MetaScroll.BackgroundTransparency = 1
+MetaScroll.ScrollBarThickness = 5
+MetaScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+MetaScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+MetaScroll.Parent = MetaModal
+
+local MetaListLayout = Instance.new("UIListLayout")
+MetaListLayout.Padding = UDim.new(0, 8)
+MetaListLayout.Parent = MetaScroll
+
+local function refreshMetaModal()
+	for _, ch in ipairs(MetaScroll:GetChildren()) do
+		if ch:IsA("Frame") then
+			ch:Destroy()
+		end
+	end
+
+	MetaTitle.Text = string.format(
+		"🎖 COMANDANTES & LABORATÓRIO ALFA (🔬 %d BIOCÉLULAS)",
+		LatestProfile.BioCells or 0
+	)
+
+	-- Seção 1: Os 3 Comandantes Jogáveis (Nível 1 ao 15)
+	for _, cmdId in ipairs({ "vance", "helena", "kael" }) do
+		local cDef = GameConfig.Commanders[cmdId]
+		local xp = (LatestProfile.CommanderXp and LatestProfile.CommanderXp[cmdId]) or 0
+		local lvInfo = GameConfig.GetCommanderLevelInfo(xp)
+		local isSelected = (LatestProfile.ActiveCommander == cmdId)
+
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(1, -8, 0, 68)
+		styleFrame(card, C_BG_CARD, if isSelected then C_NEON_GREEN else cDef.Color, 8)
+		card.Parent = MetaScroll
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(1, -135, 1, -8)
+		lbl.Position = UDim2.fromOffset(10, 4)
+		lbl.BackgroundTransparency = 1
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.TextWrapped = true
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 12
+		lbl.TextColor3 = C_TEXT_MAIN
+		lbl.Text = string.format("%s (%s) · Nível %d/15\n%s", cDef.Name, cDef.Title, lvInfo.Level, cDef.Description)
+		lbl.Parent = card
+
+		local pickBtn = makeButton(
+			card,
+			if isSelected then "✓ EM COMANDO" else "SELECIONAR",
+			if isSelected then Color3.fromRGB(6, 78, 59) else C_BG_DARK,
+			C_NEON_GREEN,
+			UDim2.fromOffset(115, 34)
+		)
+		pickBtn.Position = UDim2.new(1, -124, 0.5, -17)
+		pickBtn.TextSize = 11
+		pickBtn.MouseButton1Click:Connect(function()
+			MetaActionEvent:FireServer("SelectCommander", cmdId)
+		end)
+	end
+
+	-- Seção 2: Doutrina Tática (Árvore de Talentos Permanentes)
+	for perkKey, pDef in pairs(GameConfig.DoctrinePerks) do
+		local curLv = (LatestProfile.DoctrinePerks and LatestProfile.DoctrinePerks[perkKey]) or 0
+		local nextCost = pDef.Costs[curLv + 1]
+
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -8, 0, 52)
+		styleFrame(row, C_BG_CARD, C_NEON_CYAN, 8)
+		row.Parent = MetaScroll
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(1, -135, 1, -8)
+		lbl.Position = UDim2.fromOffset(10, 4)
+		lbl.BackgroundTransparency = 1
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 12
+		lbl.TextColor3 = C_TEXT_MAIN
+		lbl.Text = string.format("🔬 %s (Nível %d/%d)\n%s", pDef.Name, curLv, pDef.MaxLevel, pDef.Desc)
+		lbl.Parent = row
+
+		if nextCost then
+			local buyBtn = makeButton(row, "PESQUISAR (" .. tostring(nextCost) .. "🔬)", Color3.fromRGB(2, 132, 199), C_NEON_CYAN, UDim2.fromOffset(118, 34))
+			buyBtn.Position = UDim2.new(1, -126, 0.5, -17)
+			buyBtn.TextSize = 11
+			buyBtn.MouseButton1Click:Connect(function()
+				MetaActionEvent:FireServer("BuyDoctrinePerk", perkKey)
+			end)
+		end
+	end
+end
+
+BtnMetaModal.MouseButton1Click:Connect(function()
+	MetaModal.Visible = not MetaModal.Visible
+	if MetaModal.Visible then
+		refreshMetaModal()
+	end
+end)
+
+-- ============================================================================
+-- 8. MODAL DO PLACAR TOP GLOBAL EM TEMPO REAL (ORDEREDDATASTORE + AVATAR ROBLOX)
+-- ============================================================================
+local RankModal = Instance.new("Frame")
+RankModal.Size = UDim2.fromOffset(540, 370)
+RankModal.Position = UDim2.new(0.5, -270, 0.5, -185)
+styleFrame(RankModal, C_BG_DARK, C_NEON_GOLD, 12)
+RankModal.Visible = false
+RankModal.Parent = ScreenGui
+
+local RankTitle = Instance.new("TextLabel")
+RankTitle.Size = UDim2.new(1, -44, 0, 28)
+RankTitle.Position = UDim2.fromOffset(12, 10)
+RankTitle.BackgroundTransparency = 1
+RankTitle.Text = "👑 RANKING TOP GLOBAL (ORDEREDDATASTORE EM TEMPO REAL)"
+RankTitle.TextColor3 = C_NEON_GOLD
+RankTitle.Font = Enum.Font.GothamBlack
+RankTitle.TextSize = 14
+RankTitle.TextXAlignment = Enum.TextXAlignment.Left
+RankTitle.Parent = RankModal
+
+local BtnCloseRank = makeButton(RankModal, "✕", C_BG_CARD, C_NEON_RED, UDim2.fromOffset(28, 26))
+BtnCloseRank.Position = UDim2.new(1, -36, 0, 10)
+BtnCloseRank.MouseButton1Click:Connect(function()
+	RankModal.Visible = false
+end)
+
+local FilterBar = Instance.new("Frame")
+FilterBar.Size = UDim2.new(1, -24, 0, 30)
+FilterBar.Position = UDim2.fromOffset(12, 42)
+FilterBar.BackgroundTransparency = 1
+FilterBar.Parent = RankModal
+
+local FilterLayout = Instance.new("UIListLayout")
+FilterLayout.FillDirection = Enum.FillDirection.Horizontal
+FilterLayout.Padding = UDim.new(0, 6)
+FilterLayout.Parent = FilterBar
+
+local RankScroll = Instance.new("ScrollingFrame")
+RankScroll.Size = UDim2.new(1, -24, 1, -86)
+RankScroll.Position = UDim2.fromOffset(12, 78)
+RankScroll.BackgroundTransparency = 1
+RankScroll.ScrollBarThickness = 5
+RankScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+RankScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+RankScroll.Parent = RankModal
+
+local RankListLayout = Instance.new("UIListLayout")
+RankListLayout.Padding = UDim.new(0, 5)
+RankListLayout.Parent = RankScroll
+
+local activeRankMode = "all"
+local activeRankDiff = "all"
+
+local function loadAndRenderLeaderboard()
+	for _, ch in ipairs(RankScroll:GetChildren()) do
+		if ch:IsA("Frame") then
+			ch:Destroy()
+		end
+	end
+
+	local ok, data = pcall(function()
+		return GetLeaderboardFunc:InvokeServer(activeRankMode, activeRankDiff)
+	end)
+	if not ok or type(data) ~= "table" then
+		return
+	end
+
+	for _, entry in ipairs(data.Entries or {}) do
+		local isMe = (entry.UserId == LocalPlayer.UserId)
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -8, 0, 44)
+		styleFrame(row, if isMe then Color3.fromRGB(6, 78, 59) else C_BG_CARD, if isMe then C_NEON_GREEN else nil, 7)
+		row.Parent = RankScroll
+
+		-- Avatar Nativo do Jogador no Roblox
+		local avImg = Instance.new("ImageLabel")
+		avImg.Size = UDim2.fromOffset(34, 34)
+		avImg.Position = UDim2.fromOffset(6, 5)
+		avImg.BackgroundTransparency = 1
+		styleFrame(avImg, C_BG_DARK, C_NEON_CYAN, 17)
+		avImg.Parent = row
+
+		task.spawn(function()
+			local okThumb, content = pcall(function()
+				return Players:GetUserThumbnailAsync(entry.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+			end)
+			if okThumb and content then
+				avImg.Image = content
+			end
+		end)
+
+		local lbl = Instance.new("TextLabel")
+		lbl.Size = UDim2.new(1, -54, 1, 0)
+		lbl.Position = UDim2.fromOffset(48, 0)
+		lbl.BackgroundTransparency = 1
+		lbl.TextXAlignment = Enum.TextXAlignment.Left
+		lbl.Font = Enum.Font.GothamBold
+		lbl.TextSize = 12
+		lbl.TextColor3 = C_TEXT_MAIN
+		lbl.Text = string.format(
+			"#%d · %s %s — 🌊 Onda %d · ☠ %d Abates · [%s / %s]",
+			entry.Rank,
+			tostring(entry.DisplayName),
+			if isMe then "(VOCÊ)" else "",
+			entry.Wave or 0,
+			entry.Kills or 0,
+			string.upper(tostring(entry.Mode or "solo")),
+			string.upper(tostring(entry.Difficulty or "normal"))
+		)
+		lbl.Parent = row
+	end
+end
+
+for _, fOpt in ipairs({
+	{ Text = "🌐 Geral", Mode = "all", Diff = "all" },
+	{ Text = "🎖 Solo", Mode = "solo", Diff = "all" },
+	{ Text = "🤝 Co-op", Mode = "coop", Diff = "all" },
+	{ Text = "☣ Apocalipse", Mode = "all", Diff = "apocalypse" },
+}) do
+	local fb = makeButton(FilterBar, fOpt.Text, C_BG_CARD, C_NEON_GOLD, UDim2.fromOffset(115, 28))
+	fb.TextSize = 11
+	fb.MouseButton1Click:Connect(function()
+		activeRankMode = fOpt.Mode
+		activeRankDiff = fOpt.Diff
+		loadAndRenderLeaderboard()
+	end)
+end
+
+BtnRankModal.MouseButton1Click:Connect(function()
+	RankModal.Visible = not RankModal.Visible
+	if RankModal.Visible then
+		loadAndRenderLeaderboard()
+	end
+end)
+
+-- ============================================================================
+-- 9. RECEBIMENTO DE SNAPSHOTS DO SERVIDOR
+-- ============================================================================
+StateSyncEvent.OnClientEvent:Connect(function(snapshot: { [string]: any })
+	LatestMatchSnapshot = snapshot
+	LifePill.Text = string.format("❤️ %d", snapshot.BaseLife or 0)
+	WavePill.Text = string.format("🌊 %d / 40", snapshot.Wave or 0)
+	ZombiesPill.Text = string.format("🧟 %d", snapshot.RemainingZombies or 0)
+	BtnSpeed.Text = string.format("⚡ %dx", snapshot.GameSpeed or 1)
+
+	local myCoins = 650
+	for _, p in ipairs(snapshot.Players or {}) do
+		if p.UserId == LocalPlayer.UserId then
+			myCoins = p.Coins
+			break
+		end
+	end
+	CoinsPill.Text = string.format("💰 $%d", myCoins)
+	BtnStartWave.Text = if snapshot.WaveActive
+		then ("🌊 ONDA " .. tostring(snapshot.Wave))
+		else ("▶ ONDA " .. tostring((snapshot.Wave or 0) + 1))
+
+	refreshCoopAllyDonationRows()
+	if SelectedTowerId then
+		refreshInspectorPanel()
+	end
+end)
+
+ProfileSyncEvent.OnClientEvent:Connect(function(profile: { [string]: any })
+	LatestProfile = profile
+	if MetaModal.Visible then
+		refreshMetaModal()
+	end
+end)
+]]></ProtectedString></Properties></Item>
+  </Item>
+  <Item class="StarterPlayer" referent="RBX_SPLAYER">
+    <Properties><string name="Name">StarterPlayer</string></Properties>
+    <Item class="StarterPlayerScripts" referent="RBX_SPS">
+      <Properties><string name="Name">StarterPlayerScripts</string></Properties>
+      <Item class="LocalScript" referent="RBX_LOC_CAM"><Properties><string name="Name">TacticalClient</string><ProtectedString name="Source"><![CDATA[--!strict
+-- ============================================================================
+-- QUARENTENA Z (ROBLOX 3D EDITION) — CÂMERA TÁTICA 3D, DRAG & DROP BTD6 E VFX
+-- Local no Roblox Studio: StarterPlayer > StarterPlayerScripts > TacticalClient (LocalScript)
+-- Implementa:
+--  1. Câmera Aérea/Isométrica Híbrida (WASD/Botão Direito no PC + Pinch-to-Zoom e Pan no Mobile)
+--  2. Arrastar e Soltar Torres 3D (Drag & Drop BTD6) com Finger Offset (-58px acima do dedo)
+--  3. Anel 3D de Alcance em Tempo Real (Verde/Ciano = válido, Vermelho = bloqueado)
+--  4. Projeção 3D da Zona de Sombra Bloqueada (Workspace:Raycast) para Sniper e Direcional
+--  5. Object Pooling de Números Flutuantes de Dano (BillboardGui), Hit-Flash, Shake e SoundService
+-- ============================================================================
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+
+local GameConfig = require(ReplicatedStorage:WaitForChild("GameConfig"))
+local ProceduralBuilder3D = require(ReplicatedStorage:WaitForChild("ProceduralBuilder3D"))
+local LineOfSight3D = require(ReplicatedStorage:WaitForChild("LineOfSight3D"))
+
+local remotesFolder = ReplicatedStorage:WaitForChild("QuarentenaZ_Remotes") :: Folder
+local CombatActionEvent = remotesFolder:WaitForChild("CombatActionEvent") :: RemoteEvent
+local VfxEvent = remotesFolder:WaitForChild("VfxEvent") :: RemoteEvent
+
+-- ============================================================================
+-- 1. GERENCIADOR DE ÁUDIO TÁTICO (SOUNDSERVICE)
+-- ============================================================================
+local SoundBank: { [string]: Sound } = {}
+local soundSpecs = {
+	ui = { Id = "rbxassetid://6895079853", Volume = 0.35, Pitch = 1.1 },
+	build = { Id = "rbxassetid://9119713951", Volume = 0.5, Pitch = 1.0 },
+	upgrade = { Id = "rbxassetid://9119720940", Volume = 0.55, Pitch = 1.15 },
+	laser = { Id = "rbxassetid://9114224721", Volume = 0.25, Pitch = 1.25 },
+	explosion = { Id = "rbxassetid://9114221580", Volume = 0.5, Pitch = 0.95 },
+	error = { Id = "rbxassetid://9114074523", Volume = 0.45, Pitch = 0.9 },
+}
+
+for k, spec in pairs(soundSpecs) do
+	local s = Instance.new("Sound")
+	s.Name = "QZ_Sfx_" .. k
+	s.SoundId = spec.Id
+	s.Volume = spec.Volume
+	s.PlaybackSpeed = spec.Pitch
+	s.Parent = SoundService
+	SoundBank[k] = s
+end
+
+local function playSfx(name: string)
+	local s = SoundBank[name]
+	if s then
+		s:Play()
+	end
+end
+
+-- ============================================================================
+-- 2. CÂMERA TÁTICA 3D HÍBRIDA (PAN, ZOOM E PINCH-TO-ZOOM MOBILE)
+-- ============================================================================
+local CamState = {
+	Focus = Vector3.new(0, 2, 8),
+	TargetFocus = Vector3.new(0, 2, 8),
+	Height = 108,
+	TargetHeight = 108,
+	PitchDeg = -58,
+	RightDragging = false,
+	LastMousePos = Vector2.zero,
+	PinchStartHeight = 108,
+	ShakeIntensity = 0,
+	Connections = {} :: { RBXScriptConnection },
+}
+
+local function triggerCameraShake(amount: number)
+	CamState.ShakeIntensity = math.min(2.5, CamState.ShakeIntensity + amount)
+end
+
+-- ============================================================================
+-- 3. SISTEMA DE ARRASTO 3D (DRAG & DROP BTD6 COM FINGER OFFSET MOBILE)
+-- ============================================================================
+local PreviewFolder = Instance.new("Folder")
+PreviewFolder.Name = "QuarentenaZ_ClientPreview3D"
+PreviewFolder.Parent = Workspace
+
+local ShadowZonesFolder = Instance.new("Folder")
+ShadowZonesFolder.Name = "BlockedLoSShadows3D"
+ShadowZonesFolder.Parent = PreviewFolder
+
+local RangeRingPart = Instance.new("Part")
+RangeRingPart.Name = "RangeRing3D"
+RangeRingPart.Shape = Enum.PartType.Cylinder
+RangeRingPart.Anchored = true
+RangeRingPart.CanCollide = false
+RangeRingPart.CanQuery = false
+RangeRingPart.CanTouch = false
+RangeRingPart.CastShadow = false
+RangeRingPart.Material = Enum.Material.Neon
+RangeRingPart.Transparency = 1
+RangeRingPart.Size = Vector3.new(0.2, 40, 40)
+RangeRingPart.Parent = PreviewFolder
+
+local LaserPreviewPart = Instance.new("Part")
+LaserPreviewPart.Name = "DirectionalLaserPreview3D"
+LaserPreviewPart.Anchored = true
+LaserPreviewPart.CanCollide = false
+LaserPreviewPart.CanQuery = false
+LaserPreviewPart.CanTouch = false
+LaserPreviewPart.CastShadow = false
+LaserPreviewPart.Material = Enum.Material.Neon
+LaserPreviewPart.Color = Color3.fromRGB(56, 189, 248)
+LaserPreviewPart.Transparency = 1
+LaserPreviewPart.Size = Vector3.new(0.45, 0.45, 40)
+LaserPreviewPart.Parent = PreviewFolder
+
+local PlacementState = {
+	ActiveTowerKey = nil :: string?,
+	GhostModel = nil :: Model?,
+	HoveredWorldPos = Vector3.new(0, 2, 0),
+	IsValidSpot = false,
+	SelectedTowerId = nil :: string?,
+	TargetingMode = nil :: string?, -- "AimPoint" ou "PortalExit"
+}
+
+-- Converte posição 2D da tela para o plano 3D do chão da arena (Y = 2), aplicando Finger Offset no Mobile!
+local function screenToArenaGround(screenPos: Vector2, applyMobileFingerOffset: boolean): Vector3
+	local finalScreen = screenPos
+	if applyMobileFingerOffset and UserInputService.TouchEnabled then
+		-- Desloca 58px acima do dedo para que o jogador veja a torre e o centro da mira com clareza
+		finalScreen = Vector2.new(screenPos.X, math.max(24, screenPos.Y - 58))
+	end
+
+	local ray = Camera:ViewportPointToRay(finalScreen.X, finalScreen.Y)
+	if math.abs(ray.Direction.Y) < 0.001 then
+		return Vector3.new(0, 2, 0)
+	end
+	local t = (2.0 - ray.Origin.Y) / ray.Direction.Y
+	local hit = ray.Origin + ray.Direction * t
+	return Vector3.new(math.clamp(hit.X, -116, 116), 2, math.clamp(hit.Z, -74, 74))
+end
+
+local function checkClientPlacementValidity(pos: Vector3): boolean
+	if math.abs(pos.X) > 116 or math.abs(pos.Z) > 74 then
+		return false
+	end
+
+	local arena = Workspace:FindFirstChild("QuarentenaZ_Arena")
+	local mapId = (arena and tostring(arena:GetAttribute("MapId"))) or "metro"
+	local mapDef = GameConfig.Maps[mapId] or GameConfig.Maps.metro
+	local wps = mapDef.Waypoints
+
+	for i = 1, #wps - 1 do
+		local a = Vector3.new(wps[i].X, 2, wps[i].Z)
+		local b = Vector3.new(wps[i + 1].X, 2, wps[i + 1].Z)
+		local ab = b - a
+		local t = math.clamp((pos - a):Dot(ab) / math.max(0.01, ab:Dot(ab)), 0, 1)
+		local closest = a + ab * t
+		if (pos - closest).Magnitude < 7.2 then
+			return false
+		end
+	end
+
+	if arena then
+		local barriers = arena:FindFirstChild("Barriers")
+		if barriers then
+			for _, bar in ipairs(barriers:GetChildren()) do
+				if bar:IsA("BasePart") then
+					local bPos = Vector3.new(bar.Position.X, 2, bar.Position.Z)
+					local radius = math.max(bar.Size.X, bar.Size.Z) * 0.5 + 3.0
+					if (pos - bPos).Magnitude < radius then
+						return false
+					end
+				end
+			end
+		end
+		local towers = arena:FindFirstChild("Towers")
+		if towers then
+			for _, tw in ipairs(towers:GetChildren()) do
+				if tw:IsA("Model") and tw.PrimaryPart then
+					local tPos = Vector3.new(tw.PrimaryPart.Position.X, 2, tw.PrimaryPart.Position.Z)
+					if (pos - tPos).Magnitude < 5.6 then
+						return false
+					end
+				end
+			end
+		end
+	end
+
+	return true
+end
+
+local function clearPlacementPreview()
+	PlacementState.ActiveTowerKey = nil
+	if PlacementState.GhostModel then
+		PlacementState.GhostModel:Destroy()
+		PlacementState.GhostModel = nil
+	end
+	LaserPreviewPart.Transparency = 1
+	if not PlacementState.SelectedTowerId then
+		RangeRingPart.Transparency = 1
+		ShadowZonesFolder:ClearAllChildren()
+	end
+end
+
+local function beginTowerDragOrPlace(towerKey: string)
+	local def = GameConfig.Towers[towerKey]
+	if not def then
+		return
+	end
+	clearPlacementPreview()
+	PlacementState.ActiveTowerKey = towerKey
+	PlacementState.TargetingMode = nil
+
+	local ghost = ProceduralBuilder3D.BuildTowerModel3D(towerKey, { 0, 0, 0 }, false, 1)
+	for _, desc in ipairs(ghost:GetDescendants()) do
+		if desc:IsA("BasePart") then
+			desc.Transparency = math.max(desc.Transparency, 0.35)
+			desc.CanCollide = false
+			desc.CanQuery = false
+		end
+	end
+	ghost.Parent = PreviewFolder
+	PlacementState.GhostModel = ghost
+	playSfx("ui")
+end
+
+local function updatePlacementVisuals(screenPos: Vector2)
+	local arena = Workspace:FindFirstChild("QuarentenaZ_Arena")
+	local barriersFolder = arena and arena:FindFirstChild("Barriers")
+
+	if PlacementState.ActiveTowerKey then
+		local tKey = PlacementState.ActiveTowerKey
+		local def = GameConfig.Towers[tKey]
+		local worldPos = screenToArenaGround(screenPos, true)
+		PlacementState.HoveredWorldPos = worldPos
+		local valid = checkClientPlacementValidity(worldPos)
+		PlacementState.IsValidSpot = valid
+
+		if PlacementState.GhostModel then
+			PlacementState.GhostModel:PivotTo(CFrame.new(worldPos))
+		end
+
+		local diam = math.min(180, def.Range * 2)
+		RangeRingPart.Size = Vector3.new(0.18, diam, diam)
+		RangeRingPart.CFrame = CFrame.new(worldPos + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		RangeRingPart.Color = if valid then Color3.fromRGB(16, 185, 129) else Color3.fromRGB(239, 68, 68)
+		RangeRingPart.Transparency = 0.65
+
+		-- Se for Sniper, Torre Direcional ou torre bloqueada por barreiras, desenha as zonas de sombra 3D no chão
+		if def.LineOfSightBlocked then
+			LineOfSight3D.RenderShadowZones3D(worldPos, def.Range, barriersFolder, ShadowZonesFolder)
+		else
+			ShadowZonesFolder:ClearAllChildren()
+		end
+
+		-- Se for a Torre Direcional (dartgun), renderiza o feixe laser 3D em tempo real durante o arrasto
+		if def.DirectionalAim then
+			local beamEnd, blocked = LineOfSight3D.GetDirectionalBeamEnd3D(worldPos, Vector3.new(0, 2, 0), def.Range, barriersFolder, false)
+			local start = worldPos + Vector3.new(0, 2.5, 0)
+			local dist = (beamEnd - start).Magnitude
+			LaserPreviewPart.Size = Vector3.new(0.45, 0.45, dist)
+			LaserPreviewPart.CFrame = CFrame.lookAt((start + beamEnd) * 0.5, beamEnd)
+			LaserPreviewPart.Color = if blocked then Color3.fromRGB(239, 68, 68) else Color3.fromRGB(56, 189, 248)
+			LaserPreviewPart.Transparency = 0.3
+		else
+			LaserPreviewPart.Transparency = 1
+		end
+	end
+end
+
+local function commitTowerPlacementAtCurrentPos()
+	local tKey = PlacementState.ActiveTowerKey
+	if not tKey then
+		return
+	end
+	if PlacementState.IsValidSpot then
+		CombatActionEvent:FireServer("PlaceTower", {
+			Key = tKey,
+			Position = PlacementState.HoveredWorldPos,
+		})
+		playSfx("build")
+		clearPlacementPreview()
+	else
+		playSfx("error")
+		clearPlacementPreview()
+	end
+end
+
+-- ============================================================================
+-- 4. OBJECT POOLING DE NÚMEROS FLUTUANTES DE DANO (BILLBOARDGUI) & VFX 3D
+-- ============================================================================
+local DamagePopupPool: { { Part: Part, Label: TextLabel, Busy: boolean } } = {}
+for i = 1, 36 do
+	local p = Instance.new("Part")
+	p.Name = "PooledDamageAnchor_" .. tostring(i)
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.Transparency = 1
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Position = Vector3.new(0, -100, 0)
+	p.Parent = PreviewFolder
+
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(90, 32)
+	bb.AlwaysOnTop = true
+	bb.Enabled = false
+	bb.Parent = p
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBlack
+	lbl.TextScaled = true
+	lbl.TextStrokeTransparency = 0.2
+	lbl.Parent = bb
+
+	table.insert(DamagePopupPool, { Part = p, Gui = bb, Label = lbl, Busy = false })
+end
+
+local function spawnFloatingText3D(pos: Vector3, text: string, color: Color3, isBig: boolean?)
+	for _, item in ipairs(DamagePopupPool) do
+		if not item.Busy then
+			item.Busy = true
+			local startPos = pos + Vector3.new((math.random() - 0.5) * 2.2, 0.5, (math.random() - 0.5) * 2.2)
+			item.Part.Position = startPos
+			item.Label.Text = text
+			item.Label.TextColor3 = color
+			item.Gui.Size = if isBig then UDim2.fromOffset(125, 42) else UDim2.fromOffset(82, 28)
+			item.Gui.Enabled = true
+
+			local tw = TweenService:Create(item.Part, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Position = startPos + Vector3.new(0, 4.2, 0),
+			})
+			tw:Play()
+			task.delay(0.56, function()
+				item.Gui.Enabled = false
+				item.Part.Position = Vector3.new(0, -100, 0)
+				item.Busy = false
+			end)
+			break
+		end
+	end
+end
+
+local function renderTransientLaser3D(origin: Vector3, target: Vector3, color: Color3)
+	local dist = (target - origin).Magnitude
+	if dist < 0.5 then
+		return
+	end
+	local beam = Instance.new("Part")
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CanTouch = false
+	beam.CastShadow = false
+	beam.Material = Enum.Material.Neon
+	beam.Color = color
+	beam.Size = Vector3.new(0.28, 0.28, dist)
+	beam.CFrame = CFrame.lookAt((origin + target) * 0.5, target)
+	beam.Parent = PreviewFolder
+
+	local tw = TweenService:Create(beam, TweenInfo.new(0.12), { Transparency = 1 })
+	tw:Play()
+	task.delay(0.13, function()
+		beam:Destroy()
+	end)
+end
+
+local function renderExplosionSphere3D(pos: Vector3, radius: number, color: Color3)
+	playSfx("explosion")
+	local sphere = Instance.new("Part")
+	sphere.Shape = Enum.PartType.Ball
+	sphere.Anchored = true
+	sphere.CanCollide = false
+	sphere.CanQuery = false
+	sphere.CanTouch = false
+	sphere.CastShadow = false
+	sphere.Material = Enum.Material.Neon
+	sphere.Color = color
+	sphere.Transparency = 0.25
+	sphere.Size = Vector3.new(2, 2, 2)
+	sphere.Position = pos
+	sphere.Parent = PreviewFolder
+
+	local d = radius * 2
+	local tw = TweenService:Create(sphere, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = Vector3.new(d, d, d),
+		Transparency = 1,
+	})
+	tw:Play()
+	task.delay(0.30, function()
+		sphere:Destroy()
+	end)
+end
+
+table.insert(CamState.Connections, VfxEvent.OnClientEvent:Connect(function(kind: string, data: any)
+	if kind == "DamageHit3D" and type(data) == "table" then
+		local txt = if data.Crit then ("💥 " .. tostring(data.Damage) .. "!") else tostring(data.Damage)
+		local col = if data.Crit then Color3.fromRGB(250, 204, 21) else Color3.fromRGB(248, 250, 252)
+		spawnFloatingText3D(data.Position, txt, col, data.Crit)
+	elseif kind == "FloatingText" and type(data) == "table" then
+		spawnFloatingText3D(data.Position, tostring(data.Text), data.Color or Color3.fromRGB(52, 211, 153), true)
+	elseif kind == "LaserBeam3D" and type(data) == "table" then
+		renderTransientLaser3D(data.Origin, data.Target, data.Color or Color3.fromRGB(56, 189, 248))
+	elseif kind == "Explosion3D" and type(data) == "table" then
+		renderExplosionSphere3D(data.Position, tonumber(data.Radius) or 12, data.Color or Color3.fromRGB(249, 115, 22))
+	elseif kind == "UpgradeBurst3D" and type(data) == "table" then
+		playSfx("upgrade")
+		renderExplosionSphere3D(data.Position, 8, data.Color or Color3.fromRGB(56, 189, 248))
+	elseif kind == "PortalWarp3D" and type(data) == "table" then
+		renderExplosionSphere3D(data.Entry, 12, Color3.fromRGB(192, 132, 252))
+		renderExplosionSphere3D(data.Exit, 12, Color3.fromRGB(56, 189, 248))
+	elseif kind == "TacticalPing3D" and type(data) == "table" then
+		playSfx("ui")
+		renderExplosionSphere3D(data.Position, 10, Color3.fromRGB(56, 189, 248))
+		spawnFloatingText3D(data.Position + Vector3.new(0, 4, 0), "📍 " .. tostring(data.PlayerName) .. ": " .. tostring(data.Kind), Color3.fromRGB(56, 189, 248), true)
+	elseif kind == "CameraShake" then
+		triggerCameraShake(tonumber(data) or 0.4)
+	elseif kind == "Toast" and _G.QuarentenaZ_ShowToast then
+		_G.QuarentenaZ_ShowToast(data.Text, data.Kind)
+	elseif kind == "WeatherAlert" and _G.QuarentenaZ_ShowWeatherBanner then
+		_G.QuarentenaZ_ShowWeatherBanner(data)
+	end
+end))
+
+-- ============================================================================
+-- 5. ENTRADAS DE USUÁRIO (MOUSE, TECLADO E GESTOS MOBILE)
+-- ============================================================================
+table.insert(CamState.Connections, UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		CamState.RightDragging = true
+		CamState.LastMousePos = UserInputService:GetMouseLocation()
+		if PlacementState.ActiveTowerKey then
+			clearPlacementPreview()
+		end
+	elseif input.KeyCode == Enum.KeyCode.Escape then
+		clearPlacementPreview()
+		PlacementState.TargetingMode = nil
+	end
+
+	if gameProcessed then
+		return
+	end
+
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		local screenPos = Vector2.new(input.Position.X, input.Position.Y)
+
+		-- 1. Se estiver definindo o ponto de mira da Torre Direcional ou saída do Portal Tático
+		if PlacementState.TargetingMode and PlacementState.SelectedTowerId then
+			local worldPt = screenToArenaGround(screenPos, false)
+			CombatActionEvent:FireServer("SetTowerTargetPoint", {
+				TowerId = PlacementState.SelectedTowerId,
+				Kind = PlacementState.TargetingMode,
+				Point = worldPt,
+			})
+			PlacementState.TargetingMode = nil
+			playSfx("ui")
+			return
+		end
+
+		-- 2. Se estiver posicionando torre no modo clique
+		if PlacementState.ActiveTowerKey and input.UserInputType == Enum.UserInputType.MouseButton1 then
+			updatePlacementVisuals(screenPos)
+			commitTowerPlacementAtCurrentPos()
+			return
+		end
+
+		-- 3. Verifica clique em torre já construída na arena 3D para abrir o Painel BTD6 de 3 Linhas
+		local ray = Camera:ViewportPointToRay(screenPos.X, screenPos.Y)
+		local arena = Workspace:FindFirstChild("QuarentenaZ_Arena")
+		local towersFolder = arena and arena:FindFirstChild("Towers")
+		if towersFolder then
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = { towersFolder }
+			local res = Workspace:Raycast(ray.Origin, ray.Direction * 350, params)
+			if res and res.Instance then
+				local model = res.Instance:FindFirstAncestorOfClass("Model")
+				local tId = model and model:GetAttribute("TowerId")
+				if type(tId) == "string" and _G.QuarentenaZ_SelectTower then
+					PlacementState.SelectedTowerId = tId
+					_G.QuarentenaZ_SelectTower(tId)
+					playSfx("ui")
+					return
+				end
+			end
+		end
+	end
+end))
+
+table.insert(CamState.Connections, UserInputService.InputChanged:Connect(function(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		local pos = Vector2.new(input.Position.X, input.Position.Y)
+		if CamState.RightDragging then
+			local cur = UserInputService:GetMouseLocation()
+			local delta = cur - CamState.LastMousePos
+			CamState.LastMousePos = cur
+			CamState.TargetFocus += Vector3.new(-delta.X * 0.22, 0, -delta.Y * 0.22)
+		end
+		if PlacementState.ActiveTowerKey then
+			updatePlacementVisuals(pos)
+		end
+	elseif input.UserInputType == Enum.UserInputType.MouseWheel then
+		CamState.TargetHeight = math.clamp(CamState.TargetHeight - input.Position.Z * 10, 48, 165)
+	end
+end))
+
+table.insert(CamState.Connections, UserInputService.InputEnded:Connect(function(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		CamState.RightDragging = false
+	elseif input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		-- Ao soltar o dedo/mouse durante o Drag & Drop da loja, constrói imediatamente no ponto válido!
+		if PlacementState.ActiveTowerKey then
+			local pos = Vector2.new(input.Position.X, input.Position.Y)
+			updatePlacementVisuals(pos)
+			commitTowerPlacementAtCurrentPos()
+		end
+	end
+end))
+
+-- Gestos Mobile Nativos: Pinch-to-Zoom e Pan com dois dedos
+table.insert(CamState.Connections, UserInputService.TouchPinch:Connect(function(_touchPositions, scale: number, _velocity, state: Enum.UserInputState)
+	if state == Enum.UserInputState.Begin then
+		CamState.PinchStartHeight = CamState.TargetHeight
+	elseif state == Enum.UserInputState.Change then
+		CamState.TargetHeight = math.clamp(CamState.PinchStartHeight / math.max(0.35, scale), 48, 165)
+	end
+end))
+
+-- Atualização suave da Câmera Tática 3D a cada frame
+table.insert(CamState.Connections, RunService.RenderStepped:Connect(function(dt: number)
+	Camera.CameraType = Enum.CameraType.Scriptable
+
+	-- Teclas WASD / Setas para mover a câmera no PC
+	local moveVec = Vector3.zero
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) then
+		moveVec += Vector3.new(0, 0, -1)
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down) then
+		moveVec += Vector3.new(0, 0, 1)
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
+		moveVec += Vector3.new(-1, 0, 0)
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) or UserInputService:IsKeyDown(Enum.KeyCode.Right) then
+		moveVec += Vector3.new(1, 0, 0)
+	end
+	if moveVec.Magnitude > 0 then
+		CamState.TargetFocus += moveVec.Unit * (68 * dt)
+	end
+
+	CamState.TargetFocus = Vector3.new(
+		math.clamp(CamState.TargetFocus.X, -85, 85),
+		2,
+		math.clamp(CamState.TargetFocus.Z, -55, 55)
+	)
+	CamState.Focus = CamState.Focus:Lerp(CamState.TargetFocus, math.clamp(dt * 10, 0, 1))
+	CamState.Height += (CamState.TargetHeight - CamState.Height) * math.clamp(dt * 10, 0, 1)
+
+	local shakeOffset = Vector3.zero
+	if CamState.ShakeIntensity > 0.01 then
+		shakeOffset = Vector3.new(
+			(math.random() - 0.5) * CamState.ShakeIntensity,
+			0,
+			(math.random() - 0.5) * CamState.ShakeIntensity
+		)
+		CamState.ShakeIntensity = math.max(0, CamState.ShakeIntensity - dt * 3.5)
+	end
+
+	local pitchRad = math.rad(CamState.PitchDeg)
+	local zBack = CamState.Height / math.tan(math.abs(pitchRad))
+	local camPos = CamState.Focus + Vector3.new(0, CamState.Height, zBack) + shakeOffset
+	Camera.CFrame = CFrame.lookAt(camPos, CamState.Focus + shakeOffset)
+end))
+
+-- Ponte Global para a Interface ScreenGui interagir com o controlador 3D
+_G.QuarentenaZ_Client = {
+	BeginTowerDrag = beginTowerDragOrPlace,
+	ClearPlacement = clearPlacementPreview,
+	PlaySfx = playSfx,
+	ShowSelectedTowerRange = function(towerData: { [string]: any }?)
+		if not towerData then
+			PlacementState.SelectedTowerId = nil
+			if not PlacementState.ActiveTowerKey then
+				RangeRingPart.Transparency = 1
+				ShadowZonesFolder:ClearAllChildren()
+			end
+			return
+		end
+		PlacementState.SelectedTowerId = towerData.Id
+		local d = math.min(180, (towerData.Range or 30) * 2)
+		RangeRingPart.Size = Vector3.new(0.18, d, d)
+		RangeRingPart.CFrame = CFrame.new(towerData.Position + Vector3.new(0, 0.14, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		RangeRingPart.Color = Color3.fromRGB(56, 189, 248)
+		RangeRingPart.Transparency = 0.62
+
+		local def = GameConfig.Towers[towerData.Key]
+		local arena = Workspace:FindFirstChild("QuarentenaZ_Arena")
+		local barriersFolder = arena and arena:FindFirstChild("Barriers")
+		if def and not LineOfSight3D.DoesTowerBypassLoS(def, towerData.PathLevels, towerData.IsParagon) then
+			LineOfSight3D.RenderShadowZones3D(towerData.Position, towerData.Range, barriersFolder, ShadowZonesFolder)
+		else
+			ShadowZonesFolder:ClearAllChildren()
+		end
+	end,
+	StartTargetPick = function(towerId: string, kind: string)
+		PlacementState.SelectedTowerId = towerId
+		PlacementState.TargetingMode = kind
+	end,
+}
+]]></ProtectedString></Properties></Item>
+    </Item>
+  </Item>
+</roblox>

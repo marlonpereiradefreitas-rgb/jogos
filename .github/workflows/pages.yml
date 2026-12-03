@@ -24,6 +24,7 @@ jobs:
           cd quarentena-z && cp index.html game.js style.css theme-v19.css manifest.webmanifest sw.js ../site/
           cp -r assets ../site/assets
           cp -r modules ../site/modules
+          touch ../site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
