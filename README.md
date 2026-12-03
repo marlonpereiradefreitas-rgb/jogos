@@ -6,11 +6,11 @@
 
 Tower defense estratégico de zumbis em HTML5/JS: defenda o último perímetro de Vale Cinzento com **26 torres especializadas** (incluindo Metralhadora Direcional, Domador Jurássico, Usina de Minas com Stun e Portal Tático), **upgrades em 3 linhas com skins dinâmicas**, **Protocolo de Ascensão**, **18 mapas com medalhas**, versão **PWA instalável** para navegador/celular e **instalador Windows**.
 
-## Jogar / Baixar (Versão Atualizada v1.0.7 — Enquadramento de Tela e Rodapé sem Cortes)
+## Jogar / Baixar (Versão Atualizada v1.0.26 — Mobile Tela Cheia BTD6, Co-op Online, Contas & Linha de Visão)
 - **Jogar no Navegador (PC e Celular — PWA instalável):** https://marlonpereiradefreitas-rgb.github.io/jogos/
-- **Baixar para Windows v1.0.7 (Página da Release Atualizada):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/tag/v1.0.7
-- **Download Direto Instalador Windows (.exe v1.0.7):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.7/Quarentena.Z.Setup.1.0.7.exe
-- **Download Direto Versão Portátil Windows (.exe v1.0.7):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.7/Quarentena.Z.1.0.7.exe
+- **Baixar para Windows (Sempre a Última Versão):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest
+- **Download Direto Instalador Windows (.exe v1.0.26):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.26/Quarentena.Z.Setup.1.0.26.exe
+- **Download Direto Versão Portátil Windows (.exe v1.0.26):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.26/Quarentena.Z.1.0.26.exe
 - **Android / iOS:** abra o link do navegador acima e toque em **`📲 INSTALAR JOGO`** no menu inicial (ou *Adicionar à Tela de Início* no iOS).
 
 ---

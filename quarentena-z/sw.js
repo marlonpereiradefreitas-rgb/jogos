@@ -1,18 +1,18 @@
 /* Cache offline para o Apocalipse. Atualize CACHE_VERSION ao publicar novas versões. */
-const CACHE_VERSION = 'quarentena-z-v19-36';
+const CACHE_VERSION = 'quarentena-z-v19-37';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=19.36',
-  './theme-v19.css?v=19.36',
-  './modules/security-vault.js?v=19.36',
-  './modules/cloud-db.js?v=19.36',
-  './modules/network-multiplayer.js?v=19.36',
-  './modules/coop-system.js?v=19.36',
-  './modules/object-pool.js?v=19.36',
-  './modules/btd6-towers.js?v=19.36',
-  './modules/btd6-ui.js?v=19.36',
-  './game.js?v=19.36',
+  './style.css?v=19.37',
+  './theme-v19.css?v=19.37',
+  './modules/security-vault.js?v=19.37',
+  './modules/cloud-db.js?v=19.37',
+  './modules/network-multiplayer.js?v=19.37',
+  './modules/coop-system.js?v=19.37',
+  './modules/object-pool.js?v=19.37',
+  './modules/btd6-towers.js?v=19.37',
+  './modules/btd6-ui.js?v=19.37',
+  './game.js?v=19.37',
   './manifest.webmanifest',
   './assets/icon.svg',
 ];
@@ -29,10 +29,9 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  // Estratégia Network-First com revalidação no-cache para carregar imediatamente novas versões no GitHub Pages
-  const netReq = new Request(request, { cache: 'no-cache' });
+  // Estratégia Network-First com url.href + no-cache (evita TypeError em request.mode='navigate' e garante versão mais recente no GitHub Pages)
   event.respondWith(
-    fetch(netReq).then(response => {
+    fetch(url.href, { cache: 'no-cache' }).then(response => {
       if (response && response.ok && response.type === 'basic') {
         const copy = response.clone();
         caches.open(CACHE_VERSION).then(cache => cache.put(request, copy));

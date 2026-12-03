@@ -1,10 +1,10 @@
 {
   "name": "quarentena-z",
   "productName": "Quarentena Z",
-  "version": "1.0.14",
+  "version": "1.0.26",
   "author": "Quarentena Z Studio",
   "description": "Quarentena Z - tower defense de zumbis",
-  "main": "server.js",
+  "main": "electron/main.js",
   "scripts": {
     "start": "node server.js",
     "server": "node server.js",

@@ -1,6 +1,6 @@
 {
   "name": "quarentena-z-monorepo",
-  "version": "1.0.14",
+  "version": "1.0.26",
   "description": "Quarentena Z - Tower Defense Sci-Fi Co-op Multiplayer",
   "main": "quarentena-z/server.js",
   "scripts": {
