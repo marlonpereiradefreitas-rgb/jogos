@@ -169,10 +169,15 @@
 
   function formatRoomCode(raw) {
     if (!raw) return '';
-    let clean = String(raw).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (clean.startsWith('QZ')) clean = clean.slice(2);
+    const upper = String(raw).trim().toUpperCase();
+    const explicitMatch = upper.match(/QZ[\s\-_:]+([2-9A-Z]{4,6})/);
+    if (explicitMatch) {
+      return 'QZ-' + explicitMatch[1].slice(0, 6);
+    }
+    let clean = upper.replace(/[^2-9A-Z]/g, '');
+    if (clean.startsWith('QZ') && clean.length >= 8) clean = clean.slice(2);
     clean = clean.slice(0, 6);
-    return 'QZ-' + clean;
+    return clean ? ('QZ-' + clean) : '';
   }
 
   function getSectorColor(slot) {

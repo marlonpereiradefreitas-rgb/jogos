@@ -51,8 +51,59 @@ const TECH_DEFS = [
 ];
 
 function getTechBonus(id) {
+  try {
+    if (G && G.runTechPerks) {
+      return Number(G.runTechPerks[id]) || 0;
+    }
+    if (COOP.active && COOP.isMultiplayer && COOP.sharedTechPerks) {
+      return Number(COOP.sharedTechPerks[id]) || 0;
+    }
+  } catch (_) {}
   if (typeof career === 'undefined' || !career.techPerks) return 0;
   return career.techPerks[id] || 0;
+}
+
+const NEUTRAL_CMDR_BONUS = Object.freeze({
+  id: 'vance',
+  level: 1,
+  ballisticDmgMult: 1,
+  baseLifeBonus: 0,
+  elementalDmgMult: 1,
+  abilityCdMult: 1,
+  rangeMult: 1,
+  startMoneyBonus: 0,
+  specOpsDmgMult: 1
+});
+
+function getLocalCommanderSnapshot() {
+  const btd = typeof window !== 'undefined' ? window.QZ_BTD6_TOWERS : null;
+  if (!btd || typeof btd.getCommanderBonuses !== 'function') return null;
+  const cmdId = (typeof career !== 'undefined' && career.activeCommander) ? career.activeCommander : 'vance';
+  const xpMap = (typeof career !== 'undefined' && career.commanderXp && typeof career.commanderXp === 'object') ? career.commanderXp : {};
+  const baseXp = (typeof career !== 'undefined') ? Math.max(0, (career.bestWave || 0) * 35 + (career.games || 0) * 45) : 0;
+  const xp = xpMap[cmdId] !== undefined ? xpMap[cmdId] : baseXp;
+  const lv = typeof btd.getCommanderLevelInfo === 'function' ? btd.getCommanderLevelInfo(xp).level : 1;
+  return { id: cmdId, level: lv };
+}
+
+function getActiveCommanderBonuses() {
+  const btd = typeof window !== 'undefined' ? window.QZ_BTD6_TOWERS : null;
+  if (!btd || typeof btd.getCommanderBonuses !== 'function') return NEUTRAL_CMDR_BONUS;
+  try {
+    if (G && G.runCmd && G.runCmd.id) {
+      return btd.getCommanderBonuses(G.runCmd.id, G.runCmd.level || 1);
+    }
+    if (COOP.active && COOP.isMultiplayer && COOP.sharedCommander && COOP.sharedCommander.id) {
+      return btd.getCommanderBonuses(COOP.sharedCommander.id, COOP.sharedCommander.level || 1);
+    }
+  } catch (_) {}
+  const snap = getLocalCommanderSnapshot();
+  return snap ? btd.getCommanderBonuses(snap.id, snap.level) : NEUTRAL_CMDR_BONUS;
+}
+
+function getMaxBaseLife() {
+  const cmdB = getActiveCommanderBonuses();
+  return CFG.baseLife + getTechBonus('base_armor') * 5 + (cmdB.baseLifeBonus || 0);
 }
 
 function resetTechPerks() {
@@ -158,7 +209,8 @@ function triggerCommanderCallin(type, remote) {
     return false;
   }
 
-  const cdrMult = 1 - getTechBonus('callin_cdr') * 0.05;
+  const cmdB = getActiveCommanderBonuses();
+  const cdrMult = (1 - getTechBonus('callin_cdr') * 0.05) * (cmdB.abilityCdMult || 1);
   const maxCd = def.cd * cdrMult;
   callinState[type].cd = maxCd;
 
@@ -222,7 +274,8 @@ function updateCallinUI() {
     bar.classList.remove('hidden');
   }
 
-  const cdrMult = 1 - getTechBonus('callin_cdr') * 0.05;
+  const cmdB = getActiveCommanderBonuses();
+  const cdrMult = (1 - getTechBonus('callin_cdr') * 0.05) * (cmdB.abilityCdMult || 1);
   const items = [
     { key: 'napalm', btn: $('btnCallinNapalm'), cdLbl: $('cdNapalm'), fill: $('fillNapalm'), maxCd: CALLIN_DEFS.napalm.cd * cdrMult },
     { key: 'overclock', btn: $('btnCallinOverclock'), cdLbl: $('cdOverclock'), fill: $('fillOverclock'), maxCd: CALLIN_DEFS.overclock.cd * cdrMult },
@@ -2337,8 +2390,20 @@ class Tower {
     this.s.rate*=1.05;
     if(this.s.burnDps)this.s.burnDps*=1.2;
     if(this.s.poisonDps)this.s.poisonDps*=1.2;
+    const cmdB=getActiveCommanderBonuses();
+    const dt=this.def.dtype;
+    if(dt==='phys'||dt==='expl')this.s.dmg*=(cmdB.ballisticDmgMult||1);
+    else if(dt==='fire'||dt==='ice'||dt==='elec'||dt==='poison'||dt==='energy'){
+      this.s.dmg*=(cmdB.elementalDmgMult||1);
+      if(this.s.burnDps)this.s.burnDps*=(cmdB.elementalDmgMult||1);
+      if(this.s.poisonDps)this.s.poisonDps*=(cmdB.elementalDmgMult||1);
+    }
+    if(this.key==='sniper'||this.key==='dino'||this.key==='dartgun'){
+      this.s.dmg*=(cmdB.specOpsDmgMult||1);
+      if(this.s.dinoDmg)this.s.dinoDmg*=(cmdB.specOpsDmgMult||1);
+    }
     if(this.key==='sniper')this.s.range=1400;
-    const rangeBoost=1+getTechBonus('tower_range')*0.03;
+    const rangeBoost=(1+getTechBonus('tower_range')*0.03)*(this.key==='sniper'?1:(cmdB.rangeMult||1));
     this.s.range*=rangeBoost;
     if(this._teslaBoost)this.s.dmg*=1.8;
     if(this._supportBoost)this.s.rate*=1.45;
@@ -2776,7 +2841,8 @@ const WM = {
     this.pending.length=0; G.money+=bonus; G.earned+=bonus; coinBump();
     let totalHeal=0;
     for(const t of towers)if(t.s.healBase)totalHeal+=Math.round(t.s.healBase);
-    if(totalHeal>0&&G.life<CFG.baseLife){const bf=G.life;G.life=Math.min(CFG.baseLife,G.life+totalHeal);if(G.life>bf){FX.popup(860,220,'+'+(G.life-bf)+' VIDA (NANO)','#2be3a1',true);syncCoopBase();}}
+    const maxL=getMaxBaseLife();
+    if(totalHeal>0&&G.life<maxL){const bf=G.life;G.life=Math.min(maxL,G.life+totalHeal);if(G.life>bf){FX.popup(860,220,'+'+(G.life-bf)+' VIDA (NANO)','#2be3a1',true);syncCoopBase();}}
     FX.popup(W/2,H/2,'+'+bonus+' BÔNUS','#f2c230',true); Snd.play('coin');
     toast('Onda '+this.num+' concluída! +'+bonus+' moedas','good');
     if(this.num%5===0&&!G.replay){
@@ -2822,13 +2888,13 @@ const Powers = {
     
     // Poderes são consumíveis: pagar novamente antes de CADA ativação.
     if(key==='repair'||key==='supply'||key==='pulse'){
-      if(key==='repair'&&G.life>=CFG.baseLife){toast('A base já está com vida máxima.','bad');return;}
+      if(key==='repair'&&G.life>=getMaxBaseLife()){toast('A base já está com vida máxima.','bad');return;}
       G.money-=P.cost; this.lastOk=true; this.activate(key); return;
     }
   },
   activate(key,x,y){
     if(key==='repair'){
-      const before=G.life;G.life=Math.min(CFG.baseLife,G.life+25);FX.popup(W/2,H/2,'+'+(G.life-before)+' VIDA','#7fe03a',true);Snd.play('power');
+      const before=G.life,maxL=getMaxBaseLife();G.life=Math.min(Math.max(maxL,before),before+25);FX.popup(W/2,H/2,'+'+(G.life-before)+' VIDA','#7fe03a',true);Snd.play('power');
     } else if(key==='supply'){
       G.money+=1500;G.earned+=1500;powerState.supply.uses++;powerState.supply.nextAt=G.simT+300;FX.popup(W/2,H/2,'+1500 SUPRIMENTOS','#f2c230',true);Snd.play('coin');
     } else if(key==='pulse'){
@@ -3049,7 +3115,27 @@ const CMDS={
     if(c.remote){if(c.key==='supply')return true;return Powers.activate(c.key);}
     Powers.lastOk=false;Powers.click(c.key);return Powers.lastOk;
   },
-  auto:c=>setAuto(!!c.on)
+  auto:c=>setAuto(!!c.on),
+  pause:c=>{
+    if(G.mode!=='play')return false;
+    if(!$('endScreen').classList.contains('hidden'))return false;
+    G.paused=!!c.paused;
+    Snd.play('ui');
+    if(COOP.active&&COOP.isMultiplayer&&c.remote){
+      toast(G.paused?'⏸ Operação pausada pelo aliado':'▶ Operação retomada pelo aliado','good');
+    }
+    return true;
+  },
+  restart:c=>{
+    const nextSeed=(c.seed>>>0)||(((Date.now()^(Math.random()*0x7fffffff))&0x7fffffff)||20260101);
+    if(COOP.active&&COOP.isMultiplayer)COOP.seed=nextSeed;
+    resetGame(nextSeed);
+    psGameStart();
+    if(COOP.active&&COOP.isMultiplayer&&c.remote){
+      toast('🔄 Operação reiniciada em sincronia pelo esquadrão!','good');
+    }
+    return true;
+  }
 };
 function dispatch(c){
   const f=CMDS[c.type];if(!f)return;
@@ -3251,9 +3337,11 @@ function computeSaveSig(obj){
   for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
   return h.toString(16);
 }
-function saveGame(){if(G.replay||G.mode!=='play')return;
+function saveGame(){if(G.replay||G.mode!=='play'||(COOP.active&&COOP.isMultiplayer))return;
   try{
     const payload={v:1,map:activeMap,diff:activeDifficulty,seed:G.seed,auto0:G.auto0,ticks:G.tick,wave:WM.num,log:CMDLOG};
+    if(G.runCmd)payload.runCmd=G.runCmd;
+    if(G.runTechPerks)payload.runTech=G.runTechPerks;
     payload.sig=computeSaveSig(payload);
     const js=JSON.stringify(payload);
     localStorage.setItem(GAME_SAVE_KEY,js);
@@ -3428,8 +3516,8 @@ const OnlineAPI={
     if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.getServerUrl==='function'){
       srv=window.QZ_NET_MP.getServerUrl();
     }
-    if(!srv&&typeof location!=='undefined'&&location.protocol==='file:'){
-      srv='http://localhost:8080';
+    if(!srv&&typeof location!=='undefined'&&(location.protocol==='file:'||(location.hostname&&location.hostname.includes('github.io')))){
+      return Promise.resolve(null);
     }
     const fullPath=(srv&&!path.startsWith('http'))?(srv.replace(/\/+$/,'')+path):path;
     const hdrs={'Content-Type':'application/json'};
@@ -3924,12 +4012,30 @@ function refreshContinue(){
   }
   updateHomeStats();
 }
-function loadSave(){const d=readSave();if(!d)return;Snd.init();document.body.classList.remove('menu-mode');document.body.classList.remove('settings-in-game');
+function leaveCoopSessionIfActive(){
+  if(COOP.active||COOP.isMultiplayer||COOP.guestOf){
+    if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.leaveRoom==='function'){
+      try{window.QZ_NET_MP.leaveRoom();}catch(_){}
+    }
+    COOP.active=false;
+    COOP.isMultiplayer=false;
+    COOP.isHost=false;
+    COOP.guestOf=null;
+    COOP.roomId=null;
+    COOP.hostRegisteredCode=null;
+    COOP.sharedTechPerks=null;
+    COOP.sharedCommander=null;
+    renderCoopHud();
+  }
+}
+function loadSave(){const d=readSave();if(!d)return;leaveCoopSessionIfActive();Snd.init();document.body.classList.remove('menu-mode');document.body.classList.remove('settings-in-game');
   document.querySelectorAll('.screen').forEach(el=>setElementHidden(el,true));
-  activeDifficulty=d.diff;selectMap(d.map);G.auto=d.auto0;$('chkAuto').checked=d.auto0;resetGame(d.seed);G.replay={log:d.log,i:0,target:d.ticks};fitCanvas();}
+  activeDifficulty=d.diff;selectMap(d.map);G.auto=d.auto0;$('chkAuto').checked=d.auto0;
+  G._pendingRunCmd=d.runCmd||null;G._pendingRunTech=d.runTech||null;
+  resetGame(d.seed);G.replay={log:d.log,i:0,target:d.ticks};fitCanvas();}
 function stepReplay(){const R=G.replay,t0=performance.now();
   while(performance.now()-t0<22){while(R.i<R.log.length&&R.log[R.i].tick<=G.tick)dispatch(R.log[R.i++]);if(G.tick>=R.target)break;update(STEP);if(G.mode!=='play')break;}
-  if(G.tick>=R.target||G.mode!=='play'){while(R.i<R.log.length&&R.log[R.i].tick<=G.tick)dispatch(R.log[R.i++]);G.replay=null;G.paused=true;SecurityGuard.syncVault();toast('Partida carregada. Pressione Espaço para continuar.','good');}}
+  if(G.tick>=R.target||G.mode!=='play'){while(R.i<R.log.length&&R.log[R.i].tick<=G.tick)dispatch(R.log[R.i++]);G.replay=null;G.paused=true;SecurityGuard.syncVault();toast(IS_MOBILE?'Partida carregada. Toque em ▶ para continuar.':'Partida carregada. Pressione Espaço para continuar.','good');}}
 function updateSupportAuras(){
   let hasSup=false;
   for(let i=0;i<towers.length;i++){if(towers[i].def.role==='support'){hasSup=true;break;}}
@@ -3952,19 +4058,27 @@ function updateSupportAuras(){
     }
   }
 }
-let _coopAiTimer=0;
+let _coopAiTimer=0,_aiSeed=1337;
+function _aiRng(){
+  _aiSeed=(_aiSeed+0x6D2B79F5)|0;
+  let t=Math.imul(_aiSeed^(_aiSeed>>>15),1|_aiSeed);
+  t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return((t^(_aiSeed>>>14))>>>0)/4294967296;
+}
 function updateCoopAiAllies(h){
   if(!COOP.active||G.mode!=='play'||G.paused)return;
   const aiPlayers=(COOP.players||[]).filter(p=>p&&p.isAi);
   if(aiPlayers.length===0)return;
+  const hasRemoteHumans=COOP.isMultiplayer&&(COOP.players||[]).some(pl=>pl&&!pl.isLocal&&pl.connected&&!pl.isAi);
+  if(hasRemoteHumans&&!COOP.isHost)return;
 
   _coopAiTimer+=h;
   if(_coopAiTimer<3.6)return;
   _coopAiTimer=0;
 
   for(const p of aiPlayers){
-    // 1. Doação inteligente para o jogador se o saldo do jogador estiver baixo
-    if(G.money<160&&(p.money||0)>=360&&srand()<0.65){
+    // 1. Doação inteligente para o jogador (apenas em Co-op local solo+IA para não divergir saldos remotos)
+    if(!hasRemoteHumans&&G.money<160&&(p.money||0)>=360&&_aiRng()<0.65){
       const donation=Math.min(Math.floor((p.money||0)*0.35),300);
       if(donation>=50){
         p.money-=donation;
@@ -3982,16 +4096,19 @@ function updateCoopAiAllies(h){
     const myTowers=towers.filter(t=>(t.ownerSlot||0)===p.slot);
     const canUpgrade=myTowers.filter(t=>t.tier<5&&nextUpgrade(t).length>0);
 
-    if(canUpgrade.length>0&&(srand()<0.52||(p.money||0)>=600)){
-      const t=canUpgrade[Math.floor(srand()*canUpgrade.length)];
+    if(canUpgrade.length>0&&(_aiRng()<0.52||(p.money||0)>=600)){
+      const t=canUpgrade[Math.floor(_aiRng()*canUpgrade.length)];
       const ups=nextUpgrade(t);
       if(ups.length>0){
-        const choice=Math.floor(srand()*ups.length);
+        const choice=Math.floor(_aiRng()*ups.length);
         const entry=ups[choice];
         const cost=entry.up&&entry.up.cost?entry.up.cost:200;
         if((p.money||0)>=cost){
           p.money-=cost;
           upgradeTower(t,0,entry.path,true);
+          if(hasRemoteHumans&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastCommand==='function'){
+            window.QZ_NET_MP.broadcastCommand({type:'up',id:t.id,i:0,path:entry.path,playerSlot:p.slot});
+          }
           FX.popup(t.x,t.y-18,'MELHORIA ['+p.name.slice(0,8)+']','#38bdf8',true);
           continue;
         }
@@ -4002,19 +4119,19 @@ function updateCoopAiAllies(h){
     const availableKeys=['gunner','shotgun','flame','sniper','rocket','laser','ice','dartgun'];
     const affordable=availableKeys.filter(k=>TOWERS[k]&&(p.money||0)>=TOWERS[k].cost);
     if(affordable.length>0&&myTowers.length<10){
-      const pickKey=affordable[Math.floor(srand()*affordable.length)];
+      const pickKey=affordable[Math.floor(_aiRng()*affordable.length)];
       const d=TOWERS[pickKey];
       let placed=false;
       for(let attempt=0;attempt<16;attempt++){
         let candX,candY;
         if(COOP.division!=='free'&&window.QZ_COOP&&typeof window.QZ_COOP.getPointSectorOwner==='function'){
-          candX=Math.round(60+srand()*(W-120));
-          candY=Math.round(60+srand()*(H-120));
+          candX=Math.round(60+_aiRng()*(W-120));
+          candY=Math.round(60+_aiRng()*(H-120));
           const owner=window.QZ_COOP.getPointSectorOwner(candX,candY,W,H,COOP.maxPlayers,COOP.division);
           if(owner!==p.slot)continue;
         }else{
-          candX=Math.round(60+srand()*(W-120));
-          candY=Math.round(60+srand()*(H-120));
+          candX=Math.round(60+_aiRng()*(W-120));
+          candY=Math.round(60+_aiRng()*(H-120));
         }
         if(distToPath(candX,candY)<CFG.pathClear)continue;
         if(towers.some(t=>dist(t.x,t.y,candX,candY)<CFG.towerR*2.1))continue;
@@ -4025,6 +4142,9 @@ function updateCoopAiAllies(h){
         const newTid=((p.slot+1)*100000)+COOP._towerSeq;
         const nt=placeTower(pickKey,candX,candY,p.slot,true,newTid);
         if(nt){
+          if(hasRemoteHumans&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastCommand==='function'){
+            window.QZ_NET_MP.broadcastCommand({type:'place',key:pickKey,x:candX,y:candY,playerSlot:p.slot,tid:nt.id});
+          }
           FX.popup(candX,candY-20,d.name+' ['+p.name.slice(0,8)+']','#4ade80',true);
           toast('🛡 '+p.name+' posicionou '+d.name+' no flanco!','good');
           placed=true;
@@ -5687,7 +5807,8 @@ function drawPreview(){
   if(!M.in)return;
   if(G.placing){
     const d=TOWERS[G.placing],bad=validSpot(M.x,M.y),ok=!bad;
-    const rangeR=d.base.range*(1+getTechBonus('tower_range')*0.03);
+    const cmdB=getActiveCommanderBonuses();
+    const rangeR=(G.placing==='sniper'?1400:d.base.range*(cmdB.rangeMult||1))*(1+getTechBonus('tower_range')*0.03);
     // 1. Sombra de Linha de Visão em tempo real (Sniper / Torre Direcional / Balísticas)
     drawLoSShadows(M.x,M.y,rangeR,{key:G.placing,levels:[0,0,0],s:d.base});
     // 2. Círculo de alcance em tempo real (Verde/Ciano = válido, Vermelho = proibido)
@@ -6019,7 +6140,7 @@ function placeTower(key,x,y,playerSlot,remote,tid){
     else if(!isRemote){COOP._towerSeq=(COOP._towerSeq||0)+1;t.id=((COOP.mySlot||0)+1)*100000+COOP._towerSeq;}
   }
   t.ownerSlot=(typeof playerSlot==='number')?playerSlot:(COOP.active?(COOP.mySlot||0):0);
-  towers.push(t); towers.sort((a,b)=>a.y-b.y); psAdd('built');
+  towers.push(t); towers.sort((a,b)=>(a.y-b.y)||(a.id-b.id)); psAdd('built');
   const ringCol=(t.ownerSlot===1)?'#4ade80':'#f2c230';
   FX.ring(x,y,6,26,.3,ringCol,3); FX.spark(x,y,t.ownerSlot===1?'#86efac':'#d8c890',6); Snd.play('build');
   return t;
@@ -6187,11 +6308,13 @@ function makeParagon(t,remote){
   }
   t.spent+=cost;
   const isTeamUnion=COOP.active||same.some(q=>(q.ownerSlot||0)!==(t.ownerSlot||0));
-  for(const q of same){if(q===t)continue;const i=towers.indexOf(q);if(i>=0)towers.splice(i,1);}
+  const consumed=same.filter(q=>q!==t).slice(0,2);
+  for(const q of consumed){const i=towers.indexOf(q);if(i>=0)towers.splice(i,1);}
+  if(G.selected&&consumed.includes(G.selected))select(null);
   t.paragon=true;t.teamParagon=isTeamUnion;G.stats.paragons++;psAdd('paragons');t.tier=7;
   t.def=Object.assign({},t.def,{name:(isTeamUnion?'Ascendida Co-op: ':'Ascendida: ')+t.def.name});
   t.recalc();
-  t.spent+=same.filter(q=>q!==t).reduce((n,q)=>n+q.spent,0);
+  t.spent+=consumed.reduce((n,q)=>n+q.spent,0);
   FX.ring(t.x,t.y,12,95,.9,'#f2c230',6);
   FX.popup(t.x,t.y-35,isTeamUnion?'★ ASCENSÃO EM EQUIPE! ★':'ASCENSÃO!','#f2c230',true);
   Snd.play('power');UI.panelKey='';
@@ -6209,16 +6332,17 @@ function activateTowerAbility(t,remote){
     if(!Number.isFinite(G.money)||G.money<a.cost){noMoney();return false;}
     G.money-=a.cost;
   }
-  t.spent+=a.cost;t.abilityCD=a.cd;
+  const cmdB=getActiveCommanderBonuses();
+  t.spent+=a.cost;t.abilityCD=a.cd*(cmdB.abilityCdMult||1);
   if(t.key==='tesla'){t.abilityT=Math.max(t.abilityT,6);if(!t._teslaBoost){t._teslaBoost=true;t.recalc();}}
   else if(t.key==='mortar'){const target=zombies.filter(z=>!z.dead&&!z.reached).sort((x,y)=>y.dist-x.dist).slice(0,8);for(const z of target)explode(z.x,z.y,82,210,'expl',{armorPen:.5,owner:t});}
   else if(t.key==='drone'){for(const z of zombies){if(!z.dead&&!z.reached&&dist(z.x,z.y,t.x,t.y)<260)applyDamage(z,175,'phys',{armorPen:.5,owner:t});}FX.ring(t.x,t.y,20,260,.7,'#8fe7ff',5);}
   else if(t.key==='medstation'){for(const q of towers){if(dist(q.x,q.y,t.x,t.y)>=190)continue;q.abilityT=Math.max(q.abilityT,7);if(!q._supportBoost){q._supportBoost=true;q.recalc();}}}
   else if(t.key==='flame'){for(const z of zombies)if(!z.dead&&!z.reached&&dist(z.x,z.y,t.x,t.y)<150){applyDamage(z,90,'fire',{owner:t});z.burnDps=Math.max(z.burnDps,40);z.burnT=Math.max(z.burnT,4);}FX.ring(t.x,t.y,10,150,.6,'#ff6a28',5);}
   else if(t.key==='beacon'){for(const q of towers){if(dist(q.x,q.y,t.x,t.y)>t.s.range*1.15)continue;q.abilityT=Math.max(q.abilityT,7);if(!q._supportBoost||!q._teslaBoost){q._supportBoost=true;q._teslaBoost=true;q.recalc();}}FX.ring(t.x,t.y,14,t.s.range*1.15,.7,'#fbbf24',5);Snd.play('power');}
-  else if(t.key==='supplydepot'){const gain=280;if(!remote){G.money+=gain;G.earned+=gain;coinBump();}FX.popup(t.x,t.y-28,'+'+gain+' SUPRIMENTO AÉREO','#ffd24a',true);FX.ring(t.x,t.y,10,120,.6,'#ffd24a',4);Snd.play('coin');}
+  else if(t.key==='supplydepot'){const gain=280;if(!remote){G.money+=gain;G.earned+=gain;coinBump();}else if(COOP.active&&typeof t.ownerSlot==='number'&&COOP.players[t.ownerSlot]){COOP.players[t.ownerSlot].money=(COOP.players[t.ownerSlot].money||0)+gain;renderCoopHud();}FX.popup(t.x,t.y-28,'+'+gain+' SUPRIMENTO AÉREO','#ffd24a',true);FX.ring(t.x,t.y,10,120,.6,'#ffd24a',4);Snd.play('coin');}
   else if(t.key==='cryogen'){for(const z of zombies){if(!z.dead&&!z.reached&&dist(z.x,z.y,t.x,t.y)<=t.s.range*1.2){freezeZ(z,2.2);z.vulnT=Math.max(z.vulnT||0,4.5);z.vulnAmt=Math.max(z.vulnAmt||0,.35);}}FX.ring(t.x,t.y,12,t.s.range*1.2,.75,'#c084fc',5);Snd.play('ice');}
-  else if(t.key==='nanomed'){const bf=G.life;G.life=Math.min(CFG.baseLife,G.life+10);for(const q of towers)q.weak=0;FX.ring(t.x,t.y,15,280,.75,'#2be3a1',5);FX.popup(t.x,t.y-28,'+'+(G.life-bf)+' VIDA BASE','#2be3a1',true);Snd.play('power');}
+  else if(t.key==='nanomed'){const bf=G.life,maxL=getMaxBaseLife();G.life=Math.min(Math.max(maxL,bf),bf+10);for(const q of towers)q.weak=0;FX.ring(t.x,t.y,15,280,.75,'#2be3a1',5);FX.popup(t.x,t.y-28,'+'+(G.life-bf)+' VIDA BASE','#2be3a1',true);Snd.play('power');}
   else if(t.key==='portal'){
     // Habilidade Ativa Portal Tático: abre portal de entrada no alcance e teletransporta zumbis (incluindo speedboss) para o portal de saída
     const np=nearestPathProg(t.x,t.y);
@@ -6354,8 +6478,9 @@ function refreshPanel(){
   const allyOwnerSlot=(typeof t.ownerSlot==='number')?t.ownerSlot:0;
   const allyName=(COOP.active&&COOP.players&&COOP.players[allyOwnerSlot]&&COOP.players[allyOwnerSlot].name)?COOP.players[allyOwnerSlot].name:('P'+(allyOwnerSlot+1));
   const upgrades=nextUpgrade(t);
+  const sellVal=Math.floor(t.spent*(CFG.sellRatio+getTechBonus('sell_refund')*0.03));
   const aff=upgrades.map(e=>e.path+':'+e.level+':'+(e.up.choices?e.up.choices.map(c=>G.money>=c.cost?1:0).join(''):(G.money>=e.up.cost?1:0))).join('|')||'-';
-  const key=t.id+'|'+t.tier+'|'+t.priority+'|'+aff+'|'+Math.floor(t.spent*CFG.sellRatio)+'|'+Math.ceil(t.abilityCD)+'|'+t.paragon+'|'+(t.kills||0)+'|'+G.targeting+'|'+UI.panelCollapsed+'|'+(isMyTower?1:0)+'|'+towers.filter(q=>q.key===t.key&&Math.max(...q.pathLevels)>=5).length;
+  const key=t.id+'|'+t.tier+'|'+t.priority+'|'+aff+'|'+sellVal+'|'+Math.ceil(t.abilityCD)+'|'+t.paragon+'|'+(t.kills||0)+'|'+G.targeting+'|'+UI.panelCollapsed+'|'+(isMyTower?1:0)+'|'+towers.filter(q=>q.key===t.key&&Math.max(...q.pathLevels)>=5).length;
   if(key===UI.panelKey)return;
   UI.panelKey=key;
   const s=t.s,d=t.def;
@@ -6480,7 +6605,7 @@ function refreshPanel(){
     if(Math.max(...t.pathLevels)>=5&&!t.paragon&&sameMax>=2)h+='<button class="tp-up" data-act="paragon"><b>◆ Criar Ascensão</b> — '+paragonCost(t.key)+' ●<small>Consome esta torre e mais 2 torres '+d.name+' no nível 5.</small></button>';
     const ab=TOWER_ABILITIES[t.key]; if(ab&&!t.paragon)h+='<button class="tp-up" data-act="ability" '+(t.abilityCD>0?'disabled':'')+'><b>⚡ '+ab.name+'</b> — '+ab.cost+' ●<small>'+(t.abilityCD>0?'Recarga '+Math.ceil(t.abilityCD)+'s':ab.desc)+'</small></button>';
     if(t.paragon)h+='<div class="tp-max">◆ ASCENSÃO — Poder máximo desbloqueado</div>';
-    h+='<button class="tp-sell" data-act="sell">Vender por '+Math.floor(t.spent*CFG.sellRatio)+' ●</button>';
+    h+='<button class="tp-sell" data-act="sell">Vender por '+sellVal+' ●</button>';
   } else {
     const ab=TOWER_ABILITIES[t.key];
     if(ab&&!t.paragon){
@@ -6706,7 +6831,8 @@ function updateUI(){
   setText('hudThreatLbl',ztl);
   const zbw=(WM.total?Math.min(100,Math.round(rem/Math.max(1,WM.total)*100)):0)+'%';
   if(UI.cache.zbw!==zbw){UI.cache.zbw=zbw;if($('hudZombieBar'))$('hudZombieBar').style.width=zbw;}
-  const lb=$('lifeBar'),pct=Math.round(100*G.life/CFG.baseLife)+'%'; if(UI.cache.lifeW!==pct){UI.cache.lifeW=pct;lb.style.width=pct;const lv=G.life/CFG.baseLife>.5?'ok':G.life/CFG.baseLife>.25?'mid':'low';lb.dataset.lv=lv;const lh=$('lifeHud');lh.dataset.lv=lv;$('lifeGhost').style.width=pct;if(UI.lastLife!==undefined&&G.life<UI.lastLife){lh.classList.remove('hit');void lh.offsetWidth;lh.classList.add('hit');}UI.lastLife=G.life;}
+  const maxBaseL=Math.max(1,getMaxBaseLife());
+  const lb=$('lifeBar'),pct=Math.min(100,Math.max(0,Math.round(100*G.life/maxBaseL)))+'%'; if(UI.cache.lifeW!==pct){UI.cache.lifeW=pct;lb.style.width=pct;const lv=G.life/maxBaseL>.5?'ok':G.life/maxBaseL>.25?'mid':'low';lb.dataset.lv=lv;const lh=$('lifeHud');lh.dataset.lv=lv;$('lifeGhost').style.width=pct;if(UI.lastLife!==undefined&&G.life<UI.lastLife){lh.classList.remove('hit');void lh.offsetWidth;lh.classList.add('hit');}UI.lastLife=G.life;}
   for(const key of TOWER_ORDER){setCls(UI.cards[key],'tc'+key,'poor',G.money<TOWERS[key].cost);setCls(UI.cards[key],'ts'+key,'sel',G.placing===key);}
   for(const key of POWER_ORDER){
     const st=powerState[key],P=POWERS[key],el=UI.pcards[key];
@@ -6827,7 +6953,7 @@ function showEnd(victory){
   $('endSub').textContent=victory?('Você sobreviveu a '+CFG.victoryWave+' ondas! Pode continuar em modo infinito.'):'A base foi destruída pelos zumbis.';
   $('endStats').innerHTML='<span>Onda alcançada</span><span>'+WM.num+'</span><span>Zumbis eliminados</span><span>'+G.kills+'</span><span>Moedas obtidas</span><span>'+Math.floor(G.earned)+'</span><span>Tempo sobrevivido</span><span>'+fmtTime(G.time)+'</span>';
   psAdd(victory?'wins':'losses');if(victory&&activeDifficulty==='apocalypse')psAdd('winApoc');checkAch();
-  {const f=G.life/CFG.baseLife;const st=victory?(f>=.9?3:f>=.5?2:1):(WM.num>=30?2:WM.num>=15?1:0);$('endStats').innerHTML+='<span>Avaliação</span><span style="color:#ffb020;letter-spacing:3px">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span>';}
+  {const f=G.life/Math.max(1,getMaxBaseLife());const st=victory?(f>=.9?3:f>=.5?2:1):(WM.num>=30?2:WM.num>=15?1:0);$('endStats').innerHTML+='<span>Avaliação</span><span style="color:#ffb020;letter-spacing:3px">'+'★'.repeat(st)+'☆'.repeat(3-st)+'</span>';}
   if(G.newAch&&G.newAch.length)$('endStats').innerHTML+='<span>Conquistas</span><span style="color:#ffb020">'+G.newAch.length+' nova(s)</span>';
   // Concede XP de Batalha para o Comandante Ativo (Nível 1 a 15)
   {
@@ -6859,12 +6985,20 @@ function hideEnd(){ $('endScreen').classList.add('hidden'); }
 
 /* --- reinício / início --- */
 function resetGame(seed){
+  if(!COOP.active||!COOP.isMultiplayer){COOP.sharedTechPerks=null;COOP.sharedCommander=null;}
+  if(G._pendingRunTech){G.runTechPerks=G._pendingRunTech;G._pendingRunTech=null;}
+  else if(COOP.active&&COOP.isMultiplayer&&COOP.sharedTechPerks){G.runTechPerks=COOP.sharedTechPerks;}
+  else{G.runTechPerks=null;}
+  if(G._pendingRunCmd){G.runCmd=G._pendingRunCmd;G._pendingRunCmd=null;}
+  else if(COOP.active&&COOP.isMultiplayer&&COOP.sharedCommander){G.runCmd=COOP.sharedCommander;}
+  else{G.runCmd=getLocalCommanderSnapshot();}
   G.seed=(seed>>>0)||(COOP.active&&COOP.seed?(COOP.seed>>>0):(((Math.random()*4294967296)>>>0)||1));seedRng(G.seed);G.tick=0;TID=0;COOP._towerSeq=0;CMDLOG.length=0;
+  _coopAiTimer=0;_aiSeed=((G.seed^0x5a5a5a5a)>>>0)||1;
   G.auto0=G.auto;ACC=0;G.replay=null;G.newAch=[];G.stats={bosses:0,leaks:0,paragons:0};G.banner=null;G.tips=null;
   try{if(!localStorage.getItem('ztd_v19_tut'))G.tips=[[3,'Escolha uma torre na lista à direita e clique no mapa para construir.'],[30,'Clique numa torre construída para melhorá-la: são 3 caminhos de upgrade.'],[70,'Camuflados e voadores só são atacados por Radar e Drone.'],[140,'3 torres iguais no nível máximo do mesmo caminho formam uma ASCENSÃO.']];}catch(e){}
-  const extraMoney=getTechBonus('initial_coins')*50;
-  const extraLife=getTechBonus('base_armor')*5;
-  G.money=CFG.startMoney+extraMoney;G.life=CFG.baseLife+extraLife;G.kills=0;G.earned=0;G.time=0;G.simT=0;G.shake=0;G.flash=0;
+  const cmdB=getActiveCommanderBonuses();
+  const extraMoney=getTechBonus('initial_coins')*50+(cmdB.startMoneyBonus||0);
+  G.money=CFG.startMoney+extraMoney;G.life=getMaxBaseLife();G.kills=0;G.earned=0;G.time=0;G.simT=0;G.shake=0;G.flash=0;
   G.emergencyCashWave=0;
   G.weather=null;
   callinState.napalm.cd=0;callinState.overclock.cd=0;callinState.barricade.cd=0;callinState.activeOverclock=0;callinState.barricades.length=0;
@@ -6881,7 +7015,16 @@ function resetGame(seed){
 }
 function setSpeedBtns(){ document.querySelectorAll('.spd').forEach(b=>b.classList.toggle('active',+b.dataset.speed===G.speed)); }
 function setSpeed(n){ G.speed=n; setSpeedBtns(); Snd.play('ui'); }
-function togglePause(){ if(G.mode!=='play')return; if(!$('endScreen').classList.contains('hidden'))return; G.paused=!G.paused; Snd.play('ui'); }
+function togglePause(){
+  if(G.mode!=='play')return;
+  if(!$('endScreen').classList.contains('hidden'))return;
+  if(COOP.active&&COOP.isMultiplayer){
+    dispatch({type:'pause',paused:!G.paused});
+    return;
+  }
+  G.paused=!G.paused;
+  Snd.play('ui');
+}
 function setAuto(on){ G.auto=on; $('chkAuto').checked=on; if(G.mode==='play'&&WM.state==='idle'&&WM.num>0){WM.prep=on?(WM.prep===null?CFG.prepTime:WM.prep):null;} }
 
 /* --- entrada híbrida mouse / toque (Pointer Events API + Finger Offset BTD6) --- */
@@ -7222,7 +7365,7 @@ function ensureMapThumb(id){
     try{
       selectMap(id);
       const cv=document.createElement('canvas');cv.width=360;cv.height=240;
-      cv.getContext('2d').drawImage(BG,0,0,360,240);
+      cv.getContext('2d').drawImage(BG,BG_PAD_X,BG_PAD_Y,W,H,0,0,360,240);
       MAP_THUMB_CACHE[id]=cv.toDataURL('image/jpeg',.9);
     }catch(e){}
     selectMap(prev);
@@ -7468,6 +7611,7 @@ function setupCoopPlayers(maxP){
       name:(i===me)?getPlayerName():(prev.name||allyNames[i]),
       money:(prev.money!==undefined)?prev.money:CFG.startMoney,
       isLocal:i===me,
+      isAi:i===me?false:!!prev.isAi,
       connected:!!prev.connected,
       ready:(prev.ready===undefined)?false:prev.ready,
       ping:prev.ping,
@@ -7476,16 +7620,18 @@ function setupCoopPlayers(maxP){
   }
 }
 
-// Atualiza a lista de jogadores do lobby a partir do estado oficial da sala no servidor.
+// Atualiza a lista de jogadores do lobby a partir do estado oficial da sala no servidor/P2P.
 function syncCoopPlayersFromRoom(room){
   if(!room||!Array.isArray(room.players))return;
   const n=Math.max(2,Math.min(4,Number(room.maxPlayers)||COOP.maxPlayers||2));
   setupCoopPlayers(n);
   for(const rp of room.players){
+    if(!rp)continue;
     const p=COOP.players[rp.slot];
     if(!p)continue;
-    p.connected=true;
+    p.connected=rp.connected!==false;
     p.ready=!!rp.ready;
+    p.isAi=p.isLocal?false:!!rp.isAi;
     if(!p.isLocal&&rp.name)p.name=rp.name;
   }
 }
@@ -7514,7 +7660,7 @@ function updateCoopMissionPreview(mapId, diff){
       imgHost.style.display='block';
       if(phHost)phHost.style.display='none';
     }else{
-      imgHost.src='assets/map_metro.png';
+      imgHost.src='assets/icon.svg';
       imgHost.style.display='block';
       if(phHost)phHost.style.display='none';
     }
@@ -7523,7 +7669,7 @@ function updateCoopMissionPreview(mapId, diff){
   const imgGuest=$('coopGuestMapThumb');
   if(imgGuest){
     if(thumbUrl)imgGuest.src=thumbUrl;
-    else imgGuest.src='assets/map_metro.png';
+    else imgGuest.src='assets/icon.svg';
   }
 
   if($('coopMissionName'))$('coopMissionName').textContent='ZONA '+m.name.toUpperCase();
@@ -7588,15 +7734,16 @@ function detectCoopServer(){
       }else if(progress.status==='timeout'){
         if(notice)notice.classList.add('hidden');
         if(dot)dot.className='coop-status-dot online';
-        if(lbl)lbl.textContent='REDE MULTIPLAYER ONLINE (P2P)';
+        if(lbl)lbl.textContent='REDE MULTIPLAYER GLOBAL ATIVA';
         if(tag){
-          tag.textContent='ENLACE: WEBRTC P2P / INTERNET';
-          tag.title='Modo direto WebRTC P2P ativo';
+          tag.textContent='ENLACE: CLOUD RELAY WSS + P2P';
+          tag.title='Conexão remota direta entre redes diferentes ativa';
         }
         const fb=$('coopHostFeedback');
         if(fb&&!COOP.guestOf&&(!fb.textContent||fb.classList.contains('bad'))){
           fb.className='coop-feedback-text good';
-          fb.innerHTML='🟢 <b>Rede Multiplayer Ativa (P2P):</b> Conecte seus amigos pelo código <b>'+escHtml(COOP.roomCode)+'</b> (funciona de qualquer internet)!';
+          fb.classList.remove('hidden');
+          fb.innerHTML='🟢 <b>Rede Remota Ativa:</b> Envie o código <b>'+escHtml(COOP.roomCode)+'</b> ao seu amigo — conecta à distância em qualquer Wi-Fi ou 4G/5G!';
         }
       }
     });
@@ -7868,17 +8015,19 @@ async function ensureCoopHostRoom(force){
       if($('coopRoomCodeDisplay'))$('coopRoomCodeDisplay').textContent=COOP.roomCode;
       if($('coopHudRoomCode'))$('coopHudRoomCode').textContent=COOP.roomCode;
       if(res.localMode){
-        setCoopLobbyStatus('ok','SALA ABERTA (REDE P2P)');
+        setCoopLobbyStatus('ok','SALA ABERTA (REDE GLOBAL)');
         const fb=$('coopHostFeedback');
         if(fb){
           fb.className='coop-feedback-text good';
-          fb.innerHTML='🟢 <b>Sala Aberta com Sucesso!</b> Compartilhe o código <b>'+escHtml(COOP.roomCode)+'</b> com seu aliado (funciona em qualquer internet via P2P).';
+          fb.classList.remove('hidden');
+          fb.innerHTML='🟢 <b>Sala Aberta com Sucesso!</b> Compartilhe o código <b>'+escHtml(COOP.roomCode)+'</b> com seu aliado (funciona à distância em qualquer Wi-Fi ou 4G/5G).';
         }
       }else{
         setCoopLobbyStatus('ok','SALA ABERTA NO SERVIDOR');
         const fb=$('coopHostFeedback');
         if(fb){
           fb.className='coop-feedback-text good';
+          fb.classList.remove('hidden');
           fb.textContent='🟢 Sala sincronizada com sucesso! Compartilhe o código com seu aliado.';
         }
       }
@@ -7886,11 +8035,12 @@ async function ensureCoopHostRoom(force){
     }else{
       COOP.roomId='local_'+COOP.roomCode;
       COOP.hostRegisteredCode=COOP.roomCode;
-      setCoopLobbyStatus('ok','SALA ABERTA (REDE P2P)');
+      setCoopLobbyStatus('ok','SALA ABERTA (REDE GLOBAL)');
       const fb=$('coopHostFeedback');
       if(fb){
         fb.className='coop-feedback-text good';
-        fb.innerHTML='🟢 <b>Sala Aberta com Sucesso!</b> Compartilhe o código <b>'+escHtml(COOP.roomCode)+'</b> com seu aliado (funciona em qualquer internet via P2P).';
+        fb.classList.remove('hidden');
+        fb.innerHTML='🟢 <b>Sala Aberta com Sucesso!</b> Compartilhe o código <b>'+escHtml(COOP.roomCode)+'</b> com seu aliado (funciona à distância em qualquer Wi-Fi ou 4G/5G).';
       }
       renderCoopModalSlots();
     }
@@ -7920,28 +8070,60 @@ function closeCoopModal(){
   if(m)m.classList.add('hidden');
 }
 
+function extractNormalizedCoopCode(rawInput){
+  const str=String(rawInput||'').trim().toUpperCase();
+  if(!str)return '';
+  const explicit=str.match(/QZ[\s\-_:]+([2-9A-Z]{4,6})/);
+  if(explicit)return 'QZ-'+explicit[1].slice(0,6);
+  if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.normalizeRoomCode==='function'){
+    return window.QZ_NET_MP.normalizeRoomCode(str);
+  }
+  const clean=str.replace(/[^2-9A-Z]/g,'');
+  if(!clean||clean.length<4)return '';
+  const core=(clean.startsWith('QZ')&&clean.length>=8)?clean.slice(2,8):clean.slice(0,6);
+  return 'QZ-'+core;
+}
+
+function coopDivisionLabel(div){
+  if(div==='free')return 'Construção Livre';
+  if(div==='vertical')return 'Faixas Verticais';
+  if(div==='horizontal')return 'Faixas Horizontais';
+  return 'Setores Adaptativos';
+}
+
 async function joinCoopRoom(){
+  if(COOP._joiningRoom)return;
   const raw=($('coopJoinInput')&&$('coopJoinInput').value||'').trim().toUpperCase();
-  const clean=raw.replace(/[^2-9A-Z]/g,'');
-  if(!clean||clean.length<4){
-    toast('Digite o código da sala gerado pelo Host (ex: QZ-8K4M9X)','bad');
+  const formatted=extractNormalizedCoopCode(raw);
+  if(!formatted||formatted.length<7){
+    toast('Digite o código de 6 caracteres gerado pelo Host (ex: QZ-8K4M9X)','bad');
     Snd.play('err');
     return;
   }
-  const formatted=clean.startsWith('QZ')?('QZ-'+clean.slice(2)):('QZ-'+clean);
+  if($('coopJoinInput'))$('coopJoinInput').value=formatted;
   const feedback=$('coopJoinFeedback');
   if(feedback){
     feedback.className='coop-feedback-text';
-    feedback.textContent='Conectando à sala '+formatted+' no servidor...';
+    feedback.textContent='📡 Conectando à sala '+formatted+' via Enlace Global (Cloud Relay + P2P)...';
   }
   if(!window.QZ_NET_MP||typeof window.QZ_NET_MP.joinRoom!=='function'){
     toast('Módulo de rede multiplayer não disponível','bad');
     return;
   }
-  const res=await window.QZ_NET_MP.joinRoom({
-    roomCode:formatted,
-    playerName:getPlayerName()
-  });
+  COOP._joiningRoom=true;
+  const joinBtn=$('btnCoopJoinRoom');
+  const origBtnTxt=joinBtn?joinBtn.textContent:'';
+  if(joinBtn){joinBtn.disabled=true;joinBtn.textContent='CONECTANDO... 📡';}
+  let res=null;
+  try{
+    res=await window.QZ_NET_MP.joinRoom({
+      roomCode:formatted,
+      playerName:getPlayerName()
+    });
+  }finally{
+    COOP._joiningRoom=false;
+    if(joinBtn){joinBtn.disabled=false;joinBtn.textContent=origBtnTxt||'CONECTAR AO ESQUADRÃO ⚡';}
+  }
   if(res&&res.ok&&res.room){
     COOP.roomCode=res.room.roomCode||formatted;
     COOP.roomId=res.room.roomId;
@@ -7960,7 +8142,14 @@ async function joinCoopRoom(){
     if(COOP.players[COOP.mySlot]){
       COOP.players[COOP.mySlot].name=getPlayerName();
       COOP.players[COOP.mySlot].isLocal=true;
+      COOP.players[COOP.mySlot].isAi=false;
       COOP.players[COOP.mySlot].connected=true;
+      const btnGuest=$('btnCoopToggleReadyGuest');
+      if(btnGuest){
+        const rdy=!!COOP.players[COOP.mySlot].ready;
+        btnGuest.className='coop-ready-toggle-btn '+(rdy?'ready':'waiting');
+        btnGuest.textContent=rdy?'✓ VOCÊ ESTÁ PRONTO':'⏳ MARCAR COMO PRONTO';
+      }
     }
     renderCoopModalSlots();
 
@@ -7977,7 +8166,7 @@ async function joinCoopRoom(){
         +'<div><b>Sua Posição:</b> Comandante P'+(COOP.mySlot+1)+'</div>'
         +'<div><b>Zona de Combate:</b> '+(MAPS[activeMap]?MAPS[activeMap].name.toUpperCase():activeMap.toUpperCase())+'</div>'
         +'<div><b>Nível de Ameaça:</b> '+activeDifficulty.toUpperCase()+'</div>'
-        +'<div><b>Divisão Tática:</b> '+(COOP.division==='free'?'Mapa Livre':'Setores Divididos')+'</div>';
+        +'<div><b>Divisão Tática:</b> '+coopDivisionLabel(COOP.division)+'</div>';
     }
     if(feedback){
       feedback.className='coop-feedback-text good';
@@ -7989,7 +8178,7 @@ async function joinCoopRoom(){
     const errMsg=(res&&res.error)?res.error:'Sala não encontrada ou cheia';
     if(feedback){
       feedback.className='coop-feedback-text bad';
-      feedback.textContent='❌ Falha ao entrar: '+errMsg+'. Verifique o código e o IP do servidor.';
+      feedback.textContent='❌ '+errMsg;
     }
     toast('❌ '+errMsg,'bad');
     Snd.play('err');
@@ -8030,14 +8219,27 @@ async function launchCoopHostMatch(){
 
   const seed=((Date.now()^(Math.random()*0x7fffffff))&0x7fffffff)||20260101;
   COOP.seed=seed;
+  COOP.sharedTechPerks=Object.assign({},(career&&career.techPerks)||{});
+  COOP.sharedCommander=getLocalCommanderSnapshot();
   selectMap(chosenMap);
   activeDifficulty=chosenDiff;
+  const syncedPlayers=COOP.players.map(p=>({
+    slot:p.slot,
+    name:p.name,
+    connected:!!p.connected,
+    ready:!!p.ready,
+    isAi:!!p.isAi
+  }));
   if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.startRoomMatch==='function'){
     window.QZ_NET_MP.startRoomMatch({
       seed,
       map:chosenMap,
       diff:chosenDiff,
-      division:div
+      division:div,
+      maxPlayers:n,
+      players:syncedPlayers,
+      sharedTechPerks:COOP.sharedTechPerks,
+      sharedCommander:COOP.sharedCommander
     });
   }
   closeCoopModal();
@@ -8045,7 +8247,7 @@ async function launchCoopHostMatch(){
     startGameOperation();
   }
   renderCoopHud();
-  toast('🤝 Operação Co-op ('+n+'P · '+(div==='free'?'Mapa Livre':'Setores Divididos')+') iniciada!','good');
+  toast('🤝 Operação Co-op ('+n+'P · '+coopDivisionLabel(div)+') iniciada!','good');
 }
 
 function handleRemoteGameStart(msg){
@@ -8063,7 +8265,13 @@ function handleRemoteGameStart(msg){
   COOP.seed=seed||(Date.now()&0x7fffffff);
   COOP.division=msg.division||r.division||COOP.division||'sectors';
   COOP.maxPlayers=msg.maxPlayers||r.maxPlayers||COOP.maxPlayers||2;
+  COOP.sharedTechPerks=msg.sharedTechPerks||r.sharedTechPerks||{};
+  COOP.sharedCommander=msg.sharedCommander||r.sharedCommander||null;
   setupCoopPlayers(COOP.maxPlayers);
+  const incomingPlayers=Array.isArray(msg.players)?msg.players:(Array.isArray(r.players)?r.players:null);
+  if(incomingPlayers){
+    syncCoopPlayersFromRoom({maxPlayers:COOP.maxPlayers,players:incomingPlayers});
+  }
   const map=msg.map||r.map;
   if(map&&MAPS[map]){
     activeMap=map;
@@ -8073,7 +8281,11 @@ function handleRemoteGameStart(msg){
   if(diff){
     activeDifficulty=diff;
   }
-  if(COOP.players[COOP.mySlot]){COOP.players[COOP.mySlot].isLocal=true;}
+  if(COOP.players[COOP.mySlot]){
+    COOP.players[COOP.mySlot].isLocal=true;
+    COOP.players[COOP.mySlot].isAi=false;
+    COOP.players[COOP.mySlot].connected=true;
+  }
   closeCoopModal();
   if(typeof startGameOperation==='function'){
     startGameOperation();
@@ -8163,12 +8375,17 @@ function initCoopNetworkListeners(){
         COOP.division=r.division;
         if($('coopDivisionSelect'))$('coopDivisionSelect').value=r.division;
       }
+      if(r.maxPlayers){
+        COOP.maxPlayers=Math.max(2,Math.min(4,Number(r.maxPlayers)||2));
+        if($('coopPlayersSelect'))$('coopPlayersSelect').value=String(COOP.maxPlayers);
+        renderCoopModalSlots();
+      }
       updateCoopMissionPreview(activeMap,activeDifficulty);
       if($('coopJoinedDetails')){
         $('coopJoinedDetails').innerHTML=
           '<div><b>Zona de Combate:</b> '+(MAPS[activeMap]?MAPS[activeMap].name.toUpperCase():activeMap.toUpperCase())+'</div>'
           +'<div><b>Nível de Ameaça:</b> '+activeDifficulty.toUpperCase()+'</div>'
-          +'<div><b>Divisão Tática:</b> '+(COOP.division==='free'?'Mapa Livre':'Setores Divididos')+'</div>';
+          +'<div><b>Divisão Tática:</b> '+coopDivisionLabel(COOP.division)+'</div>';
       }
     }
   });
@@ -8276,10 +8493,11 @@ function bindEvents(){
     Snd.apply();
     Snd.play('ui');
   });
-  $('btnHomePlay').addEventListener('click',()=>{COOP.active=false;renderCoopHud();Snd.init();showScreen('startScreen');renderMapPagination(true);buildMapThumbs();});
+  $('btnHomePlay').addEventListener('click',()=>{leaveCoopSessionIfActive();Snd.init();showScreen('startScreen');renderMapPagination(true);buildMapThumbs();});
   if($('btnHomeCoop'))$('btnHomeCoop').addEventListener('click',()=>{Snd.init();generateCoopRoomCode();openCoopModal();});
   if($('btnOpenCoopModal'))$('btnOpenCoopModal').addEventListener('click',()=>{Snd.init();openCoopModal();});
   if($('btnCoopClose'))$('btnCoopClose').addEventListener('click',closeCoopModal);
+  if($('btnCoopJoinBack'))$('btnCoopJoinBack').addEventListener('click',closeCoopModal);
   if($('btnCoopRegenCode'))$('btnCoopRegenCode').addEventListener('click',()=>{
     const code=generateCoopRoomCode();
     COOP.roomId=null;COOP.hostRegisteredCode=null;COOP.guestOf=null;
@@ -8473,12 +8691,22 @@ function bindEvents(){
     Snd.play('ui');
   });
   if($('btnCoopJoinRoom'))$('btnCoopJoinRoom').addEventListener('click',joinCoopRoom);
-  if($('coopJoinInput'))$('coopJoinInput').addEventListener('keydown',e=>{
-    if(e.key==='Enter'){
-      e.preventDefault();
-      joinCoopRoom();
-    }
-  });
+  if($('coopJoinInput')){
+    $('coopJoinInput').addEventListener('keydown',e=>{
+      if(e.key==='Enter'){
+        e.preventDefault();
+        joinCoopRoom();
+      }
+    });
+    $('coopJoinInput').addEventListener('paste',()=>{
+      setTimeout(()=>{
+        const inp=$('coopJoinInput');
+        if(!inp)return;
+        const norm=extractNormalizedCoopCode(inp.value);
+        if(norm&&norm.length>=7)inp.value=norm;
+      },10);
+    });
+  }
   if($('btnCoopStartMatch'))$('btnCoopStartMatch').addEventListener('click',launchCoopHostMatch);
   initCoopNetworkListeners();
   if($('btnCoopHudToggle'))$('btnCoopHudToggle').addEventListener('click',()=>{
@@ -8905,6 +9133,7 @@ function bindEvents(){
   $('btnSettingsBack').addEventListener('click',()=>{
     if(document.body.classList.contains('settings-in-game')||G.mode==='play'){
       promptDangerHome(()=>{
+        leaveCoopSessionIfActive();
         document.body.classList.remove('settings-in-game');
         $('btnSettingsReturnGame').classList.add('hidden');
         G.mode='menu';
@@ -8920,9 +9149,10 @@ function bindEvents(){
       showScreen('homeScreen');
     }
   });
-  $('btnInGameSettings').addEventListener('click',()=>{if(G.mode!=='play'&&G.mode!=='over')return;G.paused=true;$('settingsMap').value=$('mapSelect').value;$('settingsDifficulty').value=$('difficultySelect').value;$('settingsVolume').value=$('vol').value;document.body.classList.add('settings-in-game');$('settingsScreen').classList.remove('hidden');$('homeScreen').classList.add('hidden');$('aboutScreen').classList.add('hidden');$('startScreen').classList.add('hidden');$('btnSettingsReturnGame').classList.remove('hidden');});
+  $('btnInGameSettings').addEventListener('click',()=>{if(G.mode!=='play'&&G.mode!=='over')return;if(!(COOP.active&&COOP.isMultiplayer))G.paused=true;$('settingsMap').value=$('mapSelect').value;$('settingsDifficulty').value=$('difficultySelect').value;$('settingsVolume').value=$('vol').value;document.body.classList.add('settings-in-game');$('settingsScreen').classList.remove('hidden');$('homeScreen').classList.add('hidden');$('aboutScreen').classList.add('hidden');$('startScreen').classList.add('hidden');$('btnSettingsReturnGame').classList.remove('hidden');});
   $('btnInGameHome').addEventListener('click',()=>{
     promptDangerHome(()=>{
+      leaveCoopSessionIfActive();
       document.body.classList.remove('settings-in-game');
       G.mode='menu';
       G.paused=false;
@@ -9023,8 +9253,16 @@ function bindEvents(){
   cv.addEventListener('contextmenu',e=>{e.preventDefault();cancelAll();});
 
   $('btnPlay').addEventListener('click',startGameOperation);
-  $('btnAgain').addEventListener('click',()=>{Snd.init();resetGame();psGameStart();});
-  $('btnEndExit').addEventListener('click',()=>{document.body.classList.remove('settings-in-game');G.mode='menu';G.paused=false;G.placing=null;select(null);hideEnd();refreshContinue();showScreen('homeScreen');});
+  $('btnAgain').addEventListener('click',()=>{
+    Snd.init();
+    if(COOP.active&&COOP.isMultiplayer){
+      const nextSeed=((Date.now()^(Math.random()*0x7fffffff))&0x7fffffff)||20260101;
+      dispatch({type:'restart',seed:nextSeed});
+      return;
+    }
+    resetGame();psGameStart();
+  });
+  $('btnEndExit').addEventListener('click',()=>{leaveCoopSessionIfActive();document.body.classList.remove('settings-in-game');G.mode='menu';G.paused=false;G.placing=null;select(null);hideEnd();refreshContinue();showScreen('homeScreen');});
   $('btnContinue').addEventListener('click',()=>{hideEnd();G.paused=false;});
   $('btnPause').addEventListener('click',togglePause);
   document.querySelectorAll('.spd').forEach(b=>b.addEventListener('click',()=>setSpeed(+b.dataset.speed)));
@@ -9033,7 +9271,16 @@ function bindEvents(){
   $('btnCancel').addEventListener('click',cancelAll);
   $('btnRestart').addEventListener('click',()=>{
     const b=$('btnRestart');
-    if(UI.restartT){clearTimeout(UI.restartT);UI.restartT=0;b.textContent='Reiniciar';resetGame();return;}
+    if(UI.restartT){
+      clearTimeout(UI.restartT);UI.restartT=0;b.textContent='Reiniciar';
+      if(COOP.active&&COOP.isMultiplayer){
+        const nextSeed=((Date.now()^(Math.random()*0x7fffffff))&0x7fffffff)||20260101;
+        dispatch({type:'restart',seed:nextSeed});
+      }else{
+        resetGame();
+      }
+      return;
+    }
     b.textContent='Confirmar?'; UI.restartT=setTimeout(()=>{UI.restartT=0;b.textContent='Reiniciar';},3000);
   });
   $('btnMute').addEventListener('click',()=>{Snd.init();Snd.muted=!Snd.muted;Snd.apply();$('btnMute').innerHTML=Snd.muted?'&#128263;':'&#128266;';});
@@ -9041,6 +9288,12 @@ function bindEvents(){
 
   window.addEventListener('keydown',e=>{
     if(e.key==='Escape'){
+      const cm=$('coopModal');
+      if(cm&&!cm.classList.contains('hidden')){closeCoopModal();return;}
+      const am=$('authModal');
+      if(am&&!am.classList.contains('hidden')){closeAuthModal();return;}
+      const bm=$('bestiaryModal');
+      if(bm&&!bm.classList.contains('hidden')){closeBestiaryModal();return;}
       const im=$('installModal');
       if(im&&!im.classList.contains('hidden')){closeInstallModal();return;}
       const m=$('homeConfirmModal');
@@ -9064,7 +9317,8 @@ function bindEvents(){
   // Gerenciamento de Ciclo de Vida: pausa a simulação e silencia o áudio ao minimizar/alternar aba
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){
-      if(G.mode==='play'&&$('endScreen').classList.contains('hidden'))G.paused=true;
+      // Em Co-op online não pausa apenas um jogador ao alternar aba para evitar desincronização de ticks
+      if(G.mode==='play'&&$('endScreen').classList.contains('hidden')&&!(COOP.active&&COOP.isMultiplayer))G.paused=true;
       try{saveGame();psSave();}catch(_){}   // salva ao ir para segundo plano (ligacao, troca de app, bloqueio)
       Snd.onVisibilityChange(true);
       releaseWakeLock();
@@ -9159,7 +9413,7 @@ function init(){
 }
 
 // Pequena API para depuração/testes automatizados
-window.ZTD={G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
+window.ZTD={G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

@@ -22,4 +22,8 @@ jobs:
       - run: node tools/test-supplies.js game.js
       - run: node tools/test-end-screen.js game.js
       - run: node tools/test-btd6-expansion.js game.js
+      - run: node tools/test-coop-ownership.js
+      - run: node tools/test-full-sprint.js game.js
+      - run: node tools/test-innovations.js
+      - run: node tools/test-coop-remote.js
       - run: node tools/test-backend.js

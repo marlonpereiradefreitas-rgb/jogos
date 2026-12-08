@@ -417,7 +417,21 @@ const VALID_MAPS = new Set([
   'laboratorio', 'cratera', 'labirinto'
 ]);
 const VALID_DIFFS = new Set(['easy', 'normal', 'hard', 'apocalypse']);
+const VALID_DIVISIONS = new Set(['sectors', 'vertical', 'horizontal', 'free']);
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function normalizeServerRoomCode(raw) {
+  const upper = String(raw || '').trim().toUpperCase();
+  if (!upper) return '';
+  if (upper.includes('QZ-')) {
+    const tail = upper.split('QZ-').pop().replace(/[^2-9A-Z]/g, '');
+    return tail ? ('QZ-' + tail.slice(0, 6)) : '';
+  }
+  const clean = upper.replace(/[^2-9A-Z]/g, '');
+  if (!clean) return '';
+  const core = (clean.startsWith('QZ') && clean.length >= 8) ? clean.slice(2, 8) : clean.slice(0, 6);
+  return 'QZ-' + core;
+}
 
 function sanitizeDeep(val, depth = 0) {
   if (depth > 6) return null;
@@ -578,8 +592,8 @@ const SECURITY_HEADERS = {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "media-src 'self' blob:",
-    "connect-src 'self'",
+    "media-src 'self' data: blob:",
+    "connect-src 'self' http: https: ws: wss:",
     "font-src 'self' data:",
     "worker-src 'self'",
     "manifest-src 'self'",
@@ -1349,7 +1363,7 @@ async function handleApi(req, res, urlObj) {
         ? customCode
         : ('QZ-' + encodeBase32Group(crypto.randomBytes(6), 6));
       const mode = ['coop', 'versus', 'daily'].includes(body.mode) ? body.mode : 'coop';
-      const division = body.division === 'free' ? 'free' : 'sectors';
+      const division = VALID_DIVISIONS.has(body.division) ? body.division : 'sectors';
       const map = VALID_MAPS.has(body.map) ? body.map : 'four';
       const diff = VALID_DIFFS.has(body.diff) ? body.diff : 'normal';
       const maxPlayers = Math.max(2, Math.min(4, Number(body.maxPlayers) || 2));
@@ -1399,7 +1413,7 @@ async function handleApi(req, res, urlObj) {
       const body = await readJsonBody(req);
       const auth = extractClientAuth(req, body);
       const code = String(body.roomCode || '').trim().toUpperCase();
-      const normalizedCode = code.startsWith('QZ-') ? code : (code.startsWith('QZ') ? ('QZ-' + code.slice(2)) : ('QZ-' + code));
+      const normalizedCode = normalizeServerRoomCode(code);
       const id = cleanId(body.roomId || '');
       const room = id && DB.mpRooms[id]
         ? DB.mpRooms[id]
@@ -1449,7 +1463,7 @@ async function handleApi(req, res, urlObj) {
   // 10b. MULTIPLAYER: GET /api/mp/rooms/info — Consulta dados atualizados da sala
   if (pathname === '/api/mp/rooms/info' && req.method === 'GET') {
     const raw = String(urlObj.searchParams.get('code') || urlObj.searchParams.get('roomId') || '').trim().toUpperCase();
-    const normalized = raw.startsWith('QZ-') ? raw : (raw.startsWith('QZ') ? ('QZ-' + raw.slice(2)) : ('QZ-' + raw));
+    const normalized = normalizeServerRoomCode(raw);
     const room = DB.mpRooms[raw] || Object.values(DB.mpRooms).reverse().find(r => r && (r.roomCode === raw || r.roomCode === normalized || r.roomId === raw));
     if (!room) {
       sendJson(req, res, 404, { ok: false, error: 'Sala não encontrada.' });
@@ -1472,7 +1486,7 @@ async function handleApi(req, res, urlObj) {
       }
       if (body.map && VALID_MAPS.has(body.map)) room.map = body.map;
       if (body.diff && VALID_DIFFS.has(body.diff)) room.diff = body.diff;
-      if (body.division && (body.division === 'free' || body.division === 'sectors')) room.division = body.division;
+      if (body.division && VALID_DIVISIONS.has(body.division)) room.division = body.division;
       if (body.maxPlayers) room.maxPlayers = Math.max(2, Math.min(4, Number(body.maxPlayers) || 2));
       room.updatedAt = Date.now();
       persistDb();
@@ -1724,8 +1738,8 @@ async function handleApi(req, res, urlObj) {
 
 const VALID_MP_CMDS = new Set([
   'place', 'up', 'paragon', 'ability', 'sell',
-  'prio', 'aim', 'portal_exit', 'clearObs', 'wave', 'power', 'auto',
-  'donate', 'ping', 'vote'
+  'prio', 'aim', 'portal_exit', 'clearObs', 'callin', 'wave', 'power', 'auto',
+  'pause', 'restart', 'donate', 'ping', 'vote'
 ]);
 
 const VALID_DONATION_PCTS = [0.25, 0.50, 1.00];
@@ -1806,7 +1820,15 @@ function publicRoom(room) {
     stateHash: room.stateHash,
     status: room.status,
     startedAt: room.startedAt || 0,
-    players: (room.players || []).map(p => ({ name: p.name, slot: p.slot, ready: !!p.ready }))
+    sharedTechPerks: room.sharedTechPerks || null,
+    sharedCommander: room.sharedCommander || null,
+    players: (room.players || []).map(p => ({
+      name: p.name,
+      slot: p.slot,
+      ready: !!p.ready,
+      connected: p.connected !== false,
+      isAi: !!p.isAi
+    }))
   };
 }
 
@@ -1819,6 +1841,9 @@ function buildGameStartEvent(room) {
     diff: pr.diff,
     division: pr.division,
     maxPlayers: pr.maxPlayers,
+    players: pr.players,
+    sharedTechPerks: pr.sharedTechPerks || null,
+    sharedCommander: pr.sharedCommander || null,
     startedAt: pr.startedAt,
     room: pr
   };
@@ -1840,7 +1865,23 @@ function launchRoomMatch(room, params) {
   room.seed = (Number(p.seed) >>> 0) || room.seed || 20260101;
   if (p.map && VALID_MAPS.has(p.map)) room.map = p.map;
   if (p.diff && VALID_DIFFS.has(p.diff)) room.diff = p.diff;
-  if (p.division === 'free' || p.division === 'sectors') room.division = p.division;
+  if (p.division && VALID_DIVISIONS.has(p.division)) room.division = p.division;
+  if (p.maxPlayers) room.maxPlayers = Math.max(2, Math.min(4, Number(p.maxPlayers) || 2));
+  if (Array.isArray(p.players)) {
+    room.players = p.players.slice(0, 4).map((pl, idx) => ({
+      name: cleanName((pl && pl.name) || ('Comandante P' + (idx + 1))),
+      slot: Number.isInteger(pl && pl.slot) ? pl.slot : idx,
+      ready: !!(pl && pl.ready),
+      connected: !!(pl && pl.connected),
+      isAi: !!(pl && pl.isAi)
+    }));
+  }
+  if (p.sharedTechPerks && typeof p.sharedTechPerks === 'object') {
+    room.sharedTechPerks = sanitizeDeep(p.sharedTechPerks);
+  }
+  if (p.sharedCommander && typeof p.sharedCommander === 'object') {
+    room.sharedCommander = sanitizeDeep(p.sharedCommander);
+  }
   room.updatedAt = now;
   persistDb();
   const event = buildGameStartEvent(room);
@@ -2116,13 +2157,13 @@ server.on('upgrade', (req, socket) => {
           } else if (msg.type === 'join_room') {
             const rawId = String(msg.roomId || '').trim();
             const rawCode = String(msg.roomCode || '').trim().toUpperCase();
-            const cleanCode = rawCode.replace(/[^2-9A-Z]/g, '');
-            const normalized = cleanCode.startsWith('QZ') ? ('QZ-' + cleanCode.slice(2)) : ('QZ-' + cleanCode);
+            const normalized = normalizeServerRoomCode(rawCode);
+            const cleanCode = normalized ? normalized.slice(3) : rawCode.replace(/[^2-9A-Z]/g, '');
             const room = (rawId && DB.mpRooms[rawId]) || Object.values(DB.mpRooms).find(r => r && (
               (rawId && r.roomId === rawId) ||
               (rawCode && r.roomCode === rawCode) ||
-              (rawCode && r.roomCode === normalized) ||
-              (cleanCode && r.roomCode.replace(/[^2-9A-Z]/g, '') === cleanCode)
+              (normalized && r.roomCode === normalized) ||
+              (cleanCode && r.roomCode.slice(3) === cleanCode)
             ));
             if (room) {
               client.roomId = room.roomId;
@@ -2153,10 +2194,12 @@ server.on('upgrade', (req, socket) => {
             if (room) launchRoomMatch(room, msg);
           } else if (msg.type === 'room_update' && client.roomId) {
             const room = DB.mpRooms[client.roomId];
+            const src = (msg.room && typeof msg.room === 'object') ? msg.room : msg;
             if (room) {
-              if (msg.map && VALID_MAPS.has(msg.map)) room.map = msg.map;
-              if (msg.diff && VALID_DIFFS.has(msg.diff)) room.diff = msg.diff;
-              if (msg.division) room.division = msg.division;
+              if (src.map && VALID_MAPS.has(src.map)) room.map = src.map;
+              if (src.diff && VALID_DIFFS.has(src.diff)) room.diff = src.diff;
+              if (src.division && VALID_DIVISIONS.has(src.division)) room.division = src.division;
+              if (src.maxPlayers) room.maxPlayers = Math.max(2, Math.min(4, Number(src.maxPlayers) || 2));
               persistDb();
               broadcastRoomWs(client.roomId, { type: 'room_update', room: publicRoom(room) });
             }

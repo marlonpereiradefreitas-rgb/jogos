@@ -84,11 +84,17 @@ const CLOUD = globalThis.QZ_CLOUD_DB;
   const hit = BTD.raycastFirstBarrierHit(150, 200, 0, 400, barriers, { key: 'dartgun', levels: [0, 0, 0], s: {} });
   assert(hit && hit.dist < 150, 'Laser da Torre Direcional deve ser interceptado pela barreira frontal');
 
-  // Contorno por upgrade de Tier Alto (Perfuração Total / Mira Térmica / Tier 4+)
-  const upgradedSniper = { key: 'sniper', x: 150, y: 200, levels: [0, 4, 0], paragon: false, s: { ignoreLoS: true } };
+  // Contorno por upgrade de Tier Alto via pathLevels reais de game.js (sem depender de s.ignoreLoS)
+  const upgradedSniper = { key: 'sniper', x: 150, y: 200, pathLevels: [0, 4, 0], paragon: false, s: { ignoreLoS: false } };
   const losBypassed = BTD.hasLineOfSight(150, 200, 450, 200, barriers, upgradedSniper);
-  assert.strictEqual(losBypassed, true, 'Sniper com upgrade de Tier alto / Perfuração Total deve contornar barreira');
-  console.log('✓ Raycasting 2D, Cones de Sombra e Contorno por Upgrade validados com precisão geométrica.');
+  assert.strictEqual(losBypassed, true, 'Sniper com pathLevels Tier 4+ deve contornar barreira');
+
+  // Demolição da barreira (cleared = true) deve liberar imediatamente linha de visão, raycast e cones de sombra
+  const clearedBarriers = [{ x: 300, y: 200, r: 22, blocksLoS: true, cleared: true, name: 'Pilar Demolido' }];
+  assert.strictEqual(BTD.hasLineOfSight(150, 200, 450, 200, clearedBarriers, sniperTower), true, 'Barreira demolida (cleared=true) não deve bloquear Sniper');
+  assert.strictEqual(BTD.raycastFirstBarrierHit(150, 200, 0, 400, clearedBarriers, { key: 'dartgun', pathLevels: [0, 0, 0], s: {} }), null, 'Barreira demolida não deve bloquear laser direcional');
+  assert.strictEqual(BTD.computeShadowCones(150, 200, 500, clearedBarriers).length, 0, 'Barreira demolida não deve projetar cone de sombra');
+  console.log('✓ Raycasting 2D, Demolição de Barreiras, Cones de Sombra e Contorno por Upgrade validados.');
 
   console.log('--- 4. Testando os 3 Comandantes Jogáveis (Nível 1 a 15) ---');
   const lv1 = BTD.getCommanderLevelInfo(0);

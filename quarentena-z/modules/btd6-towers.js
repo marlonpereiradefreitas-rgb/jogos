@@ -202,7 +202,7 @@
     if (!tower) return false;
     if (tower.paragon) return false; // Ascendidas enxergam sobre barreiras
     if (tower.s && tower.s.ignoreLoS) return false; // Upgrades de Mira Térmica / Satélite / Perfuração Total
-    const lv = tower.levels || [0, 0, 0];
+    const lv = tower.pathLevels || tower.levels || [0, 0, 0];
     // Tier 4+ na linha de Tecnologia/Óptica (caminho 2 ou 3 no Sniper/Direcional) contorna barreiras menores
     if ((tower.key === 'sniper' || tower.key === 'dartgun') && (lv[1] >= 4 || lv[2] >= 4)) return false;
     return LOS_TOWER_KEYS.has(tower.key);
@@ -233,7 +233,7 @@
     if (tower && !isTowerAffectedByLoS(tower)) return true;
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
-      if (!obs || obs.blocksLoS === false) continue;
+      if (!obs || obs.cleared || obs.blocksLoS === false) continue;
       const rad = Math.max(10, (obs.r || 18) * 0.88);
       if (segmentIntersectsCircle(x1, y1, x2, y2, obs.x, obs.y, rad)) {
         return false;
@@ -255,7 +255,7 @@
 
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
-      if (!obs || obs.blocksLoS === false) continue;
+      if (!obs || obs.cleared || obs.blocksLoS === false) continue;
       const r = Math.max(10, (obs.r || 18) * 0.9);
       const fx = obs.x - x1;
       const fy = obs.y - y1;
@@ -289,7 +289,7 @@
     const maxR = Math.min(980, Math.max(120, range || 260));
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
-      if (!obs || obs.blocksLoS === false) continue;
+      if (!obs || obs.cleared || obs.blocksLoS === false) continue;
       const dx = obs.x - tx;
       const dy = obs.y - ty;
       const d = Math.hypot(dx, dy);

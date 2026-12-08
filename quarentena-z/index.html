@@ -18,8 +18,8 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.svg">
 <title>Quarentena Z — Tower Defense de Zumbis</title>
-<link rel="stylesheet" href="style.css?v=19.37">
-<link rel="stylesheet" href="theme-v19.css?v=19.37">
+<link rel="stylesheet" href="style.css?v=19.39">
+<link rel="stylesheet" href="theme-v19.css?v=19.39">
 </head>
 <body class="menu-mode">
 <div id="app">
@@ -883,7 +883,7 @@
     </div>
     <div class="install-modal-actions">
       <button type="button" id="btnInstallPwaNow" class="install-btn-primary">⬇ INSTALAR AGORA</button>
-      <a id="btnInstallWinExe" class="install-btn-secondary" href="https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest" target="_blank" rel="noopener noreferrer">🪟 BAIXAR PARA WINDOWS v1.0.26 (.EXE)</a>
+      <a id="btnInstallWinExe" class="install-btn-secondary" href="https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest" target="_blank" rel="noopener noreferrer">🪟 BAIXAR PARA WINDOWS v1.0.27 (.EXE)</a>
       <button type="button" id="btnInstallLater" class="install-btn-ghost">AGORA NÃO</button>
     </div>
   </div>
@@ -932,7 +932,7 @@
         <button type="button" class="coop-preset-btn" id="btnPresetStandalone">⚡ Modo Standalone (Sem Servidor)</button>
         <button type="button" class="coop-preset-btn" id="btnTestServerNow">↻ Testar Conexão</button>
       </div>
-      <small class="coop-hint">💡 <b>Modo Standalone:</b> Permite jogar imediatamente neste computador (em 2 abas com o código da sala ou com o Comandante IA de apoio). Para jogar entre 2 computadores na mesma rede Wi-Fi, inicie o servidor (npm start) ou conecte à Nuvem Render.</small>
+      <small class="coop-hint">💡 <b>Enlace Global Direto (P2P + Cloud Relay WSS):</b> Conecte jogadores em <b>qualquer internet (Wi-Fi ou 4G/5G em casas diferentes, PC e Celular)</b> usando apenas o código de 6 caracteres da sala — sem precisar abrir portas ou configurar servidor!</small>
     </div>
 
     <!-- Abas Táticas: Criar Sala (Host) vs Entrar com Código (Aliado) -->
@@ -1021,10 +1021,10 @@
           <span class="coop-sub-kicker">CONEXÃO AO ESQUADRÃO</span>
           <h3>INSIRA O CÓDIGO DA SALA DO HOST</h3>
           <div class="coop-input-group">
-            <input id="coopJoinInput" type="text" maxlength="9" placeholder="QZ-8K4M9X" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" enterkeyhint="go">
+            <input id="coopJoinInput" type="text" maxlength="24" placeholder="QZ-8K4M9X" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" enterkeyhint="go">
             <button type="button" id="btnCoopJoinRoom" class="coop-action-launch">CONECTAR AO ESQUADRÃO ⚡</button>
           </div>
-          <p id="coopJoinFeedback" class="coop-feedback-text">Digite o código de 6 caracteres exibido no 1º PC (Host) para ingressar na sala.</p>
+          <p id="coopJoinFeedback" class="coop-feedback-text">Digite ou cole o código de 6 caracteres exibido no Host (funciona à distância em qualquer Wi-Fi ou 4G/5G).</p>
         </div>
 
         <div id="coopJoinedLobbyCard" class="coop-joined-card hidden">
@@ -1204,13 +1204,13 @@
 </div>
 
 <script src="modules/peerjs.min.js"></script>
-<script src="modules/security-vault.js?v=19.37"></script>
-<script src="modules/cloud-db.js?v=19.37"></script>
-<script src="modules/network-multiplayer.js?v=19.37"></script>
-<script src="modules/coop-system.js?v=19.37"></script>
-<script src="modules/object-pool.js?v=19.37"></script>
-<script src="modules/btd6-towers.js?v=19.37"></script>
-<script src="modules/btd6-ui.js?v=19.37"></script>
-<script src="game.js?v=19.37"></script>
+<script src="modules/security-vault.js?v=19.39"></script>
+<script src="modules/cloud-db.js?v=19.39"></script>
+<script src="modules/network-multiplayer.js?v=19.39"></script>
+<script src="modules/coop-system.js?v=19.39"></script>
+<script src="modules/object-pool.js?v=19.39"></script>
+<script src="modules/btd6-towers.js?v=19.39"></script>
+<script src="modules/btd6-ui.js?v=19.39"></script>
+<script src="game.js?v=19.39"></script>
 </body>
 </html>

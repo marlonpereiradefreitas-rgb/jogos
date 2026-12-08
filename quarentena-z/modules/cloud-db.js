@@ -124,6 +124,9 @@
 
   async function requestNative(endpoint, method, body, customTokens) {
     if (!isBrowserOnline()) return null;
+    if (!config.apiBaseUrl && typeof location !== 'undefined' && location.hostname && location.hostname.includes('github.io')) {
+      return null;
+    }
     const headers = { 'Content-Type': 'application/json' };
     const tk = (customTokens && customTokens.clientToken) || config.clientToken;
     const ltk = (customTokens && customTokens.licenseToken) || config.licenseToken;

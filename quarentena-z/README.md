@@ -4,12 +4,12 @@
 
 Tower defense estratégico de sobrevivência contra zumbis em HTML5/JS, com versão para **Navegador / PWA** (PC, Android e iOS), **PC Desktop (Windows/Electron)** e **servidor Node.js opcional** para ranking e cloud save protegidos por HMAC-SHA256.
 
-## Jogar / Baixar (Versão Atualizada v1.0.26 — Mobile Tela Cheia BTD6, Co-op Online, Contas & Linha de Visão)
+## Jogar / Baixar (Versão Atualizada v1.0.27 — Co-op Remoto Global, Mobile Tela Cheia BTD6 & Linha de Visão)
 
 - **Jogar Agora no Navegador (PC e Celular — PWA instalável):** https://marlonpereiradefreitas-rgb.github.io/jogos/
 - **Baixar para Windows (Sempre a Última Versão):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest
-- **Download Direto Instalador Windows (.exe v1.0.26):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.26/Quarentena.Z.Setup.1.0.26.exe
-- **Download Direto Versão Portátil Windows (.exe v1.0.26):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.26/Quarentena.Z.1.0.26.exe
+- **Download Direto Instalador Windows (.exe v1.0.27):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.27/Quarentena.Z.Setup.1.0.27.exe
+- **Download Direto Versão Portátil Windows (.exe v1.0.27):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.27/Quarentena.Z.1.0.27.exe
 - **Android / iOS (Instalar como App):** abra o link acima no Chrome (Android) ou Safari (iOS) e clique em **`📲 INSTALAR JOGO`** no menu inicial (ou "Adicionar à Tela de Início").
 
 ---

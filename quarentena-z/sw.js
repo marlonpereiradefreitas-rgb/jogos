@@ -1,18 +1,19 @@
 /* Cache offline para o Apocalipse. Atualize CACHE_VERSION ao publicar novas versões. */
-const CACHE_VERSION = 'quarentena-z-v19-37';
+const CACHE_VERSION = 'quarentena-z-v19-39';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=19.37',
-  './theme-v19.css?v=19.37',
-  './modules/security-vault.js?v=19.37',
-  './modules/cloud-db.js?v=19.37',
-  './modules/network-multiplayer.js?v=19.37',
-  './modules/coop-system.js?v=19.37',
-  './modules/object-pool.js?v=19.37',
-  './modules/btd6-towers.js?v=19.37',
-  './modules/btd6-ui.js?v=19.37',
-  './game.js?v=19.37',
+  './style.css?v=19.39',
+  './theme-v19.css?v=19.39',
+  './modules/peerjs.min.js',
+  './modules/security-vault.js?v=19.39',
+  './modules/cloud-db.js?v=19.39',
+  './modules/network-multiplayer.js?v=19.39',
+  './modules/coop-system.js?v=19.39',
+  './modules/object-pool.js?v=19.39',
+  './modules/btd6-towers.js?v=19.39',
+  './modules/btd6-ui.js?v=19.39',
+  './game.js?v=19.39',
   './manifest.webmanifest',
   './assets/icon.svg',
 ];

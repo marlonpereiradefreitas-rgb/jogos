@@ -160,10 +160,10 @@ app.whenReady().then(() => {
     return;
   }
 
-  // Nega permissões desnecessárias do navegador (câmera, microfone, geolocalização, USB, notificações)
+  // Permite escrita segura na área de transferência (copiar código Co-op) e nega permissões invasivas
   if (session && session.defaultSession) {
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-      callback(false);
+      callback(permission === 'clipboard-sanitized-write');
     });
   }
 
