@@ -1,202 +1,239 @@
-/* Quarentena Z — infectados cibernéticos, desenhados por código.
- * Espaço local: +x é a frente, os pés ficam em (0,0) e o corpo sobe até perto de y = -32.
+/* Quarentena Z — os infectados: figuras esguias e sombrias, desenhadas por código.
+ * Espaço local: +x é a frente, os pés ficam em (0,0) e o corpo sobe até perto de y = -40.
  * O resultado é guardado em sprites pelo jogo, então o detalhe não pesa por quadro.
  */
 (function () {
   'use strict';
   const TAU = Math.PI * 2;
-  const OUT = '#0d111c', METAL = '#7c879f', DARK = '#2a3144';
+  const OUT = '#05060a', BONE = '#d9d4c3', IRON = '#3c4152', STEEL = '#8d93a6';
 
-  /* eye: cor do olho/implante; hunch: inclinação; wide: largura do tronco */
+  /* eye: brilho; wide: largura; hunch: curvatura; tall: altura */
   const LOOK = {
-    common:    { eye: '#ff3b5c' },
-    runner:    { eye: '#ffb02a', hunch: 3.2, wide: .82, legs: 'blade', head: 'mohawk' },
-    camo:      { eye: '#3dffa0', head: 'hood' },
-    flyer:     { eye: '#4af2ff', wide: .9 },
-    armored:   { eye: '#ffd23f', wide: 1.15, head: 'helmet' },
-    toxic:     { eye: '#b6ff2a', head: 'mask' },
-    giant:     { eye: '#ff5a2a', wide: 1.3, head: 'jaw' },
-    healer:    { eye: '#3dffa0', head: 'halo' },
-    explosive: { eye: '#ff3b2a', head: 'jaw' },
-    brute:     { eye: '#ff7a1a', wide: 1.35, hunch: 2, head: 'jaw' },
+    common:    { eye: '#ff2f4f' },
+    runner:    { eye: '#ffae33', hunch: 6, wide: .8, coat: 'short' },
+    camo:      { eye: '#53ffb0', head: 'hood', coat: 'cloak' },
+    flyer:     { eye: '#6fe6ff', wide: .85, coat: 'cloak' },
+    armored:   { eye: '#ffd45a', wide: 1.18, head: 'helm', armor: true },
+    toxic:     { eye: '#b9ff35', head: 'plague' },
+    giant:     { eye: '#ff6a2a', wide: 1.4, tall: 1.14, coat: 'none', head: 'jaw' },
+    healer:    { eye: '#7dffd0', head: 'veil', coat: 'robe' },
+    explosive: { eye: '#ff4a1f', coat: 'none', head: 'jaw' },
+    brute:     { eye: '#ff7a1a', wide: 1.45, hunch: 4, coat: 'none', head: 'jaw' },
     splitter:  { eye: '#ff4fd8' },
-    screamer:  { eye: '#d9a6ff', head: 'scream', wide: .9 },
-    shielded:  { eye: '#4ac8ff', head: 'helmet', wide: 1.1 },
-    digger:    { eye: '#ffd23f', hunch: 2.6, head: 'lamp' },
-    parasite:  { eye: '#c8ff4a', hunch: 2 },
-    regen:     { eye: '#3dffa0', wide: 1.15 },
-    jumper:    { eye: '#ffcf4a', legs: 'blade', hunch: 2, wide: .9 },
-    commander: { eye: '#ffd23f', wide: 1.15, head: 'crown' },
-    colossus:  { eye: '#ff3b5c', wide: 1.5, head: 'helmet' },
-    speedboss: { eye: '#4af2ff', wide: 1.1, hunch: 3.4, legs: 'blade', head: 'horns' },
-    nemesis:   { eye: '#e879f9', wide: 1.35, head: 'horns' },
-    boss:      { eye: '#ff2d6a', wide: 1.4, hunch: 1.6, head: 'horns' }
+    screamer:  { eye: '#cfa0ff', head: 'scream', wide: .85, coat: 'robe', hair: true },
+    shielded:  { eye: '#5cc8ff', head: 'helm', wide: 1.12, armor: true },
+    digger:    { eye: '#ffd45a', hunch: 5, head: 'lantern' },
+    parasite:  { eye: '#d2ff55', hunch: 4, coat: 'short' },
+    regen:     { eye: '#4dff9d', wide: 1.15, coat: 'short' },
+    jumper:    { eye: '#ffd45a', hunch: 4, wide: .85, coat: 'short' },
+    commander: { eye: '#ffcf3f', wide: 1.15, tall: 1.1, head: 'crown', coat: 'cloak', armor: true },
+    colossus:  { eye: '#ff2f4f', wide: 1.6, tall: 1.16, head: 'helm', armor: true },
+    speedboss: { eye: '#5ff0ff', wide: 1.05, hunch: 6, tall: 1.08, head: 'antlers', coat: 'short' },
+    nemesis:   { eye: '#e56bff', wide: 1.35, tall: 1.18, head: 'antlers', coat: 'robe' },
+    boss:      { eye: '#ff1f5a', wide: 1.45, tall: 1.2, head: 'antlers', coat: 'cloak' }
   };
 
-  function mix(h, f) {
-    const n = parseInt(h.slice(1), 16), t = f < 0 ? 0 : 255, p = Math.abs(f);
-    const c = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => Math.round(v + (t - v) * p));
-    return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-  }
+  function rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function blend(a, b, k) { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
 
   function paint(g, type, D, sw, ar, blink) {
-    const L = LOOK[type] || LOOK.common, eye = L.eye;
-    const w = L.wide || 1, hu = L.hunch || 0;
+    const L = LOOK[type] || LOOK.common, eye = L.eye, w = L.wide || 1, hu = L.hunch || 0, tall = L.tall || 1;
+    // carne pálida e roupas quase negras, ainda com o tom de cada infectado
+    const flesh = blend(D.skin || '#7f9a6a', '#cfd4d8', .55), fleshD = blend(flesh, OUT, .5);
+    const cloth = blend(D.cloth || '#3a3440', '#0c0d14', .58), clothL = blend(cloth, '#8a8fa6', .22);
+    const pants = blend(D.pants || '#262a35', '#08090f', .55);
     g.lineJoin = 'round'; g.lineCap = 'round';
 
-    const poly = (pts, fill, line) => {
-      g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-      g.closePath(); g.fillStyle = fill; g.fill();
-      if (line !== false) { g.lineWidth = .9; g.strokeStyle = OUT; g.stroke(); }
+    const fillPath = (fn, fill, lw) => { g.beginPath(); fn(); g.closePath(); g.fillStyle = fill; g.fill(); if (lw !== 0) { g.lineWidth = lw || .7; g.strokeStyle = OUT; g.stroke(); } };
+    const poly = (p, fill, lw) => fillPath(() => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); }, fill, lw);
+    const dot = (x, y, r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+    const glow = (x, y, r, col, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col + (a || 'bb')); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+    const line = (p, col, width) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.lineWidth = width; g.strokeStyle = col; g.stroke(); };
+    const lit = (p, width) => { line(p, eye + '45', (width || .7) * 3); line(p, eye, width || .7); };
+    // membro afinado: grosso na raiz, fino na ponta
+    const limb = (ax, ay, mx, my, bx, by, w0, col) => {
+      const seg = (x0, y0, x1, y1, a, b) => {
+        const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+        poly([x0 + nx * a, y0 + ny * a, x1 + nx * b, y1 + ny * b, x1 - nx * b, y1 - ny * b, x0 - nx * a, y0 - ny * a], col, .7);
+      };
+      seg(ax, ay, mx, my, w0, w0 * .62); seg(mx, my, bx, by, w0 * .62, w0 * .36); dot(mx, my, w0 * .66, col);
     };
-    const circ = (x, y, r, fill, line) => {
-      g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = fill; g.fill();
-      if (line !== false) { g.lineWidth = .9; g.strokeStyle = OUT; g.stroke(); }
-    };
-    const limb = (pts, width, col) => {
-      g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-      g.lineWidth = width + 1.5; g.strokeStyle = OUT; g.stroke();
-      g.lineWidth = width; g.strokeStyle = col; g.stroke();
-      g.lineWidth = width * .3; g.strokeStyle = mix(col, .28); g.stroke();
-    };
-    const glow = (x, y, r, col) => {
-      const gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, col + 'cc'); gr.addColorStop(1, col + '00');
-      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-    };
-    const line = (x0, y0, x1, y1, col, width) => {
-      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1);
-      g.lineWidth = (width || .9) * 2.8; g.strokeStyle = col + '40'; g.stroke();
-      g.lineWidth = width || .9; g.strokeStyle = col; g.stroke();
-    };
-    const claws = (x, y) => { for (const d of [-1.3, 0, 1.3]) line(x, y + d * .5, x + 2.8, y + d, '#e8eefc', .6); };
-
-    const hipY = -11, shY = -22, shX = hu, headX = hu * 1.5 + 1, headY = -26.5 + hu * .7;
-    const skin = D.skin, cloth = D.cloth, pants = D.pants;
-
-    /* costas: mochilas, lâminas e tentáculos ficam atrás do corpo */
-    if (type === 'flyer') {
-      for (const [dx, dy, len] of [[-2, -20, 15], [-4, -16, 12]]) {
-        poly([[dx, dy], [dx - len, dy - 9 - ar * 4], [dx - len * .8, dy + 1 - ar * 2], [dx - len * .4, dy + 3]], '#1c2438');
-        line(dx, dy, dx - len, dy - 9 - ar * 4, eye, 1.1);
+    // mão esquelética com garras longas
+    const hand = (x, y, col) => {
+      dot(x, y, 1.5 * Math.min(1.4, w), col);
+      for (const [dx, dy] of [[3.8, -1.6], [4.4, .2], [3.6, 1.8]]) {
+        const p = [x, y, x + dx * .6, y + dy * .4, x + dx, y + dy + 1.4];
+        line(p, OUT, 1.2); line(p, BONE, .55);
       }
+    };
+
+    const boss = type === 'boss' || type === 'nemesis' || type === 'colossus' || type === 'speedboss' || type === 'commander';
+    const hipY = -13 * tall, shY = -27 * tall + hu * .4, shX = hu * .8, hw = 5.6 * w;
+    const hx = shX + 2.6 + hu * .35, hy = shY - 6.6 + hu * .55, hr = (w > 1.3 ? 4.1 : 4.6) * (boss ? 1.08 : 1);
+    const sway = ar * 1.6 + sw * .35;
+
+    if (boss) glow(0, -18 * tall, 24 * Math.min(1.3, w), eye, '30');
+
+    /* ---------- o que fica atrás ---------- */
+    if (type === 'flyer') for (const [s, a] of [[1, 0], [.8, 5]]) {
+      const tx = -21 * s - a, ty = -41 - ar * 7 + a;
+      fillPath(() => {
+        g.moveTo(shX - 2, shY + 2); g.quadraticCurveTo(-9, ty - 2, tx, ty);
+        g.quadraticCurveTo(tx + 4, ty + 9, tx - 1, ty + 16); g.quadraticCurveTo(tx + 7, ty + 13, tx + 8, ty + 22);
+        g.quadraticCurveTo(-6, shY + 3, shX - 1, shY + 9);
+      }, a ? '#141624' : '#20223a', .8);
+      line([shX - 2, shY + 2, -9 - a * .5, ty + 4, tx, ty], STEEL, 1);
+      lit([tx, ty, tx - 1, ty + 16], .5);
     }
-    if (type === 'speedboss') for (let i = 0; i < 4; i++) { poly([[-3, -23 + i * 3.4], [-15 + i, -30 + i * 4.6], [-4, -20 + i * 3.4]], '#10233c'); line(-3, -23 + i * 3.4, -15 + i, -30 + i * 4.6, eye, .9); }
-    if (type === 'boss' || type === 'nemesis') for (let i = 0; i < 3; i++) {
-      const c = type === 'boss' ? '#8a2f52' : '#6a2a8a';
-      const tip = [-14 - i, -30 + i * 9 + ar * 3];
-      g.beginPath(); g.moveTo(-4, -19 + i * 3); g.quadraticCurveTo(-14, -18 + i * 6 - ar * 4, tip[0], tip[1]);
-      g.lineWidth = 4.2; g.strokeStyle = OUT; g.stroke(); g.lineWidth = 2.8; g.strokeStyle = c; g.stroke();
-      glow(tip[0], tip[1], 4, eye); circ(tip[0], tip[1], 1.3, eye, false);
+    if (L.coat === 'cloak') fillPath(() => {
+      g.moveTo(shX - hw * .6, shY); g.quadraticCurveTo(shX - hw - 8, -14, -hw - 9 - sway, -1);
+      g.lineTo(-hw - 4 - sway * .6, -5); g.lineTo(-hw - 1, 0); g.lineTo(-hw * .5, -7); g.lineTo(0, -2); g.lineTo(shX + 1, shY + 6);
+    }, type === 'commander' ? '#3b0a18' : type === 'boss' ? '#23040f' : '#0b0d16', .9);
+    if (type === 'boss' || type === 'nemesis') for (let i = 0; i < 4; i++) {
+      const tx = -19 - (i % 2) * 5 - sway, ty = shY - 8 + i * 9 + ar * (i % 2 ? 3 : -3);
+      const tube = () => { g.beginPath(); g.moveTo(shX - 3, shY + 4 + i); g.bezierCurveTo(-12, shY - 8 + i * 6, -16, ty + 8, tx, ty); };
+      tube(); g.lineWidth = 3.4; g.strokeStyle = OUT; g.stroke(); tube(); g.lineWidth = 1.9; g.strokeStyle = type === 'boss' ? '#5c1230' : '#41165e'; g.stroke();
+      glow(tx, ty, 4.2, eye); poly([tx, ty - 1.4, tx - 4, ty, tx, ty + 1.4], BONE, .5);
     }
     if (type === 'toxic' || type === 'healer') {
-      const liquid = type === 'toxic' ? '#9dff2a' : '#3dffc0';
-      poly([[-10, -24], [-4, -24], [-4, -12], [-10, -12]], DARK);
-      glow(-7, -18, 8, liquid);
-      poly([[-9, -22], [-5, -22], [-5, -14], [-9, -14]], liquid);
-      circ(-7, -18 + (blink ? -2 : 1.5), 1, '#ffffff', false);
+      const liq = type === 'toxic' ? '#a4ff2e' : '#5dffc4';
+      fillPath(() => g.ellipse(shX - hw - 2.6, shY + 7, 3.2, 6.4, .18, 0, TAU), IRON);
+      glow(shX - hw - 2.6, shY + 7, 10, liq, '88');
+      fillPath(() => g.ellipse(shX - hw - 2.6, shY + 8, 1.9, 4.2, .18, 0, TAU), liq, 0);
+      dot(shX - hw - 2.6, shY + 7 + (blink ? -2 : 2), .8, '#fff');
+      line([shX - hw - 2, shY + 1, shX - 1, shY - 3, hx, hy + 3], IRON, .9);
     }
-    if (type === 'commander') { poly([[-4, -23], [-13 - ar, -6], [-7, -5], [-2, -12]], '#7a1f38'); line(-4, -23, -13 - ar, -6, '#ffd23f', .7); }
 
-    /* pernas */
+    /* ---------- pernas ---------- */
     if (D.flying) {
-      limb([[-3, hipY], [-5 + ar, -6], [-9 + ar * 2, -3]], 3, pants);
-      limb([[2, hipY], [1 + ar, -5], [-3 + ar * 2, -1]], 3, pants);
-      for (const x of [-9, -3]) { glow(x + ar * 2, 0, 5, '#4af2ff'); circ(x + ar * 2, -1.5, 1.6, '#4af2ff'); }
+      for (const [dx, col] of [[-3, '#07080d'], [2, pants]]) limb(dx, hipY, dx - 1 + ar, -6, dx - 6 + ar * 2, -1, 2.2, col);
+      glow(-4, 1, 11, eye, '55');
     } else {
-      for (const [side, s, col] of [[-1, sw, mix(pants, -.3)], [1, -sw, pants]]) {
-        const hx = side * 2.4 * w, fx = hx + s * 1.5, lift = Math.max(0, s * side * .5);
-        if (L.legs === 'blade') {
-          limb([[hx, hipY], [fx - 3.5, -6 - lift]], 3, col);
-          limb([[fx - 3.5, -6 - lift], [fx + .5, -1 - lift]], 2, METAL);
-          limb([[fx + .5, -1 - lift], [fx + 3.6, -.6 - lift]], 1.6, METAL);
-          circ(fx - 3.5, -6 - lift, 1.4, eye);
-        } else {
-          limb([[hx, hipY], [fx + 1, -6 - lift], [fx, -2 - lift]], 3.6 * Math.min(1.3, w), col);
-          poly([[fx - 2.6, -3.2 - lift], [fx + 1.6, -3.2 - lift], [fx + 4, -1 - lift], [fx + 4, .4 - lift], [fx - 2.6, .4 - lift]], '#161b29');
-          if (side > 0) line(fx - 2, -.6 - lift, fx + 3.4, -.6 - lift, eye, .6);
-        }
+      for (const [side, s, col] of [[-1, sw, blend(pants, OUT, .45)], [1, -sw, pants]]) {
+        const x = side * 2 * w, fx = x + s * 2, lift = Math.max(0, s * side * .6);
+        limb(x, hipY, fx + 2.4 + hu * .2, -7 * tall - lift, fx - .4, -1.4 - lift, 2.5 * Math.min(1.4, w), col);
+        poly([fx - 2.2, -2.6 - lift, fx + 1.4, -2.8 - lift, fx + 5.4, .5 - lift, fx - 2.4, .5 - lift], '#0b0c12', .7);
       }
     }
 
-    /* braço de trás (cibernético) */
-    const armW = 3 * Math.min(1.45, w);
-    limb([[shX - 2, shY + 2], [shX + 4, shY + 5 - ar], [shX + 11, shY + 3 - ar]], armW, mix(METAL, -.2));
-    claws(shX + 11.4, shY + 3 - ar);
+    /* ---------- braço de trás ---------- */
+    const aw = 2.3 * Math.min(1.7, w);
+    limb(shX - 1.6, shY + 2, shX + 4.5, shY + 8 - ar, shX + 12.5, shY + 6.5 - ar * 1.6, aw, fleshD);
+    hand(shX + 12.5, shY + 6.5 - ar * 1.6, fleshD);
 
-    /* tronco */
-    const hw = 6 * w;
-    poly([[shX - hw, shY], [shX + hw * .9, shY - .6], [hw * .72, hipY + 1], [-hw * .72, hipY + 1]], cloth);
-    poly([[shX - hw, shY], [shX - hw * .35, shY], [-hw * .25, hipY + 1], [-hw * .72, hipY + 1]], 'rgba(0,0,0,.28)', false);
-    poly([[-hw * .76, hipY - 1], [hw * .76, hipY - 1], [hw * .72, hipY + 1.4], [-hw * .72, hipY + 1.4]], '#161b29');
-    circ(0, hipY + .2, 1.1, eye, false);
-    // rasgo com carne e costela metálica
-    poly([[shX * .6 + 1, shY + 4], [shX * .6 + 5 * w, shY + 3], [shX * .5 + 4 * w, shY + 8], [shX * .5 + 1.6, shY + 7]], mix(skin, -.25), false);
-    for (const dy of [4.6, 6.4]) line(shX * .55 + 1.6, shY + dy, shX * .55 + 4.4 * w, shY + dy - .5, '#d5ddf0', .55);
-    // núcleo cibernético no peito
-    const cx = shX * .7 - 2 * w, cy = shY + 4.2;
-    glow(cx, cy, 4.6, eye); circ(cx, cy, 1.7, eye); circ(cx, cy, .7, '#ffffff', false);
-
-    if (type === 'armored' || type === 'colossus' || type === 'shielded') {
-      poly([[shX - hw * .9, shY + 1], [shX + hw, shY + .4], [shX * .6 + hw * .8, shY + 8], [shX * .6 - hw * .7, shY + 8]], '#59647c');
-      line(shX - hw * .7, shY + 2.4, shX + hw * .8, shY + 2, '#aab6d0', .9);
-      line(shX * .6 - hw * .5, shY + 6, shX * .6 + hw * .6, shY + 6, eye, .8);
+    /* ---------- tronco ---------- */
+    const torso = () => { g.moveTo(shX - hw, shY + 1); g.quadraticCurveTo(shX - hw * .3, shY - 3.4 - hu * .3, shX + hw * .85, shY); g.quadraticCurveTo(shX * .6 + hw * .9, shY + 7, hw * .42, hipY + 1); g.lineTo(-hw * .5, hipY + 1); g.quadraticCurveTo(shX * .5 - hw * .9, shY + 8, shX - hw, shY + 1); };
+    const bare = L.coat === 'none';
+    const tg = g.createLinearGradient(shX - hw, shY, shX + hw, hipY);
+    tg.addColorStop(0, bare ? fleshD : '#06070c'); tg.addColorStop(.62, bare ? flesh : cloth); tg.addColorStop(1, bare ? flesh : clothL);
+    fillPath(torso, tg, .9);
+    // caixa torácica exposta e coração corrompido
+    const rx = shX * .7 + hw * .18, ry = shY + 4;
+    poly([rx - 1.6, ry - 1.4, rx + hw * .62, ry - 2.2, rx + hw * .4, ry + 6.4, rx - .4, ry + 7], '#1a060b', 0);
+    for (let i = 0; i < 4; i++) line([rx - 1, ry + i * 2, rx + hw * .28, ry - .7 + i * 2, rx + hw * .52 - i * .3, ry + .2 + i * 2], BONE, .62);
+    glow(rx + .4, ry + 2.4, 5, eye); dot(rx + .4, ry + 2.4, 1.25, eye); dot(rx + .4, ry + 2.4, .45, '#fff');
+    // casaco em farrapos
+    if (!bare) {
+      const long = L.coat === 'robe' ? -1 : L.coat === 'short' ? hipY + 3 : -4.5;
+      fillPath(() => {
+        g.moveTo(shX - hw, shY + 2); g.quadraticCurveTo(shX - hw - 1.6, hipY, -hw - 3.4 - sway, long + 1);
+        g.lineTo(-hw * .9 - sway * .5, long - 3.4); g.lineTo(-hw * .55, long + .6); g.lineTo(-hw * .2, long - 4); g.lineTo(shX * .3, long - .6);
+        g.lineTo(shX * .5 - .6, hipY - 2); g.lineTo(shX * .8, shY + 2);
+      }, L.coat === 'robe' ? blend(cloth, '#000000', .2) : cloth, .8);
+      line([shX - hw * .2, shY + 1, shX * .5 - .6, hipY - 2], clothL, .7);
+      if (L.coat === 'robe') poly([hw * .1, hipY, hw * .9 + sway * .4, -2, hw * .45, -5, hw * .1, -1], cloth, .7);
     }
-    if (type === 'explosive') {
-      glow(2, -16, 9, blink ? '#fff2a0' : '#ff3b2a');
-      circ(2, -16, 4.6, blink ? '#fff2a0' : '#ff3b2a');
-      line(-2.4, -16, 6.4, -16, OUT, 1); circ(2, -16, 1.4, '#ffffff', false);
-    }
-    if (type === 'splitter') { line(shX, shY, 0, hipY, '#ff4fd8', 1.4); for (const dy of [3, 7]) line(shX - 2.6, shY + dy, shX + 2.6, shY + dy + .6, '#ff4fd8', .6); }
-    if (type === 'regen') for (const [x, y, r] of [[-4, -19, 2.4], [3, -14, 1.9], [4, -20, 1.4]]) { glow(x + shX * .5, y, r * 2.4, '#3dffa0'); circ(x + shX * .5, y, r, '#7dffc0'); }
-    if (type === 'parasite') { g.beginPath(); g.ellipse(shX - 4, shY + 1, 5, 3.6, -.4, 0, TAU); g.fillStyle = '#5b7a1e'; g.fill(); g.lineWidth = .9; g.strokeStyle = OUT; g.stroke(); for (let i = 0; i < 3; i++) { line(shX - 6 + i * 2, shY + 3, shX - 9 + i * 3, shY + 8 + ar, '#c8ff4a', .7); circ(shX - 6 + i * 2, shY, .9, '#f4ffc0', false); } }
+    // gola alta
+    if (!bare && L.head !== 'hood') poly([shX - 3.4, shY + .6, shX - 4.6, shY - 5.6, shX + .4, shY - 1.6, shX + hw * .7, shY - 3.6, shX + hw * .5, shY + 1], '#0d0f19', .7);
+    // luz de borda nas costas: recorta a silhueta no escuro
+    g.beginPath(); g.moveTo(shX - hw, shY + 1); g.quadraticCurveTo(shX - hw - 1.4, hipY - 2, -hw - (bare ? 0 : 2.6) - sway * .6, bare ? hipY : -6);
+    g.lineWidth = .8; g.strokeStyle = eye + '99'; g.stroke();
 
-    /* ombreiras */
+    if (L.armor) {
+      poly([shX - hw * .2, shY + .4, shX + hw, shY, shX * .7 + hw * .86, shY + 7.6, shX * .7, shY + 9.4], '#262b3b', .8);
+      line([shX, shY + 2, shX + hw * .8, shY + 1.8], STEEL, .6);
+      lit([shX * .8 + 1, shY + 5.4, shX * .7 + hw * .7, shY + 5], .5);
+    }
+    // ombreiras com espinhos
     if (w >= 1.1) for (const s of [-1, 1]) {
-      circ(shX + s * hw * .92, shY + 1, 2.8 * w * .82, s < 0 ? DARK : '#4a5572');
-      if (type === 'colossus' || type === 'boss' || type === 'brute') poly([[shX + s * hw - 1.4, shY - 1.6], [shX + s * (hw + 2.4), shY - 6], [shX + s * hw + 1.4, shY - .6]], '#cbd5ec');
+      const px = shX + s * hw * .86, py = shY + 1.4;
+      fillPath(() => g.ellipse(px, py, 3.3 * Math.min(1.4, w), 2.7, s * .35, 0, TAU), L.armor ? '#2b3042' : fleshD, .8);
+      poly([px - 1.2, py - 2, px + s * 3.4, py - (boss ? 9 : 6.4), px + 1.4, py - 1.8], BONE, .6);
+      if (boss) poly([px - .4, py - 1.4, px + s * 6.2, py - 5, px + 1.6, py - .2], BONE, .5);
     }
 
-    /* cabeça */
-    const hr = type === 'brute' || type === 'giant' || type === 'colossus' ? 4.6 : 5.4;
-    circ(headX, headY, hr, skin);
-    poly([[headX - hr * .9, headY + 1], [headX - hr * .3, headY + hr * .9], [headX - hr * .8, headY + hr * .5]], 'rgba(0,0,0,.25)', false);
-    poly([[headX - hr, headY - 1], [headX - 1, headY - hr], [headX + 1.6, headY - hr * .9], [headX - 2.4, headY - 2]], mix(skin, -.35), false);
-    // placa metálica e olho artificial
-    poly([[headX + .4, headY - 2.8], [headX + hr, headY - 2.2], [headX + hr, headY + .8], [headX + 1, headY + .4]], METAL);
-    glow(headX + 3.4, headY - .9, 3.8, eye); circ(headX + 3.4, headY - .9, 1.25, eye, false); circ(headX + 3.8, headY - 1.2, .45, '#ffffff', false);
-    circ(headX - .2, headY - .6, .9, '#1a0508', false);
-    poly([[headX + .6, headY + 2.2], [headX + 4.6, headY + 1.8], [headX + 3.6, headY + 4], [headX + 1.4, headY + 3.8]], '#2a0b12');
-    for (let i = 0; i < 3; i++) poly([[headX + 1.2 + i, headY + 2.2], [headX + 1.9 + i, headY + 2.1], [headX + 1.6 + i, headY + 3]], '#e8eefc', false);
+    /* ---------- particularidades do corpo ---------- */
+    if (type === 'explosive') {
+      const c = blink ? '#fff0b0' : eye;
+      glow(2, shY + 8, 13, c, '99');
+      fillPath(() => g.ellipse(2.4, shY + 8, 5.6, 6.4, 0, 0, TAU), '#4a0d05', .9);
+      for (const p of [[2.4, shY + 2, 0, shY + 7, 3.6, shY + 10, 1.6, shY + 14], [0, shY + 7, -2.6, shY + 9], [3.6, shY + 10, 7, shY + 8]]) { line(p, c, 1.1); line(p, '#fff', .35); }
+    }
+    if (type === 'splitter') { lit([shX + 1, shY - 2, shX - .6, shY + 4, shX * .5 + .8, shY + 8, -.4, hipY], 1.2); for (const dy of [2, 6, 10]) line([shX * .5 - 1.6, shY + dy, shX * .5 + 2.6, shY + dy + 1], BONE, .5); }
+    if (type === 'regen') for (const [x, y, r] of [[-3, shY + 5, 2], [3, shY + 11, 1.6], [shX + 3, shY + 1, 1.3], [-1, hipY - 1, 1.2]]) { glow(x, y, r * 3, '#4dff9d', '88'); dot(x, y, r, '#9dffcb'); line([x, y, x + 3.4, y + 2.4], '#4dff9d', .5); }
+    if (type === 'parasite') {
+      fillPath(() => g.ellipse(shX - hw - .6, shY + 2, 5.6, 4.4, -.5, 0, TAU), '#323b12', .9);
+      for (let i = 0; i < 3; i++) dot(shX - hw - 3 + i * 2.6, shY + .6 + (i % 2) * 2, 1, eye);
+      for (let i = 0; i < 4; i++) line([shX - hw - 2 + i * 2, shY + 5, shX - hw - 7 + i * 3, shY + 10 + ar * (i % 2 ? 2 : -2), shX - hw - 6 + i * 3.4, shY + 16], i % 2 ? eye : '#6d8a1f', .7);
+    }
+    if (type === 'jumper' || type === 'runner' || type === 'speedboss') for (let i = 0; i < 4; i++) {
+      const bx = shX - hw * .8 + i * .9, by = shY + 1 + i * 2.8;
+      poly([bx, by - 1, bx - 6 - (type === 'speedboss' ? 6 : 0), by - 3.6 - sway * .5, bx + .6, by + 1.2], BONE, .5);
+      if (type === 'speedboss') lit([bx, by, bx - 11, by - 3.6], .5);
+    }
+
+    /* ---------- cabeça: crânio fundo com olhos em brasa ---------- */
+    if (L.hair) for (let i = 0; i < 6; i++) line([hx - 1 - i * .5, hy - hr + 1 + i, hx - 8 - i - sway, hy - 1 + i * 2.6, hx - 10 - i * 1.4 - sway * 1.6, hy + 4 + i * 2.8], i % 2 ? '#c9c6d8' : '#6c6880', .8);
+    line([shX + .4, shY + .4, hx - 1.4, hy + 2.6], fleshD, 3);
+    const hg = g.createLinearGradient(hx - hr, hy - hr, hx + hr, hy + hr);
+    hg.addColorStop(0, fleshD); hg.addColorStop(.7, flesh); hg.addColorStop(1, blend(flesh, '#ffffff', .2));
+    const open = L.head === 'scream' ? 4.6 : L.head === 'jaw' ? 3.4 : 1.6 + Math.max(0, ar) * .8;
+    fillPath(() => { g.moveTo(hx - hr * .2, hy + 2); g.lineTo(hx + hr * .95, hy + 2.6 + open); g.lineTo(hx + hr * .15, hy + hr + .8 + open); g.lineTo(hx - hr * .6, hy + 2.6); }, fleshD, .8);
+    poly([hx + .2, hy + 2, hx + hr * .9, hy + 1.8, hx + hr * .85, hy + 2.6 + open, hx + .6, hy + 2.8 + open * .5], '#160308', 0);
+    for (let i = 0; i < 3; i++) {
+      poly([hx + .9 + i * 1.15, hy + 1.9, hx + 1.5 + i * 1.15, hy + 3.7, hx + 2 + i * 1.15, hy + 1.9], BONE, 0);
+      poly([hx + 1.1 + i * 1.05, hy + 2.7 + open, hx + 1.6 + i * 1.05, hy + 1.2 + open, hx + 2.1 + i * 1.05, hy + 2.7 + open], BONE, 0);
+    }
+    fillPath(() => { g.moveTo(hx - hr, hy - .6); g.bezierCurveTo(hx - hr, hy - hr * 1.35, hx + hr * .7, hy - hr * 1.35, hx + hr, hy - 1.6); g.lineTo(hx + hr * .72, hy + .2); g.lineTo(hx + hr * .95, hy + 2); g.lineTo(hx + .2, hy + 2.2); g.quadraticCurveTo(hx - hr, hy + 3, hx - hr, hy - .6); }, hg, .9);
+    line([hx - hr * .5, hy - hr * .9, hx - hr * .1, hy - 1.6, hx - hr * .45, hy - .2], OUT, .5);
+    fillPath(() => g.ellipse(hx + 1.9, hy - .9, 2.3, 1.7, -.18, 0, TAU), '#07040a', 0);
+    glow(hx + 2.5, hy - .9, 4.6, eye); dot(hx + 2.5, hy - .9, .95, eye); dot(hx + 2.8, hy - 1.1, .38, '#fff');
+    line([hx + 2.6, hy - 1, hx - 3.4, hy - 2.4 - ar * .5], eye + '66', .7);
 
     const h = L.head;
-    if (h === 'mohawk') for (let i = 0; i < 4; i++) line(headX + 2 - i * 2.2, headY - hr + .6, headX + .4 - i * 2.8, headY - hr - 4 + i * .6, eye, 1.2);
-    if (h === 'hood') { poly([[headX - hr - 1.4, headY + 2], [headX - hr, headY - 4], [headX - 1, headY - hr - 2], [headX + 4, headY - hr + .6], [headX + 1, headY - 3], [headX - 2, headY + 3.6]], '#2b3a36'); line(headX - hr, headY - 3.4, headX + 3.6, headY - hr + .8, eye, .7); }
-    if (h === 'helmet') { poly([[headX - hr - .6, headY - .4], [headX - hr + .6, headY - 4.6], [headX, headY - hr - 1.8], [headX + 4, headY - hr], [headX + hr + .8, headY - 2.6], [headX - .6, headY - 2.2]], '#4a5572'); line(headX - 3, headY - hr - .2, headX + 4.6, headY - 3.4, eye, .9); }
-    if (h === 'mask') { poly([[headX + .4, headY + .8], [headX + hr + .6, headY + .6], [headX + hr - .4, headY + 4.6], [headX + 1, headY + 4.4]], DARK); circ(headX + hr + .2, headY + 3, 1.8, '#4a5572'); circ(headX + hr + .2, headY + 3, .8, eye, false); }
-    if (h === 'jaw') { poly([[headX - 1.4, headY + 2.4], [headX + hr + .8, headY + 2], [headX + hr - .6, headY + 6], [headX + .4, headY + 5.6]], '#59647c'); for (let i = 0; i < 4; i++) poly([[headX + .4 + i * 1.3, headY + 2.4], [headX + 1.4 + i * 1.3, headY + 2.3], [headX + .9 + i * 1.3, headY + 3.8]], '#f4f7ff', false); }
-    if (h === 'scream') { g.beginPath(); g.ellipse(headX + 3, headY + 3.4, 2.4, 3.2, 0, 0, TAU); g.fillStyle = '#2a0b12'; g.fill(); g.lineWidth = .9; g.strokeStyle = OUT; g.stroke(); for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(headX + 4, headY + 3, 5 + i * 3 + (ar > 0 ? 1 : 0), -.7, .7); g.lineWidth = .8; g.strokeStyle = eye + (i ? '88' : 'dd'); g.stroke(); } }
-    if (h === 'lamp') { circ(headX + 1, headY - hr, 2.6, '#8a6a14'); glow(headX + 6, headY - hr - .4, 7, '#fff2a0'); circ(headX + 2.6, headY - hr - .4, 1.3, '#fff2a0'); }
-    if (h === 'halo') { g.beginPath(); g.ellipse(headX, headY - hr - 3.6, 5.4, 1.9, 0, 0, TAU); g.lineWidth = 2.6; g.strokeStyle = '#3dffa055'; g.stroke(); g.lineWidth = 1; g.strokeStyle = '#b8ffe0'; g.stroke(); }
-    if (h === 'crown') for (let i = -1; i <= 1; i++) { poly([[headX + i * 3.4 - 1.5, headY - hr + .8], [headX + i * 3.4, headY - hr - 5 + Math.abs(i) * 1.4], [headX + i * 3.4 + 1.5, headY - hr + .8]], '#ffd23f'); circ(headX + i * 3.4, headY - hr - 5 + Math.abs(i) * 1.4, .9, '#ffffff', false); }
-    if (h === 'horns') for (const s of [-1, 1]) { poly([[headX + s * 1.6 - 1.4, headY - hr + 1], [headX + s * 6.4 - 1, headY - hr - 6], [headX + s * 2.4 + 1.6, headY - hr + .4]], '#3a2a44'); line(headX + s * 2, headY - hr, headX + s * 6.4 - 1, headY - hr - 6, eye, .8); }
-
-    /* braço da frente */
-    const thick = type === 'brute' || type === 'giant' || type === 'boss';
-    limb([[shX + 1, shY + 2.4], [shX + 5, shY + 7 + ar], [shX + 11.5, shY + 6 + ar]], armW * (thick ? 1.35 : 1), skin);
-    line(shX + 5.4, shY + 7 + ar, shX + 10, shY + 6.2 + ar, eye, .6);
-    if (thick) { circ(shX + 11.6, shY + 6 + ar, 3.6, METAL); circ(shX + 11.6, shY + 6 + ar, 1.2, eye, false); }
-    claws(shX + 12, shY + 6 + ar);
-
-    if (type === 'digger') { limb([[shX + 9, shY + 7], [shX + 14, shY + 4]], 3, DARK); poly([[shX + 13, shY + 1], [shX + 20, shY + 3.4 + (blink ? 1 : -1)], [shX + 14, shY + 7]], '#cbd5ec'); line(shX + 14, shY + 2.6, shX + 18, shY + 4.6, OUT, .7); }
-    if (type === 'shielded') {
-      glow(11, -15, 13, '#4ac8ff');
-      poly([[9, -27], [14, -23], [14, -8], [9, -4], [7, -15]], 'rgba(74,200,255,.34)', false);
-      g.lineWidth = 1.2; g.strokeStyle = '#bfeeff'; g.stroke();
-      for (const y of [-21, -15, -9]) line(8, y, 13.4, y - 1, '#4ac8ff', .7);
+    if (h === 'hood') { fillPath(() => { g.moveTo(shX - 5, shY + 2); g.bezierCurveTo(hx - hr - 4, hy - 2, hx - hr, hy - hr - 4.6, hx + 1.4, hy - hr - 2.4); g.quadraticCurveTo(hx + hr + 1.6, hy - hr + .6, hx + hr + .4, hy - 1.4); g.quadraticCurveTo(hx, hy - 4.6, hx - 1.4, hy + .6); g.quadraticCurveTo(hx - 1.6, hy + 4, shX + 1.6, shY + 1); }, '#10131f', .8); lit([hx - hr, hy - 3.6, hx + 1.4, hy - hr - 2.2, hx + hr, hy - 2.6], .45); }
+    if (h === 'helm') { fillPath(() => { g.moveTo(hx - hr - .6, hy + 1.6); g.bezierCurveTo(hx - hr - .6, hy - hr - 3, hx + hr, hy - hr - 3, hx + hr + .8, hy - 2); g.lineTo(hx - .6, hy - 2.2); g.lineTo(hx - 1.6, hy + 2); }, '#2b3042', .9); poly([hx - 2.4, hy - hr - 1.4, hx - 7.4, hy - hr - 4.6, hx - 3.6, hy - hr + 1], STEEL, .6); lit([hx - .4, hy - 2.6, hx + hr, hy - 2.4], .6); line([hx - hr, hy - 2, hx + hr * .5, hy - hr - 1], STEEL, .5); }
+    if (h === 'plague') { fillPath(() => { g.moveTo(hx + .4, hy - 2.6); g.quadraticCurveTo(hx + hr + 3, hy - 2.4, hx + hr + 8, hy + 4.6); g.quadraticCurveTo(hx + hr, hy + 2.8, hx + .4, hy + 3); }, BONE, .8); dot(hx + 2.2, hy - .8, 1.7, '#07040a'); glow(hx + 2.2, hy - .8, 4, eye); dot(hx + 2.2, hy - .8, .9, eye); poly([hx - hr - 3, hy - 2.6, hx + hr + 2, hy - 4.4, hx + 2, hy - 5.2, hx + 1, hy - hr - 5, hx - hr + .6, hy - hr - 4, hx - hr + .4, hy - 4.6], '#0d0f19', .8); }
+    if (h === 'veil') { fillPath(() => { g.moveTo(hx + hr, hy - 2.4); g.bezierCurveTo(hx + 1, hy - hr - 5, hx - hr - 3, hy - hr, hx - hr - 2 - sway * .5, hy + 9); g.lineTo(hx - hr + 1, hy + 4); g.quadraticCurveTo(hx - 2.6, hy - 3.6, hx + hr, hy - 2.4); }, '#d7d9d2', .7); g.beginPath(); g.ellipse(hx - .6, hy - hr - 5, 6, 1.8, 0, 0, TAU); g.lineWidth = 2.4; g.strokeStyle = eye + '44'; g.stroke(); g.lineWidth = .8; g.strokeStyle = eye; g.stroke(); }
+    if (h === 'jaw') { line([hx - hr * .5, hy + 3.4, hx + 1, hy + hr + open + 1.6, hx + hr + .6, hy + 3.4 + open], STEEL, 1.3); poly([hx + hr * .6, hy + 2.6 + open, hx + hr + 1.6, hy - .6 + open, hx + hr + .4, hy + 3.4 + open], BONE, .5); }
+    if (h === 'scream') for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(hx + 3, hy + 4, 7 + i * 3.6 + (ar > 0 ? 1.4 : 0), -.62, .62); g.lineWidth = 1; g.strokeStyle = eye + ['cc', '80', '40'][i]; g.stroke(); }
+    if (h === 'lantern') { line([hx - 2, hy - hr, hx + 3, hy - hr - 6, hx + 9, hy - hr - 4], IRON, 1.1); glow(hx + 9, hy - hr - 1.4, 10, '#ffe08a', '99'); poly([hx + 7.4, hy - hr - 4, hx + 10.6, hy - hr - 4, hx + 11.4, hy - hr + .6, hx + 6.6, hy - hr + .6], '#ffe9a8', .8); }
+    if (h === 'crown') { for (let i = 0; i < 5; i++) { const x = hx - 4.4 + i * 2.2, t = 5.4 + (i % 2 ? 0 : 2.6) - Math.abs(i - 2) * .5; poly([x - 1.1, hy - hr + .6, x, hy - hr - t, x + 1.1, hy - hr + .6], '#c9962a', .6); dot(x, hy - hr - t, .55, '#fff3b0'); } glow(hx, hy - hr - 3, 8, eye, '44'); }
+    if (h === 'antlers') for (const [s, col] of [[-1, '#4a3d55'], [1, BONE]]) {
+      const bx = hx - 1 + s * 1.6, by = hy - hr + .6;
+      for (const [p, lw] of [[[bx, by, bx + s * 1.6 - 2, by - 4.6, bx - 5.4 + s * 1.6, by - 6.6, bx - 7 + s * 2.4, by - 10.6], 1.4], [[bx + s * 1.6 - 2, by - 4.6, bx + .6 + s * 2.4, by - 8.6], .9], [[bx - 5.4 + s * 1.6, by - 6.6, bx - 10, by - 7.4], .8]]) { line(p, OUT, lw + 1.1); line(p, col, lw); }
+      glow(bx - 7 + s * 2.4, by - 10.6, 2.8, eye);
     }
+
+    /* ---------- braço da frente, longo e com garras ---------- */
+    const heavy = type === 'brute' || type === 'giant' || type === 'boss' || type === 'colossus';
+    const ex = shX + 7, ey = shY + 9.5 + ar, fx = shX + 15.5, fy = shY + 10 + ar * 1.6 + (heavy ? 2 : 0);
+    limb(shX + 1.4, shY + 2.4, ex, ey, fx, fy, aw * (heavy ? 1.45 : 1.05), flesh);
+    if (!bare) limb(shX + .8, shY + 2.2, shX + 3.8, shY + 6 + ar * .5, ex, ey, aw * 1.15, cloth);
+    if (heavy) { dot(fx, fy, 3.4, fleshD); for (const d of [-3, 0, 3]) poly([fx + 1, fy + d - 1.3, fx + 6.4, fy + d * 1.3, fx + 1, fy + d + 1.3], IRON, .5); lit([ex, ey, fx - 2, fy], .5); }
+    hand(fx, fy, flesh);
+    // correntes de quem já esteve preso
+    if (type === 'common' || type === 'brute' || type === 'giant') for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(fx - 4 + Math.sin(i + ar) * .8, fy + 1.6 + i * 2.1, .8, 1.3, i % 2 ? .6 : -.6, 0, TAU); g.lineWidth = .6; g.strokeStyle = STEEL; g.stroke(); }
+
+    if (type === 'digger') { line([shX + 4, shY + 16, shX + 19, shY - 2], '#3a2a1c', 1.8); fillPath(() => { g.moveTo(shX + 13, shY - 4); g.quadraticCurveTo(shX + 22, shY - 6, shX + 24, shY + 4); g.quadraticCurveTo(shX + 20, shY - .6, shX + 15, shY); }, STEEL, .8); }
+    if (type === 'shielded') {
+      glow(13, -18, 15, eye, '55');
+      poly([10, -33, 17, -28, 17, -10, 12, -3, 8, -18], 'rgba(60,150,220,.30)', 0);
+      g.strokeStyle = '#bfe8ff'; g.lineWidth = 1; g.stroke();
+      lit([12.4, -27, 12.4, -10], .5); lit([9.6, -20, 16.4, -19], .5);
+    }
+    // névoa fria aos pés
+    if (!D.flying) for (const [x, r] of [[-6 - sway, 9], [5, 7]]) { const gr = g.createRadialGradient(x, 0, 0, x, 0, r * w); gr.addColorStop(0, eye + '30'); gr.addColorStop(1, eye + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, 0, r * w, 3, 0, 0, TAU); g.fill(); }
   }
 
   window.QZ_ZOMBIE_ART = { paint, keys: Object.keys(LOOK) };

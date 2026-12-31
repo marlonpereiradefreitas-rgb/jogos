@@ -30,13 +30,12 @@
 
 ---
 
-## ✨ Novidades da v1.0.40
-- 🗼 **Torres cyberpunk:** as 26 redesenhadas, com uma peça nova visível a cada upgrade das três linhas.
-- ⚡ **Ataques próprios:** cada torre tem seu projétil, feixe ou pulso, que evolui com o nível.
-- 🧬 **Upgrades novos:** ricochete, leque de tiros, execução, explosão em cadeia, marca de alvo e outros no lugar dos repetidos.
-- 🧟 **Infectados redesenhados:** 22 zumbis e chefes cibernéticos.
-- 🏰 **18 bases temáticas** e árvores novas nos mapas.
-- 🎛️ **Interface nova:** indicadores, botões e painel da torre.
+## ✨ Novidades da v1.0.50
+- 🗼 **Torres redesenhadas:** cada uma é uma máquina própria, e cada upgrade das três linhas muda uma peça dela.
+- ◆ **Ascensões únicas:** 26 nomes, bônus e poderes diferentes, mostrados no painel da torre.
+- 🦖 **T-Rex de guerra:** novo dinossauro, maior e mais imponente, sem filhotes.
+- 🧟 **Infectados sombrios:** figuras esguias de olhos em brasa.
+- 🌕 **Nova tela inicial:** a cidade sitiada sob a lua de sangue.
 
 ## Novidades da v1.0.29
 

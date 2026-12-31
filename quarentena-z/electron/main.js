@@ -62,7 +62,7 @@ function decryptSaveData(rawContent) {
 function verifyCoreBundleIntegrity() {
   try {
     const rootDir = path.join(__dirname, '..');
-    for (const rel of ['index.html', 'game.js', 'style.css', 'theme-v19.css', 'theme-cyber.css']) {
+    for (const rel of ['index.html', 'game.js', 'style.css', 'theme-v19.css', 'theme-cyber.css', 'home.css']) {
       const full = path.join(rootDir, rel);
       if (!fs.existsSync(full)) return { ok: false, missing: rel };
       const buf = fs.readFileSync(full);

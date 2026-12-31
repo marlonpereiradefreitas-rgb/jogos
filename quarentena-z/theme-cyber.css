@@ -139,3 +139,9 @@ html body.is-mobile #topbar .hm-content .hud-val{font-size:13px}
 html body.is-mobile #topbar .life-num::before,html body.is-mobile #topbar .life-num::after{display:none}
 
 html body #topbar .life-lbl{background:rgba(5,8,19,.72);padding:1px 5px}
+
+/* cartão da ascensão no painel da torre */
+.tp-asc{margin:8px 0 2px;padding:9px 11px;border:1px solid rgba(255,210,63,.4);border-left:4px solid #ffd23f;border-radius:8px;background:linear-gradient(135deg,rgba(70,48,4,.55),rgba(12,14,24,.85));font-size:11px;line-height:1.45;color:#f6ecd0;text-align:left}
+.tp-asc b{display:block;color:#ffd23f;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.tp-asc ul{margin:4px 0 0;padding-left:15px}
+.tp-asc.on{box-shadow:0 0 16px rgba(255,210,63,.25)}

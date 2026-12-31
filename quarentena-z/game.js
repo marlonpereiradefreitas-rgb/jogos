@@ -599,7 +599,7 @@ TOWERS.cryogen = Object.assign({}, TOWERS.ice, {name:'Torre de Estase',cost:480,
 TOWERS.nanomed = Object.assign({}, TOWERS.engineer, {name:'Estação Nano-Médica',cost:560,kind:'tesla',dtype:'Suporte Médico',prio:'first',role:'support',detectCamo:true,canAir:true,short:'Purifica torres, concede +15% cadência e repara +1 vida da base/onda.',base:{dmg:14,rate:1.25,range:155,chain:3,chainR:58,slow:.18,slowT:1.1,auraRate:.15,auraDmg:.08,purify:1,healBase:1},ups:TOWERS.engineer.ups});
 // Novas Torres e Habilidades Estilo Bloons TD 6:
 TOWERS.dartgun = Object.assign({}, TOWERS.gunner, {name:'Metralhadora Direcional',cost:340,kind:'dartgun',dtype:'Direcional',prio:'first',detectCamo:true,canAir:true,short:'Mira travada em um ponto fixo do mapa, disparando apenas nessa linha até você mudá-la.',base:{dmg:13,rate:5.6,range:280,pspeed:780,pierce:2,armorPen:.12,spread:.05},ups:TOWERS.gunner.ups});
-TOWERS.dino = Object.assign({}, TOWERS.antitank, {name:'Domador Jurássico',cost:520,kind:'summoner',dtype:'Invocação',prio:'strong',short:'Centro bio-tático que comanda um Dinossauro Alfa gigante (mais forte que a torre) e invoca raptores.',base:{dmg:32,rate:.95,range:165,pspeed:560,pierce:2,dinoDmg:68,allyHp:210,stun:.32,armorPen:.35},ups:TOWERS.antitank.ups});
+TOWERS.dino = Object.assign({}, TOWERS.antitank, {name:'Domador Jurássico',cost:520,kind:'summoner',dtype:'Invocação',prio:'strong',short:'Centro bio-tático que comanda um T-Rex de guerra colossal que caça a horda.',base:{dmg:32,rate:.95,range:165,pspeed:560,pierce:2,dinoDmg:96,stun:.45,armorPen:.35},ups:TOWERS.antitank.ups});
 TOWERS.minefactory = Object.assign({}, TOWERS.mortar, {name:'Usina de Minas',cost:430,kind:'minefactory',dtype:'Explosivo/Stun',prio:'first',detectCamo:true,short:'Lança minas terrestres acumuláveis na pista que explodem e atordoam hordas e chefes.',base:{dmg:92,rate:.62,range:150,splash:54,stun:.75,maxStacks:4,armorPen:.35},ups:TOWERS.mortar.ups});
 TOWERS.portal = Object.assign({}, TOWERS.engineer, {name:'Torre de Portal Tático',cost:580,kind:'portal',dtype:'Dimensional',prio:'first',role:'support',detectCamo:true,canAir:true,short:'Dispara pulsos dimensionais. Habilidade abre portal que recua os zumbis na pista.',base:{dmg:26,rate:1.45,range:165,pspeed:820,pierce:2,warpBack:190,slow:.24,slowT:1.4,auraRange:.08},ups:TOWERS.engineer.ups});
 // ============================================================
@@ -622,34 +622,64 @@ for (const [k, o] of Object.entries(BALANCE)) {
   }
 }
 // ============================================================
-// ASCENSION_BALANCE v1.0.4 - Nerf no Protocolo de Ascensão:
-// Custo em moedas aumentado e multiplicador de dano base reduzido
-// para exigir planejamento econômico e manter equilíbrio estratégico.
+// ASCENSION_BALANCE v1.0.50 - cada torre ascende de um jeito próprio.
+// dmg/rate/range/dot/splash/aura/income/bigMult = multiplicadores;
+// add = soma ao atributo; set = valor mínimo garantido.
 // ============================================================
 const ASCENSION_BALANCE = {
-  default:     {dmg:2.25, rate:1.42, range:1.14, bigMult:1.48, dot:1.55, splash:1.14, aura:1.28, income:1.95},
-  antitank:    {dmg:2.05, rate:1.36, bigMult:1.35, cost:5800},
-  railgun:     {dmg:2.00, rate:1.34, bigMult:1.35, cost:6800},
-  boomerang:   {dmg:2.18, rate:1.40, bigMult:1.42, cost:4400},
-  sniper:      {dmg:2.25, rate:1.40, bigMult:1.50, cost:4300},
-  gunner:      {dmg:2.35, rate:1.45, cost:3500},
-  archer:      {dmg:2.35, rate:1.45, cost:3600},
-  shotgun:     {dmg:2.35, rate:1.45, cost:3800},
-  flame:       {dmg:2.35, rate:1.45, dot:1.68, cost:3800},
-  poison:      {dmg:2.38, rate:1.45, dot:1.72, cost:3900},
-  acid:        {dmg:2.35, rate:1.45, dot:1.65, cost:4500},
-  mortar:      {dmg:2.35, rate:1.45, splash:1.15, dot:1.55, cost:4500},
-  tesla:       {dmg:2.38, rate:1.45, cost:4100},
-  ice:         {dmg:2.30, rate:1.40, cost:3900},
-  cryogen:     {dmg:2.30, rate:1.40, aura:1.30, cost:4200},
-  supplydepot: {income:1.95, aura:1.30, cost:4400},
-  beacon:      {dmg:2.25, rate:1.42, aura:1.28, cost:4300},
-  medstation:  {dmg:2.25, rate:1.42, aura:1.28, cost:4700},
-  nanomed:     {dmg:2.25, rate:1.42, aura:1.28, cost:4600},
-  dartgun:     {dmg:2.30, rate:1.44, cost:4200},
-  dino:        {dmg:2.25, rate:1.40, bigMult:1.45, cost:4700},
-  minefactory: {dmg:2.28, rate:1.40, splash:1.16, cost:4400},
-  portal:      {dmg:2.25, rate:1.42, aura:1.28, cost:4900}
+  default:{dmg:2.2, rate:1.4, range:1.14, bigMult:1.45, dot:1.5, splash:1.14, aura:1.25, income:1.9},
+  gunner:{cost:3500, dmg:1.55, rate:2.1, title:'Tempestade de Aço', add:{pierce:2,multi:2}, set:{focus:.04},
+    perks:['Cadência mais que dobrada','Dispara em leque de 3 rajadas','Cada acerto no mesmo alvo dá +4% de dano']},
+  sniper:{cost:4300, dmg:3.1, rate:1.15, title:'Olho de Deus', set:{opener:1.2,execute:.18,crit:.35,critMult:3.2},
+    perks:['Dano triplicado','+120% de dano em alvos intactos','Executa quem estiver abaixo de 18% de vida','35% de crítico x3,2']},
+  archer:{cost:3600, dmg:2.0, rate:1.5, range:1.3, title:'Chuva de Flechas', add:{multi:4,pierce:3}, set:{longShot:.8},
+    perks:['Salva de 5 flechas','+3 de perfuração','Até +80% de dano em alvos distantes']},
+  shotgun:{cost:3800, dmg:2.2, rate:1.4, title:'Muralha de Chumbo', add:{multi:4}, set:{knock:16,shred:.04},
+    perks:['5 rajadas por disparo','Empurra os infectados para trás','Arranca a blindagem a cada acerto']},
+  boomerang:{cost:4400, dmg:2.0, rate:1.6, title:'Vórtice de Lâminas', add:{pierce:14,multi:2}, set:{ricochet:4},
+    perks:['3 lâminas por lançamento','Atravessam dezenas de alvos','Ricocheteiam 4 vezes']},
+  flame:{cost:3800, dmg:1.9, rate:1.45, dot:3.0, range:1.3, title:'Inferno Vivo', set:{shred:.012,deathBlast:52},
+    perks:['Queimadura triplicada','Derrete a blindagem','Quem morre queimando explode']},
+  poison:{cost:3900, dmg:1.9, rate:1.4, dot:2.8, title:'Praga Mãe', add:{multi:2}, set:{mark:.3},
+    perks:['3 frascos por disparo','Veneno quase triplicado','Envenenados recebem +30% de dano']},
+  acid:{cost:4500, dmg:2.1, rate:1.4, dot:2.0, title:'Dissolvedor', add:{multi:1}, set:{shred:.14,mark:.22,giant:.015},
+    perks:['Corrói a blindagem até zero','Corrói 1,5% da vida atual por acerto','+22% de dano recebido pelo alvo']},
+  mortar:{cost:4500, dmg:2.1, rate:1.25, splash:1.6, title:'Apocalipse Orbital', add:{multi:3}, set:{stun:.6,burnDps:45,burnT:4},
+    perks:['4 obuses por salva','Raio de explosão +60%','Atordoa e incendeia a área']},
+  antitank:{cost:5800, dmg:2.7, rate:1.2, bigMult:1.8, title:'Quebra-Colossos', set:{giant:.06,armorPen:1,stun:.4},
+    perks:['+80% contra pesados','Arranca 6% da vida atual por acerto','Ignora toda blindagem e atordoa']},
+  tesla:{cost:4100, dmg:2.0, rate:1.55, title:'Coração da Tempestade', add:{chain:8}, set:{stun:.22,shatter:.7,chainR:110},
+    perks:['O raio salta em 8 alvos a mais','Cada choque atordoa','+70% em alvos lentos ou congelados']},
+  ice:{cost:3900, dmg:2.4, rate:1.25, range:1.3, title:'Zero Absoluto', set:{slow:.72,freezeChance:.4,freezeT:1.6,shatter:1.2},
+    perks:['Lentidão de 72%','40% de chance de congelar','+120% de dano em congelados']},
+  radar:{cost:4000, dmg:2.3, rate:1.5, range:1.35, title:'Matriz Onisciente', add:{multi:1}, set:{mark:.45},
+    perks:['Alcance de vigilância +35%','Alvos marcados recebem +45% de dano','Disparo duplo']},
+  drone:{cost:4400, dmg:1.7, rate:2.3, title:'Enxame Infinito', add:{multi:3,pierce:2}, set:{focus:.05,bounty:3},
+    perks:['4 rajadas do enxame','Cadência mais que dobrada','+3 moedas por abate','Dano crescente no mesmo alvo']},
+  railgun:{cost:6800, dmg:2.9, rate:1.15, title:'Lança Estelar', add:{pierce:40}, set:{execute:.12,giant:.035,armorPen:1},
+    perks:['Atravessa a pista inteira','Arranca 3,5% da vida atual','Executa abaixo de 12%']},
+  demolition:{cost:4600, dmg:2.4, rate:1.3, splash:1.5, title:'Demolidor Supremo', set:{deathBlast:80,knock:14,stun:.5},
+    perks:['Explosões em cadeia ao abater','Onda de choque empurra','Atordoa a área']},
+  engineer:{cost:4400, dmg:2.2, rate:1.6, aura:1.6, title:'Arquiteto de Guerra', add:{chain:2}, set:{bounty:6,shred:.05,auraRate:.2},
+    perks:['+6 moedas por abate','Desmonta a blindagem','Torres vizinhas +20% de cadência']},
+  beacon:{cost:4300, dmg:2.0, rate:1.4, range:1.3, aura:1.55, title:'Estrela do Comando', set:{auraDmg:.3,auraRange:.25,auraRate:.15,mark:.25},
+    perks:['Aura: +30% dano, +25% alcance e +15% cadência','Marca alvos (+25% de dano)']},
+  supplydepot:{cost:4400, income:3.2, aura:1.6, title:'Império Logístico', set:{auraRate:.28,auraDmg:.12},
+    perks:['Renda mais que triplicada','Torres vizinhas +28% cadência e +12% dano']},
+  medstation:{cost:4700, dmg:2.0, rate:1.5, aura:1.3, title:'Santuário', add:{healBase:6}, set:{auraRate:.3,purify:1},
+    perks:['Repara muito mais a base','Torres vizinhas +30% de cadência','Imunidade a enfraquecimento']},
+  nanomed:{cost:4600, dmg:2.3, rate:1.4, title:'Colmeia Nanita', add:{chain:5,healBase:3}, set:{vuln:.2,mark:.2,auraDmg:.2},
+    perks:['Nanitas saltam em 5 alvos a mais','Aura: +20% de dano','Infectados atingidos ficam vulneráveis']},
+  cryogen:{cost:4200, dmg:2.4, rate:1.35, range:1.3, aura:1.3, title:'Horizonte Congelado', set:{vuln:.55,slow:.7,freezeChance:.3,freezeT:1.5},
+    perks:['Vulnerabilidade de 55%','Lentidão de 70%','30% de chance de parar o tempo do alvo']},
+  dartgun:{cost:4200, dmg:2.0, rate:1.9, title:'Furacão Direcional', add:{multi:4,pierce:3}, set:{ricochet:1},
+    perks:['5 linhas de tiro','Cadência quase dobrada','Projéteis ricocheteiam']},
+  dino:{cost:4700, dmg:2.2, rate:1.35, bigMult:1.7, title:'Rex Apocalíptico', set:{stun:1.1,burnDps:80,burnT:4,execute:.2,knock:22},
+    perks:['Mordida devora quem tem menos de 20% de vida','Rugido atordoa e empurra a horda','Mandíbulas em chamas']},
+  minefactory:{cost:4400, dmg:2.5, rate:1.35, splash:1.5, title:'Campo do Juízo', add:{maxStacks:8}, set:{stun:1.6,burnDps:60,burnT:4},
+    perks:['Superminas empilham muito mais','Explosões gigantes','Atordoam e incendeiam']},
+  portal:{cost:4900, dmg:2.4, rate:1.45, aura:1.3, title:'Fenda Primordial', add:{warpBack:260,pierce:6,multi:1}, set:{slow:.6,execute:.1},
+    perks:['Recua a horda muito mais longe','2 fendas por disparo','Engole quem tem menos de 10% de vida']}
 };
 // Quarta melhoria: especialização final específica por função da torre.
 for (const [key, d] of Object.entries(TOWERS)) {
@@ -760,8 +790,8 @@ const UNIQUE_UPS={
  dartgun:[[['Cano Giroscópico',{dmg:'*1.25',range:'*1.15'}],['Calibre Perfurante',{pierce:'+2',armorPen:'+.2'}],['Raios de Plasma',{dmg:'*1.45',pspeed:'*1.25'}],['Acelerador Linear',{dmg:'*1.55',pierce:'+3'}],['Canhão da Perdição',{dmg:'*2.2',pierce:'+5',armorPen:'=.95'}]],
   [['Rotores Triplos',{rate:'*1.25'}],['Gatilho Ciclônico',{rate:'*1.28'}],['Dardos de Tálio',{rate:'*1.3',crit:'+.12',critMult:'=2.2'}],['Barragem de Mísseis',{splash:'=32',dmg:'*1.3'}],['Tempestade Direcional',{rate:'*1.65',splash:'=48',dmg:'*1.45'}]],
   [['Trava Balística',{range:'*1.2',armorPen:'+.15'}],['Rolamentos de Titânio',{pspeed:'*1.35',dmg:'*1.2'}],['Escudo de Chumbo',{bigMult:'=1.45',pierce:'+2'}],['Bateria Autônoma',{rate:'*1.35',range:'*1.2'}],['Zona de Exclusão',{dmg:'*1.8',bigMult:'=1.85',range:'=520'}]]],
- dino:[[['Garras de Velociraptor',{dinoDmg:'*1.3',dmg:'*1.2'}],['Presas de Alossauro',{dinoDmg:'*1.35',armorPen:'+.25'}],['Couraça Jurássica',{allyHp:'*1.4',dinoDmg:'*1.35'}],['Fúria do Tirano',{dinoDmg:'*1.5',stun:'+.25'}],['Rei T-Rex Alfa',{dinoDmg:'*2.2',dmg:'*1.8',stun:'=.85'}]],
-  [['Ninho de Patrulha',{rate:'*1.22',allyHp:'*1.25'}],['Bando Coordenado',{rate:'*1.25',pierce:'+1'}],['Instinto de Caça',{rate:'*1.3',crit:'+.15',critMult:'=2.4'}],['Investida Pré-Histórica',{rate:'*1.35',dinoDmg:'*1.3'}],['Manada Implacável',{rate:'*1.7',allyHp:'*2',dmg:'*1.5'}]],
+ dino:[[['Garras de Titã',{dinoDmg:'*1.3',dmg:'*1.2'}],['Presas de Alossauro',{dinoDmg:'*1.35',armorPen:'+.25'}],['Couraça Jurássica',{dinoDmg:'*1.4',shred:'=.05'}],['Fúria do Tirano',{dinoDmg:'*1.5',stun:'+.25'}],['Rei T-Rex Alfa',{dinoDmg:'*2.2',dmg:'*1.8',stun:'=.85'}]],
+  [['Passada Longa',{rate:'*1.22',range:'*1.1'}],['Mandíbula Veloz',{rate:'*1.25',pierce:'+1'}],['Instinto de Caça',{rate:'*1.3',crit:'+.15',critMult:'=2.4'}],['Investida Pré-Histórica',{rate:'*1.35',dinoDmg:'*1.3'}],['Fúria Implacável',{rate:'*1.8',dinoDmg:'*1.4',dmg:'*1.5'}]],
   [['Rugido Sísmico',{range:'*1.18',stun:'+.15'}],['Veneno Dilofossauro',{burnDps:'=18',burnT:'=4'}],['Pele Escamosa',{range:'*1.2',bigMult:'=1.4'}],['Vínculo Primitivo',{range:'*1.22',dinoDmg:'*1.4'}],['Avatar Mesozoico',{range:'*1.35',bigMult:'=1.9',dmg:'*1.75'}]]],
  minefactory:[[['Pilha Reforçada',{maxStacks:'+2',dmg:'*1.2'}],['Explosivo Plástico',{dmg:'*1.3',splash:'*1.15'}],['Minas de Fragmentação',{dmg:'*1.35',armorPen:'+.25'}],['Cargas Termobáricas',{dmg:'*1.5',burnDps:'=28',burnT:'=4'}],['Superminas Cataclísmicas',{dmg:'*2.3',splash:'*1.4',maxStacks:'+4'}]],
   [['Esteira Industrial',{rate:'*1.25'}],['Injetor Pneumático',{rate:'*1.28',range:'*1.12'}],['Produção em Massa',{rate:'*1.32',maxStacks:'+1'}],['Tapete de Minas',{rate:'*1.4',dmg:'*1.25'}],['Fábrica Hipercibernética',{rate:'*1.85',dmg:'*1.4'}]],
@@ -1742,32 +1772,6 @@ function predict(z,speed,sx,sy){
   return {x,y,t:tt};
 }
 
-function spawnTrackAlly(t){
-  const np=nearestPathProg(t.x,t.y);
-  pathPos(np.d,_pp);
-  const a=_allyPool.length?_allyPool.pop():{};
-  a.owner=t;
-  a.dist=np.d;
-  a.x=_pp.x;
-  a.y=_pp.y;
-  a.hp=Math.round((t.s.allyHp||180)*(1+t.tier*0.18));
-  a.maxHp=a.hp;
-  a.dmg=Math.round((t.s.dmg||34)*(1+(t._auraDmg||0))*0.85);
-  a.speed=72+t.tier*5;
-  a.armor=Math.min(0.45,0.12+t.tier*0.06);
-  a.atkCD=0;
-  a.life=16+t.tier*1.5;
-  a.stun=t.s.stun||0.22;
-  a.phase=srand()*6.28;
-  a.face=-1;
-  a.walkT=0;
-  a.biteT=0;
-  allies.push(a);
-  t.spawnFlash=1.0;
-  t.pulse=Math.max(t.pulse||0,0.55);
-  FX.ring(t.x,t.y,4,24,.32,'#10b981',2.5);
-  FX.ring(a.x,a.y,4,22,.3,'#4ade80',2.5);
-}
 
 class Tower {
   constructor(key,x,y){
@@ -1908,17 +1912,6 @@ class Tower {
     }
     if(k==='summoner'){ // Torre com Invocações e Dinossauro
       this.updateDino(h,rate);
-      if(WM.state==='active'||zombies.length>0){
-        this.spawnCD=(this.spawnCD||3.5)-h;
-        if(this.spawnCD<=0){
-          let myAllies=0;
-          for(let i=0;i<allies.length;i++)if(allies[i].owner===this)myAllies++;
-          if(myAllies<(this.paragon?5:3)){
-            spawnTrackAlly(this);
-          }
-          this.spawnCD=Math.max(2.2,5.6-this.tier*0.45);
-        }
-      }
     }
     if(k==='ice'){ // pulso em área
       this.cd-=h;
@@ -2372,47 +2365,6 @@ function updateMinesBombsHazards(h){
       if(_minePool.length<300)_minePool.push(deadM);
       mines[i]=mines[mines.length-1];
       mines.pop();
-    }
-  }
-  // aliados invocados na pista (Torre Domador Jurássico)
-  for(let i=allies.length-1;i>=0;i--){
-    const a=allies[i];
-    a.life-=h;
-    if(a.atkCD>0)a.atkCD-=h;
-    if(a.biteT>0)a.biteT=Math.max(0,a.biteT-h*4);
-    if(a.life<=0||a.hp<=0){
-      if(_allyPool.length<120)_allyPool.push(a);
-      allies[i]=allies[allies.length-1];
-      allies.pop();
-      continue;
-    }
-    // Procura zumbi próximo na pista
-    let target=null, bd=34;
-    for(const z of zombies){
-      if(z.dead||z.reached||z.D.flying)continue;
-      const d=dist(z.x,z.y,a.x,a.y);
-      if(d<bd){bd=d;target=z;}
-    }
-    if(target){
-      a.face=target.x>=a.x?1:-1;
-      if(a.atkCD<=0){
-        applyDamage(target,a.dmg,'phys',{armorPen:.25,owner:a.owner});
-        if(!target.dead&&a.stun){stunZ(target,a.stun);FX.stunSparks(target.x,target.y,3);}
-        a.hp-=Math.round((target.D.boss?45:18)*(1-(a.armor||0)));
-        a.atkCD=0.55;
-        a.biteT=1.0;
-        FX.spark(target.x,target.y-6,'#4ade80',4);
-      }
-    } else {
-      a.dist=Math.max(10,a.dist-a.speed*h);
-      pathPos(a.dist,_pp);
-      a.x=_pp.x; a.y=_pp.y;
-      a.walkT=(a.walkT||0)+h*15;
-      if(Math.abs(_pp.dx)>.1)a.face=_pp.dx>0?-1:1;
-      if(Math.random()<h*8){
-        FX.footprint(a.x,a.y,'#57412a','#9c8b70');
-        FX.part(a.x-a.face*4,a.y-4,rand(-10,10),rand(-16,-4),rand(.18,.32),'#4ade80',2,0);
-      }
     }
   }
   // portais táticos ativos na pista
@@ -3813,7 +3765,7 @@ let ctx=null;
 function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 
 const ZCACHE={};
-const ZBOX={w:72,h:72,ox:32,oy:54};
+const ZBOX={w:96,h:92,ox:46,oy:70};
 function zombieSprite(z,moving,tm){
   const isFly=!!z.D.flying;
   let ph=0;if(moving||isFly)ph=1+(Math.floor((((tm%12.566)+12.566)%12.566)/12.566*16)%16);
@@ -3931,238 +3883,18 @@ const TIER_GLOW=['','#7fd0ff','#3ee0a0','#ffb020','#ff6a3a','#d070ff'];
 
 function drawDinoCompanion(t){
   const dn=t._dino;
-  if(!dn)return;
-  const poly=(pts,fill,stroke,lw)=>{
-    ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
-    for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
-    ctx.closePath();
-    if(fill){ctx.fillStyle=fill;ctx.fill();}
-    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}
-  };
-  const circ=(cx,cy,r,fill,stroke,lw)=>{
-    ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);
-    if(fill){ctx.fillStyle=fill;ctx.fill();}
-    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}
-  };
+  if(!dn||!window.QZ_DINO_ART)return;
+  const tr=t.paragon?6:(t.tier||0);
+  const sc=(t.paragon?1.18:.78+Math.min(5,tr)*.06);
   ctx.save();
-  // Linha de vínculo bio-neural quando a torre está selecionada
   if(G.selected===t){
     ctx.strokeStyle='rgba(52,211,153,.65)';ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
     ctx.beginPath();ctx.moveTo(t.x,t.y);ctx.lineTo(dn.x,dn.y);ctx.stroke();ctx.setLineDash([]);
   }
-  ctx.translate(Math.round(dn.x),Math.round(dn.y));
-  const tr=t.paragon?6:(t.tier||0);
-  // Escala imponente: o Dinossauro é visivelmente MAIOR e mais robusto que a torre que o invoca!
-  const sc=1.38+Math.min(0.56,tr*0.10)+(t.paragon?0.28:0);
-  const face=Math.cos(dn.angle)>=0?1:-1;
-
-  // Ondas de choque do Rugido Sísmico e Pisão quando ativos
-  if(dn.roarT>0||dn.stompT>0){
-    const rp=1-Math.max(dn.roarT||0,dn.stompT||0)/0.65;
-    ctx.save();
-    ctx.strokeStyle=t.paragon?'rgba(251,191,36,0.85)':'rgba(249,115,22,'+Math.min(0.85,(dn.roarT||0.4)*1.4)+')';
-    ctx.lineWidth=2.8;
-    ctx.beginPath();ctx.ellipse(0,4,18+rp*34,9+rp*17,0,0,6.283);ctx.stroke();
-    ctx.strokeStyle='rgba(253,224,71,'+Math.min(0.75,(dn.roarT||0.4)*1.2)+')';
-    ctx.lineWidth=1.8;
-    ctx.beginPath();ctx.ellipse(0,-4,10+rp*24,5+rp*12,0,0,6.283);ctx.stroke();
-    ctx.restore();
-  }
-
-  // Sombra projetada ampla e halo de predador alfa no solo
-  ctx.fillStyle='rgba(0,0,0,.46)';
-  ctx.beginPath();ctx.ellipse(0,8.5,14.5*sc,5.6*sc,0,0,6.283);ctx.fill();
-  if(tr>=3||t.paragon){
-    ctx.strokeStyle=t.paragon?'rgba(251,191,36,0.45)':'rgba(249,115,22,0.32)';
-    ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.ellipse(0,8.5,16*sc,6.4*sc,0,0,6.283);ctx.stroke();
-  }
-
-  ctx.scale(face*sc,sc);
-  const walkPhase=dn.moving?(dn.walkT||G.simT*11):G.simT*3.2;
-  const stride=dn.moving?Math.sin(walkPhase)*4.2:Math.sin(walkPhase)*0.4;
-  const kneeLift=dn.moving?Math.max(0,Math.cos(walkPhase))*2.2:0;
-  const kneeLiftOpp=dn.moving?Math.max(0,-Math.cos(walkPhase))*2.2:0;
-  const breath=Math.sin(G.simT*4.5)*0.6;
-  const pounceLift=(dn.pounceT||0)*4.5;
-  const bob=(dn.moving?Math.abs(Math.cos(walkPhase))*2.0:Math.sin(G.simT*4.5)*0.8)+pounceLift;
-  const bite=dn.biteT||0;
-  const roar=dn.roarT>0?Math.min(1,dn.roarT*2):0;
-  const tailWhip=dn.tailT||0;
-
-  ctx.translate((dn.lunge||0)*6.5,-bob);
-  if(dn.moving||dn.lunge>0){
-    ctx.rotate(dn.lunge>0?0.08:0.04);
-  }
-
-  // Paleta rica por evolução (Tier 0-1: Raptor/Alossauro Verde-Selva, Tier 2-3: Tirano Magma, Tier 4-5: Cyber T-Rex Rubro, Ascendida: Apex Mecha-Rex Dourado)
-  const colShadow=t.paragon?'#451a03':tr>=4?'#450a0a':tr>=2?'#431407':'#052e16';
-  const colDark=t.paragon?'#92400e':tr>=4?'#991b1b':tr>=2?'#9a3412':'#14532d';
-  const colMid=t.paragon?'#d97706':tr>=4?'#dc2626':tr>=2?'#ea580c':'#15803d';
-  const colLight=t.paragon?'#fbbf24':tr>=4?'#f87171':tr>=2?'#fb923c':'#22c55e';
-  const colBelly=t.paragon?'#fef3c7':tr>=4?'#fecaca':tr>=2?'#fed7aa':'#bbf7d0';
-  const colCrest=t.paragon?'#38bdf8':tr>=4?'#fde047':tr>=2?'#facc15':'#a3e635';
-  const colArmor=t.paragon?'#0f172a':tr>=4?'#1e293b':'#334155';
-  const colGlow=t.paragon?'#38bdf8':tr>=4?'#38bdf8':tr>=2?'#facc15':'#34d399';
-
-  // 1. CAUDA LONGA ARTICULADA EM CURVA S (com chicotada de combate e placas dorsais)
-  const tw1=Math.sin(walkPhase-0.5)*2.4+(tailWhip*5);
-  const tw2=Math.sin(walkPhase-1.1)*3.8+(tailWhip*8);
-  ctx.fillStyle=colDark;
-  ctx.beginPath();
-  ctx.moveTo(-5,-9);
-  ctx.quadraticCurveTo(-15,-11+tw1*0.5,-25,-12+tw2);
-  ctx.quadraticCurveTo(-16,-4+tw1*0.4,-4,-3);
-  ctx.closePath();
-  ctx.fill();
-  // Sub-camada ventral clara da cauda
-  ctx.fillStyle=colMid;
-  ctx.beginPath();
-  ctx.moveTo(-5,-6.5);
-  ctx.quadraticCurveTo(-14,-7.5+tw1*0.4,-22,-10+tw2*0.85);
-  ctx.lineTo(-14,-4+tw1*0.3);
-  ctx.closePath();
-  ctx.fill();
-
-  // 2. PERNA TRASEIRA ESQUERDA (FUNDO — 3 segmentos: coxa, canela e garra tridáctila)
-  ctx.save();
-  ctx.translate(-3.5-stride*0.75,-4-kneeLiftOpp);
-  ctx.fillStyle=colShadow;
-  ctx.beginPath();ctx.ellipse(0,1,4.2,5.5,0.2,0,6.283);ctx.fill();
-  R(-2,4,3.4,5.5,colShadow);
-  // Pata com 3 garras curvas
-  poly([[-2.5,9],[3.8,9],[4.8,11],[-3,11]],'#0f172a');
-  poly([[3.5,9.2],[6.2,10.2],[3.5,11]],'#fef3c7');
-  ctx.restore();
-
-  // 3. TORSO MUSCULOSO DE T-REX ALFA (com respiração, escamas dorsais e ventre segmentado)
-  ctx.fillStyle=colDark;
-  ctx.beginPath();ctx.ellipse(-1,-8.5,12.5,7.2+breath*0.4,-0.16,0,6.283);ctx.fill();
-  ctx.fillStyle=colMid;
-  ctx.beginPath();ctx.ellipse(0,-8.2,11.2,6.2+breath*0.35,-0.16,0,6.283);ctx.fill();
-  // Ventre escamoso claro
-  ctx.fillStyle=colBelly;
-  ctx.beginPath();ctx.ellipse(1.5,-5.2,8.2,2.8,-0.12,0,6.283);ctx.fill();
-  // Listras de predador alfa no dorso
-  ctx.fillStyle=colShadow;
-  for(let i=0;i<3;i++){
-    const bx=-6+i*3.8;
-    poly([[bx,-13.5],[bx+2.2,-13.8],[bx+1,-8.5],[bx-0.6,-8.8]],colShadow);
-  }
-
-  // 4. CRISTA DORSAL / PLACAS DE ENERGIA AO LONGO DA ESPINHA
-  for(let i=0;i<6;i++){
-    const sx=-14+i*3.8;
-    const sy=-11.5-Math.sin(i*0.5)*3.2+(i<2?tw1*0.25:0);
-    poly([[sx,-9.5],[sx+1.8,sy-3.2],[sx+3.2,-9.5]],colCrest,colShadow,0.6);
-  }
-
-  // 5. ARMADURA TECNOLÓGICA / SELA CIBERNÉTICA (evolui com o tier)
-  if(tr>=2||t.paragon){
-    poly([[-6,-12.5],[5,-13.5],[7,-6.5],[-5,-5.5]],colArmor,colGlow,1.0);
-    // Núcleo reator peitoral/lateral brilhante
-    circ(0.5,-9.2,2.6,'#090d16',colGlow,1.0);
-    circ(0.5,-9.2,1.4,colGlow);
-    if(tr>=4||t.paragon){
-      // Canhão dorsal / propulsor térmico Cyber-Rex
-      R(-5.5,-15.5,7.5,2.6,'#0f172a');
-      R(-4.5,-14.8,5.5,1.2,colGlow);
-    }
-  } else {
-    // Arnês tático bio-neural com LED esmeralda
-    poly([[2,-13],[5,-13],[6,-5.5],[3,-5.5]],'#0f172a','#34d399',0.8);
-    circ(4.2,-9.2,1.5,'#34d399');
-  }
-
-  // 6. PERNA TRASEIRA DIREITA (FRENTE — coxa musculosa, articulação e garras de rapina)
-  ctx.save();
-  ctx.translate(-0.5+stride*0.75,-4-kneeLift);
-  ctx.fillStyle=colDark;
-  ctx.beginPath();ctx.ellipse(0,0.5,4.8,6.0,-0.15,0,6.283);ctx.fill();
-  ctx.fillStyle=colMid;
-  ctx.beginPath();ctx.ellipse(0.4,0.2,3.6,4.6,-0.15,0,6.283);ctx.fill();
-  if(tr>=3||t.paragon){
-    // Joelheira blindada
-    R(-1.8,2.2,4.2,2.8,colArmor);
-    R(-0.8,3.0,2.2,1.2,colGlow);
-  }
-  R(-1.5,4.2,3.8,5.5,colDark);
-  // Pata frontal com garra falciforme afiada
-  poly([[-2,9.2],[4.5,9.2],[5.8,11.4],[-2.8,11.4]],'#1e293b');
-  poly([[4.2,9.2],[7.2,10.4],[4.2,11.4]],'#fef3c7');
-  poly([[2.0,9.5],[4.2,10.8],[2.0,11.4]],'#e2e8f0');
-  ctx.restore();
-
-  // 7. BRAÇO DIANTEIRO ARTICULADO COM GARRAS AFIADAS
-  ctx.save();
-  ctx.translate(6.5,-7.5+bite*1.2);
-  ctx.rotate(bite*0.5-0.2);
-  R(-1,-1,5.2,2.6,colDark);
-  poly([[3.8,-1.2],[6.8,-0.2],[3.8,0.8]],'#fef3c7');
-  poly([[3.6,0.4],[6.4,1.6],[3.6,2.2]],'#fef3c7');
-  ctx.restore();
-
-  // 8. PESCOÇO MUSCULOSO E CABEÇA ESCULPIDA DE T-REX COM MANDÍBULA DUPLA ARTICULADA
-  const jawAng=Math.max(bite*0.55,roar*0.68);
-  // Pescoço forte
-  poly([[3,-13.5],[9,-17.5],[10,-9.5],[4,-7.5]],colMid);
-
-  // Crânio Superior Esculpido
-  ctx.save();
-  ctx.translate(6.5,-15.5-(roar*2.6));
-  ctx.rotate(-jawAng*0.48);
-  // Formato anatômico do crânio do T-Rex (focinho alto e arcada ocular pronunciada)
-  poly([[-1,-4.5],[4,-6.2],[12.5,-4.8],[13.8,-0.5],[12,1.2],[0,1.2]],colMid,colShadow,0.8);
-  poly([[0,-3.8],[4,-5.2],[11.5,-4.0],[11.5,-1.2],[0,-1.2]],colLight);
-
-  if(tr>=3||t.paragon){
-    // Capacete / Visor Blindado Cyber T-Rex
-    poly([[-0.5,-5.5],[5,-6.8],[9.5,-5.2],[7,-1.8],[-0.5,-2.2]],colArmor,colGlow,0.8);
-  }
-
-  // Fileira de Presas Superiores Serrilhadas
-  ctx.fillStyle='#fef3c7';
-  for(const tx of [3.2,5.4,7.6,9.8,11.6]){
-    poly([[tx,0.8],[tx+0.9,3.6],[tx+1.8,0.8]],'#fef3c7');
-  }
-
-  // Olho Feroz de Predador / Visor Laser
-  ctx.fillStyle=t.paragon?'#38bdf8':tr>=4?'#fde047':'#fef08a';
-  poly([[3.5,-4.2],[7.2,-4.6],[6.8,-2.4],[3.5,-2.4]],ctx.fillStyle);
-  // Pupila vertical reptiliana
-  R(5.2,-4.4,1.0,1.9,'#090d16');
-  // Narina
-  R(11.2,-3.6,1.2,1.0,colShadow);
-  ctx.restore();
-
-  // Mandíbula Inferior Articulada + Língua
-  ctx.save();
-  ctx.translate(6.8,-12.2-(roar*1.4));
-  ctx.rotate(jawAng*0.72);
-  if(jawAng>0.12){
-    // Língua carmesim visível quando a boca abre
-    poly([[1,-0.5],[8,-1.2],[6,0.8],[1,0.5]],'#ef4444');
-  }
-  poly([[0,0],[11.5,0],[10.5,3.2],[1,3.5]],colDark,colShadow,0.7);
-  // Presas Inferiores
-  for(const tx of [3.8,6.2,8.5,10.2]){
-    poly([[tx,0.2],[tx+0.8,-2.3],[tx+1.6,0.2]],'#fef3c7');
-  }
-  ctx.restore();
-
-  // 9. EFEITO CINEMÁTICO DE RASGO DE MORDIDA & GARRAS
-  if(bite>0.12){
-    ctx.strokeStyle=t.paragon?'#38bdf8':'#fde047';
-    ctx.lineWidth=2.4;
-    ctx.beginPath();
-    ctx.arc(16,-12,7+bite*4,-0.95,0.95);
-    ctx.stroke();
-    ctx.strokeStyle='#ef4444';
-    ctx.lineWidth=1.5;
-    ctx.beginPath();
-    ctx.arc(18,-12,5+bite*3,-0.75,0.75);
-    ctx.stroke();
-  }
+  ctx.translate(Math.round(dn.x),Math.round(dn.y)+6);
+  ctx.scale((Math.cos(dn.angle)>=0?1:-1)*sc,sc);
+  ctx.imageSmoothingEnabled=true;
+  window.QZ_DINO_ART.paint(ctx,{t:G.simT,walk:dn.walkT||0,moving:dn.moving,bite:dn.biteT||0,roar:dn.roarT||0,tail:dn.tailT||0,tier:t.tier||0,paragon:t.paragon});
   ctx.restore();
 }
 
@@ -4325,35 +4057,6 @@ function drawFX(){
       ctx.fillStyle='#facc15';ctx.font='bold 8.5px monospace';ctx.textAlign='center';
       ctx.fillText('x'+st,0,11);ctx.textAlign='left';
     }
-    ctx.restore();
-  }
-  // Aliados Bio-Raptores invocados na pista com animação fluida de corrida, cauda em S, garras falciformes e mordida
-  for(const a of allies){
-    ctx.save();ctx.translate(Math.round(a.x),Math.round(a.y));
-    ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(0,4,9,3.4,0,0,6.283);ctx.fill();
-    const wph=a.walkT||G.simT*14;
-    const st=Math.sin(wph)*2.8;
-    const bob=Math.abs(Math.cos(wph))*1.2;
-    ctx.scale((a.face||1)*1.18,1.18);
-    ctx.translate(0,-bob);
-    // Cauda longa equilibradora de Velociraptor
-    ctx.fillStyle='#14532d';
-    ctx.beginPath();ctx.moveTo(-3,-5);ctx.quadraticCurveTo(-11,-7+st*0.4,-16,-9+st*0.7);ctx.lineTo(-11,-3+st*0.3);ctx.closePath();ctx.fill();
-    // Pernas ágeis com garra falciforme
-    R(-3-st*0.6,-2,2.6,5,'#052e16');
-    R(0.5+st*0.6,-2,2.8,5.2,'#15803d');
-    R(1+st*0.6,2.8,3.6,1.4,'#fef3c7');
-    // Torso aerodinâmico, ventre claro e sela bio-neural
-    ctx.fillStyle='#16a34a';ctx.beginPath();ctx.ellipse(0,-5.8,7.2,4.2,-0.16,0,6.283);ctx.fill();
-    ctx.fillStyle='#86efac';ctx.beginPath();ctx.ellipse(1,-4.2,4.8,2.0,-0.12,0,6.283);ctx.fill();
-    R(-2.5,-9.2,4.8,2.4,'#0f172a');R(-1.2,-8.6,2.4,1.2,'#34d399');
-    // Crista de predador, crânio alongado e mandíbula de mordida
-    const bt=(a.biteT||0)*2.4;
-    R(1,-12.5,2,2,'#a3e635');R(3.2,-13,2,2,'#a3e635');
-    R(2.5+bt*0.5,-11.5,7,4.2,'#22c55e');
-    R(5.5+bt*0.5,-10.6,2.2,1.5,'#fef08a');
-    R(3.5+bt*0.5,-7.2+bt*0.3,6,1.8,'#14532d');
-    R(6.5+bt*0.5,-7.4,1.4,1.6,'#fef3c7');
     ctx.restore();
   }
   for(const b of bombs){
@@ -4660,15 +4363,10 @@ function makeIcon(key,lvl,spec,pathIdx,tier,paragon){
   }
   ctx.save();ctx.translate(32,44);ctx.scale(1.3,1.3);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.75:0.25):0,pi,tr,pg);ctx.restore();
   // Emblema visual evoluído no retrato para Domador Jurássico (cabeça do Dinossauro evoluída) e Usina de Minas
-  if(key==='dino'){
-    const dCol=pg?'#dc2626':tr>=4?'#ef4444':tr>=2?'#f97316':'#16a34a';
-    const dEye=pg?'#38bdf8':'#fef08a';
-    ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(14,14,10,0,6.283);ctx.fill();
-    ctx.strokeStyle=dCol;ctx.lineWidth=1.4;ctx.stroke();
-    ctx.fillStyle=dCol;ctx.fillRect(9,9,10,6);
-    if(tr>=2||pg){ctx.fillStyle='#334155';ctx.fillRect(9,7.5,6,2);}
-    ctx.fillStyle=dEye;ctx.fillRect(14,10.5,2.5,1.8);
-    ctx.fillStyle='#fef3c7';ctx.fillRect(12,15,1.5,2);ctx.fillRect(15.5,15,1.5,2);
+  if(key==='dino'&&window.QZ_DINO_ART){
+    ctx.save();ctx.beginPath();ctx.arc(19,19,15,0,6.283);ctx.fillStyle='#0b1020';ctx.fill();ctx.strokeStyle='#ffa424';ctx.lineWidth=1.2;ctx.stroke();ctx.clip();
+    ctx.translate(-4,58);ctx.scale(.75,.75);ctx.imageSmoothingEnabled=true;
+    window.QZ_DINO_ART.paint(ctx,{t:.8,tier:tr,paragon:!!pg,bite:.3});ctx.restore();
   } else if(key==='minefactory'){
     ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(14,14,9.5,0,6.283);ctx.fill();
     ctx.strokeStyle='#facc15';ctx.lineWidth=1.3;ctx.stroke();
@@ -4707,39 +4405,10 @@ function getTowerPortrait(t){
   }
   const hasCompanion=(key==='dino'||key==='minefactory');
   ctx.save();ctx.translate(hasCompanion?38:60,57);ctx.scale(1.45,1.45);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
-  // No Domador Jurássico, desenha o Dinossauro Alfa gigante e esculpido ao lado da torre dentro do retrato
-  if(key==='dino'){
-    ctx.save();ctx.translate(82,62);
-    const sc=1.28+Math.min(0.32,tr*0.06);
-    ctx.scale(-sc,sc);
-    const colShadow=pg?'#451a03':tr>=4?'#450a0a':tr>=2?'#431407':'#052e16';
-    const colDark=pg?'#92400e':tr>=4?'#991b1b':tr>=2?'#9a3412':'#14532d';
-    const colMid=pg?'#d97706':tr>=4?'#dc2626':tr>=2?'#ea580c':'#15803d';
-    const colLight=pg?'#fbbf24':tr>=4?'#f87171':tr>=2?'#fb923c':'#22c55e';
-    const colCrest=pg?'#38bdf8':tr>=4?'#fde047':tr>=2?'#facc15':'#a3e635';
-    const colGlow=pg?'#38bdf8':tr>=4?'#38bdf8':tr>=2?'#facc15':'#34d399';
-    // Cauda longa curvada
-    ctx.fillStyle=colDark;ctx.beginPath();ctx.moveTo(-4,-8);ctx.quadraticCurveTo(-14,-11,-21,-13);ctx.lineTo(-14,-3);ctx.closePath();ctx.fill();
-    // Pernas musculosas e garras
-    R(-4,-4,3.8,8,colShadow);R(0,-4,4.2,8.5,colMid);
-    R(-1,4,5.5,2.2,'#0f172a');
-    // Torso robusto e crista dorsal
-    ctx.fillStyle=colDark;ctx.beginPath();ctx.ellipse(-1,-8,11.5,6.8,-0.16,0,6.283);ctx.fill();
-    ctx.fillStyle=colMid;ctx.beginPath();ctx.ellipse(0,-7.8,10,5.6,-0.16,0,6.283);ctx.fill();
-    ctx.fillStyle=colLight;ctx.beginPath();ctx.ellipse(1.5,-5.2,7,2.6,-0.12,0,6.283);ctx.fill();
-    if(tr>=2||pg){
-      R(-5,-11.5,9,5.5,'#1e293b');
-      R(-2,-9.5,4,2.2,colGlow);
-    }
-    for(let i=0;i<5;i++)R(-11+i*3.4,-13-i*0.4,2.4,2.6,colCrest);
-    // Crânio esculpido de T-Rex + presas + olho de predador
-    ctx.fillStyle=colMid;ctx.fillRect(3,-18.5,12,6.2);
-    if(tr>=3||pg){R(3,-19.8,8.5,2.4,'#1e293b');R(5,-19,4,1.2,colGlow);}
-    ctx.fillStyle='#fef3c7';
-    for(const tx of [6,8.5,11,13.2])ctx.fillRect(tx,-12.3,1.4,2.6);
-    ctx.fillStyle=pg?'#38bdf8':'#fef08a';ctx.fillRect(7.5,-16.8,3,2);
-    ctx.fillStyle='#090d16';ctx.fillRect(8.6,-16.8,1,2);
-    ctx.fillStyle=colDark;ctx.fillRect(3.5,-10.2,10.5,3);
+  // No Domador Jurássico, o T-Rex aparece ao lado da torre dentro do retrato
+  if(key==='dino'&&window.QZ_DINO_ART){
+    ctx.save();ctx.translate(84,66);ctx.scale(.72,.72);ctx.imageSmoothingEnabled=true;
+    window.QZ_DINO_ART.paint(ctx,{t:.8,tier:tr,paragon:!!pg,bite:.25});
     ctx.restore();
   } else if(key==='minefactory'){
     // Na Usina de Minas, desenha as minas metálicas táticas com luzes vermelho/amarelo ao lado
@@ -4945,6 +4614,12 @@ function upgradeTower(t,choice,pathIndex,remote){
   for(let i=0;i<3;i++)t.pathChoices[i]=(i===path);
   t.recalc();FX.ring(t.x,t.y,8,40,.45,'#27c9ff',4);FX.ring(t.x,t.y,4,26,.3,'#ffffff',2);FX.spark(t.x,t.y-10,'#27c9ff',12);Snd.play('up');UI.panelKey='';return true;
 }
+/** Cartão com o que a ascensão desta torre entrega. */
+function paragonCard(key,done){
+  const p=ASCENSION_BALANCE[key];
+  if(!p||!p.title)return '';
+  return '<div class="tp-asc'+(done?' on':'')+'"><b>◆ '+p.title+'</b><ul>'+p.perks.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>';
+}
 function paragonCost(key){
   const ov=ASCENSION_BALANCE[key];
   if(ov&&ov.cost)return ov.cost;
@@ -4970,6 +4645,8 @@ function applyParagonStats(t){
   if(s.slow)s.slow=Math.min(.78,s.slow*1.18);
   if(s.vuln)s.vuln=Math.min(.60,s.vuln*cfg.aura);
   if(s.healBase)s.healBase=Math.round(s.healBase)+1;
+  for(const [k,v] of Object.entries(cfg.add||{}))s[k]=(s[k]||0)+v;
+  for(const [k,v] of Object.entries(cfg.set||{}))s[k]=Math.max(s[k]||0,v);
   if(t.teamParagon){
     s.dmg*=1.12;
     if(t.key!=='sniper')s.range*=1.06;
@@ -4995,7 +4672,8 @@ function makeParagon(t,remote){
   for(const q of consumed){const i=towers.indexOf(q);if(i>=0)towers.splice(i,1);}
   if(G.selected&&consumed.includes(G.selected))select(null);
   t.paragon=true;t.teamParagon=isTeamUnion;G.stats.paragons++;psAdd('paragons');t.tier=7;
-  t.def=Object.assign({},t.def,{name:(isTeamUnion?'Ascendida Co-op: ':'Ascendida: ')+t.def.name});
+  const ascTitle=(ASCENSION_BALANCE[t.key]||{}).title||t.def.name;
+  t.def=Object.assign({},t.def,{name:(isTeamUnion?'Co-op · ':'')+ascTitle});
   t.recalc();
   t.spent+=consumed.reduce((n,q)=>n+q.spent,0);
   FX.ring(t.x,t.y,12,95,.9,'#f2c230',6);
@@ -5048,11 +4726,9 @@ function activateTowerAbility(t,remote){
     FX.ring(outX,outY,6,72,.55,'#38bdf8',4);
     Snd.play('power');
   } else if(t.key==='dino'){
-    // Habilidade Ativa Investida Jurássica: rugido sísmico + invocação dupla + atordoamento em área
+    // Habilidade Ativa Investida Jurássica: rugido sísmico + atordoamento em área
     t.spawnFlash=1.0;
     if(t._dino){t._dino.roarT=0.85;t._dino.biteT=0.6;}
-    spawnTrackAlly(t);
-    spawnTrackAlly(t);
     for(const z of zombies){
       if(!z.dead&&!z.reached&&dist(z.x,z.y,t.x,t.y)<=t.s.range*1.35){
         applyDamage(z,(t.s.dinoDmg||52)*2.6,'phys',{armorPen:.5,owner:t});
@@ -5197,7 +4873,8 @@ function refreshPanel(){
   h+='<div class="tp-stats">'+statBox('Dano/ataque',dmgTxt,Math.log10(1+s.dmg)/3,'#ff8a3d')+statBox('Cadência',s.rate.toFixed(2)+' /s',s.rate/8,'#4af2ff')
     +statBox('Alcance',Math.round(s.range),s.range/360,'#3dffa0')+statBox('Tipo',d.dtype,1,'#b06bff')+'</div>';
   h+='<div class="tp-extra">'+(extrasText(t)||'&nbsp;')+'</div>';
-  if(t.key==='dartgun'){
+  if(t.paragon)h+=paragonCard(t.key,true);
+    if(t.key==='dartgun'){
     if(isMyTower){
       h+='<div class="tp-lbl">Mira Travada (Estilo BTD6)</div><div class="tp-prio"><button data-act="aim" class="'+(G.targeting==='aim'?'active':'')+'" style="grid-column:span 4">🎯 '+(G.targeting==='aim'?'Clique no mapa para travar...':'Mudar Ponto de Mira ('+t.aimX+', '+t.aimY+')')+'</button></div>';
     }else{
@@ -5287,16 +4964,16 @@ function refreshPanel(){
   h+='</div>';
   if(isMyTower){
     const sameMax=towers.filter(q=>q!==t&&q.key===t.key&&Math.max(...q.pathLevels)>=5&&!q.paragon).length;
-    if(Math.max(...t.pathLevels)>=5&&!t.paragon&&sameMax>=2)h+='<button class="tp-up" data-act="paragon"><b>◆ Criar Ascensão</b> — '+paragonCost(t.key)+' ●<small>Consome esta torre e mais 2 torres '+d.name+' no nível 5.</small></button>';
+    if(Math.max(...t.pathLevels)>=5&&!t.paragon&&sameMax>=2)h+='<button class="tp-up" data-act="paragon"><b>◆ Criar Ascensão</b> — '+paragonCost(t.key)+' ●<small>Consome esta torre e mais 2 torres '+d.name+' no nível 5.</small></button>'+paragonCard(t.key,false);
     const ab=TOWER_ABILITIES[t.key]; if(ab&&!t.paragon)h+='<button class="tp-up" data-act="ability" '+(t.abilityCD>0?'disabled':'')+'><b>⚡ '+ab.name+'</b> — '+ab.cost+' ●<small>'+(t.abilityCD>0?'Recarga '+Math.ceil(t.abilityCD)+'s':ab.desc)+'</small></button>';
-    if(t.paragon)h+='<div class="tp-max">◆ ASCENSÃO — Poder máximo desbloqueado</div>';
+    
     h+='<button class="tp-sell" data-act="sell">Vender por '+sellVal+' ●</button>';
   } else {
     const ab=TOWER_ABILITIES[t.key];
     if(ab&&!t.paragon){
       h+='<div class="tp-path-ally-status">⚡ Habilidade Ativa: '+escHtml(ab.name)+' ('+(t.abilityCD>0?'Recarga '+Math.ceil(t.abilityCD)+'s':'Pronta')+') — sob comando de '+escHtml(allyName)+'</div>';
     }
-    if(t.paragon)h+='<div class="tp-max">◆ ASCENSÃO — Poder máximo desbloqueado</div>';
+    
     h+='<div class="tp-ally-sell-notice">🛡️ Torre sob comando de '+escHtml(allyName)+' (protegida contra venda e alterações de outros jogadores)</div>';
   }
   h+='</div>';

@@ -1,5 +1,19 @@
 # Changelog
 
+## [v1.0.50] — 2026-12-31
+
+### Jogabilidade
+- Cada torre tem uma ascensão própria (nome, multiplicadores e mecânicas), descrita no painel.
+- O Domador Jurássico não invoca mais raptores; o T-Rex ficou mais forte e os upgrades que afetavam os filhotes foram trocados.
+
+### Arte
+- `modules/tower-mk2.js`: torres não ascendidas redesenhadas, com peças próprias por linha e por nível. A ascensão mantém o visual anterior.
+- `modules/dino-art.js`: T-Rex novo.
+- `modules/zombie-art.js`: infectados e chefes redesenhados.
+
+### Interface
+- Tela inicial refeita (`home.css`, `modules/home-showcase.js`).
+
 ## [v1.0.40] — 2026-12-31
 
 ### Jogabilidade

@@ -18,9 +18,10 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.svg">
 <title>Quarentena Z — Tower Defense de Zumbis</title>
-<link rel="stylesheet" href="style.css?v=19.43">
-<link rel="stylesheet" href="theme-v19.css?v=19.43">
-<link rel="stylesheet" href="theme-cyber.css?v=19.43">
+<link rel="stylesheet" href="style.css?v=19.50">
+<link rel="stylesheet" href="theme-v19.css?v=19.50">
+<link rel="stylesheet" href="theme-cyber.css?v=19.50">
+<link rel="stylesheet" href="home.css?v=19.50">
 </head>
 <body class="menu-mode">
 <div id="app">
@@ -207,249 +208,64 @@
         </div>
       </div>
 
-      <div id="homeScreen" class="screen home-screen">
-        <canvas id="menuBgCanvas" class="menu-bg-canvas" width="1280" height="720" aria-hidden="true"></canvas>
-        <div class="home-vignette" aria-hidden="true"></div>
-        <div class="home-scanlines" aria-hidden="true"></div>
+      <div id="homeScreen" class="screen qz-home">
+        <canvas id="menuBgCanvas" class="qz-off" width="16" height="9" aria-hidden="true"></canvas>
+        <canvas id="homeShowcase" class="qz-art" aria-hidden="true"></canvas>
+        <div class="qz-shade" aria-hidden="true"></div>
 
-        <div class="home-shell">
-          <!-- Barra de status tática superior -->
-          <div class="home-topbar">
-            <div class="home-status-pill">
-              <span class="status-dot"></span>
-              <span class="status-code">REDE DE DEFESA // SETOR Z-19</span>
-              <span class="status-sep">|</span>
-              <span class="status-online">CONTENÇÃO ATIVA</span>
+        <div class="qz-shell">
+          <header class="qz-top">
+            <button type="button" id="btnOpenAuthModal" class="qz-profile" title="Conta de Operador, login e Comandante">
+              <span class="qz-profile-lbl" id="homeOperatorStatus">🟢 CONTA / PERFIL</span>
+              <b id="homeStatPlayer">🦅 Comandante</b>
+              <small id="homeOperatorLevel">Nv.1 · Recruta</small>
+            </button>
+            <div class="qz-stats">
+              <button type="button" id="btnQuickRank" title="Abrir ranking" class="qz-stat"><span>RECORDE</span><b id="homeStatWave">Onda 0</b></button>
+              <div class="qz-stat"><span>MORTOS</span><b id="homeStatKills">0</b></div>
+              <div class="qz-stat"><span>TEMPO</span><b id="homeStatTime">00:00</b></div>
+              <div class="qz-stat"><span>CONQUISTAS</span><b id="homeStatAch">0 / 50</b></div>
+              <div class="qz-stat"><span>BIOCÉLULAS</span><b id="homeStatTech">0 🔬</b></div>
+              <button type="button" id="btnMenuMusic" class="qz-stat qz-music active" title="Ligar/desligar música do menu"><span>MÚSICA</span><b id="menuMusicLabel">♫ ATIVA</b></button>
             </div>
-            <div class="home-quick-stats">
-              <button type="button" id="btnOpenAuthModal" class="hq-pill hq-cmd-pill" title="Clique para abrir sua Conta de Operador, Login ou trocar Comandante">
-                <span class="hq-lbl" id="homeOperatorStatus">🟢 CONTA / PERFIL</span>
-                <b id="homeStatPlayer">🦅 Comandante</b>
-                <small id="homeOperatorLevel" style="font-size:9px;color:#38bdf8;margin-left:4px;">Nv.1 · Recruta</small>
-              </button>
-              <button type="button" id="btnQuickRank" class="hq-pill" title="Abrir Placar Top Global">
-                <span class="hq-lbl">TOP GLOBAL</span>
-                <b id="homeStatWave">Onda 0</b>
-              </button>
-              <div class="hq-pill" title="Total de zumbis eliminados na carreira">
-                <span class="hq-lbl">MORTOS</span>
-                <b id="homeStatKills">0</b>
-              </div>
-              <div class="hq-pill" title="Tempo total de combate">
-                <span class="hq-lbl">TEMPO</span>
-                <b id="homeStatTime">00:00</b>
-              </div>
-              <div class="hq-pill" title="Conquistas desbloqueadas">
-                <span class="hq-lbl">CONQUISTAS</span>
-                <b id="homeStatAch">0 / 50</b>
-              </div>
-              <div class="hq-pill hq-tech-pill" title="Pontos de Tecnologia (Biocélulas Alfa)">
-                <span class="hq-lbl">TECNOLOGIA</span>
-                <b id="homeStatTech">0 🔬</b>
-              </div>
-              <button type="button" id="btnMenuMusic" class="hq-pill hq-music-pill active" title="Ativar/Desativar música da tela de menu">
-                <span class="hq-lbl">TRILHA SONORA</span>
-                <b id="menuMusicLabel">♫ ATIVA</b>
-              </button>
+          </header>
+
+          <main class="qz-center">
+            <div class="qz-logo">
+              <p class="qz-kicker">PERÍMETRO Z-19 · A NOITE NÃO ACABOU</p>
+              <h1><span>QUARENTENA</span><em>Z</em></h1>
+              <p class="qz-tag">26 torres · 22 infectados · 18 cidades para defender</p>
             </div>
-          </div>
-
-          <!-- Conteúdo central dividido em Comando (Esquerda) e Inteligência (Direita) -->
-          <div class="home-body">
-            <div class="home-left-col">
-              <div class="game-logo">
-                <div class="logo-badge">
-                  <svg class="logo-biohazard" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
-                    <path fill="currentColor" d="M12 2a6.5 6.5 0 0 0-5.6 9.8l2.2-1.3a4 4 0 0 1 6.8 0l2.2 1.3A6.5 6.5 0 0 0 12 2zm-6.2 11a6.5 6.5 0 0 0 5.6 9v-2.6a4 4 0 0 1-3.4-5.9L5.8 13zm12.4 0-2.2.5a4 4 0 0 1-3.4 5.9V22a6.5 6.5 0 0 0 5.6-9z"/>
-                  </svg>
-                  <span class="logo-small">PROTOCOLO DE EMERGÊNCIA · DEFESA TÁTICA</span>
-                </div>
-                <h1 class="hero-title">
-                  <span class="hero-word">QUARENTENA</span>
-                  <em class="hero-z">Z</em>
-                </h1>
-                <div class="logo-sub-row">
-                  <span class="logo-line"></span>
-                  <span class="logo-sub">TOWER DEFENSE DE SOBREVIVÊNCIA</span>
-                  <span class="logo-line"></span>
-                </div>
-                <p class="home-tagline">Fortifique o perímetro, comande 26 torres especializadas e resista às hordas implacáveis de infectados.</p>
+            <nav class="qz-actions" aria-label="Menu principal">
+              <button id="btnHomeContinue" class="qz-btn qz-continue hidden"><span class="qz-btn-title">⏵ CONTINUAR</span><small id="continueSub">Retomar partida salva</small></button>
+              <button id="btnHomePlay" class="qz-btn qz-play"><span class="qz-btn-title">JOGAR</span><small>Escolher mapa e dificuldade</small></button>
+              <div class="qz-row">
+                <button id="btnHomeCoop" class="qz-btn qz-coop"><span class="qz-btn-title">🤝 CO-OP</span><small>Salas de 2 a 4 jogadores</small></button>
+                <button id="btnHomeTech" class="qz-btn qz-lab"><span class="qz-btn-title">🔬 LABORATÓRIO</span><small id="homeTechSub">Vantagens permanentes</small></button>
               </div>
+            </nav>
+          </main>
 
-              <!-- Seletor Visual de Plataforma (Automático | PC / Mouse | Mobile / Toque) -->
-              <div id="homePlatformBar" class="platform-bar" role="group" aria-label="Seletor de Plataforma">
-                <div class="platform-bar-head">
-                  <span class="platform-lbl">PLATAFORMA:</span>
-                  <small id="platformStatusLabel" class="platform-status-tag">Detectando...</small>
-                </div>
-                <div class="platform-btn-group">
-                  <button type="button" class="platform-opt active" data-platform="auto">⚙ Automático</button>
-                  <button type="button" class="platform-opt" data-platform="pc">🖥 PC / Mouse</button>
-                  <button type="button" class="platform-opt" data-platform="mobile">📱 Mobile / Toque</button>
-                </div>
+          <footer class="qz-bottom">
+            <nav class="qz-dock" aria-label="Mais opções">
+              <button id="btnHomeBestiary" class="qz-tile" title="22 infectados e 3 Comandantes"><span class="qz-ico">☣️</span><span class="qz-lbl">Bestiário</span><small class="qz-sr" id="homeBestiarySub">22 infectados e 3 Comandantes</small></button>
+              <button id="btnHomeRank" class="qz-tile" title="Placar global"><span class="qz-ico">👑</span><span class="qz-lbl">Ranking</span><small class="qz-sr" id="homeRankSub">Placar global</small></button>
+              <button id="btnHomeAch" class="qz-tile" title="50 medalhas e desafios"><span class="qz-ico">🏆</span><span class="qz-lbl">Conquistas</span><small class="qz-sr" id="homeAchSub">50 medalhas e desafios</small></button>
+              <button id="btnHomeAccount" class="qz-tile" title="Login, patente e nuvem"><span class="qz-ico">🛡️</span><span class="qz-lbl">Conta</span><small class="qz-sr" id="homeAccountSub">Login, patente e nuvem</small></button>
+              <button id="btnHomeSettings" class="qz-tile" title="Áudio, gráficos e tela cheia"><span class="qz-ico">⚙️</span><span class="qz-lbl">Ajustes</span><small class="qz-sr">Áudio, gráficos e tela cheia</small></button>
+              <button id="btnHomeAbout" class="qz-tile" title="Como jogar e sobre"><span class="qz-ico">📖</span><span class="qz-lbl">Manual</span><small class="qz-sr">Como jogar e sobre</small></button>
+              <button id="btnHomeInstall" class="qz-tile install-menu" title="App offline"><span class="qz-ico">📲</span><span class="qz-lbl">Instalar</span><small class="qz-sr" id="homeInstallSub">App offline</small></button>
+            </nav>
+            <div id="homePlatformBar" class="qz-platform" role="group" aria-label="Seletor de Plataforma">
+              <small id="platformStatusLabel">Detectando...</small>
+              <div>
+                <button type="button" class="platform-opt active" data-platform="auto" title="Automático">⚙ Auto</button>
+                <button type="button" class="platform-opt" data-platform="pc" title="PC / Mouse">🖥 PC</button>
+                <button type="button" class="platform-opt" data-platform="mobile" title="Mobile / Toque">📱 Toque</button>
               </div>
-
-              <nav class="home-buttons home-tl" aria-label="Menu principal">
-                <button id="btnHomeContinue" class="menu-button continue-menu hidden">
-                  <span class="mb-ico">⏵</span>
-                  <span class="mb-text">
-                    <span class="mb-title">CONTINUAR OPERAÇÃO</span>
-                    <small id="continueSub" class="mb-sub">Retomar partida salva</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomePlay" class="menu-button primary-menu">
-                  <span class="mb-ico">▶</span>
-                  <span class="mb-text">
-                    <span class="mb-title">JOGAR</span>
-                    <small class="mb-sub">Selecionar zona de combate e dificuldade</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeCoop" class="menu-button coop-menu">
-                  <span class="mb-ico">🤝</span>
-                  <span class="mb-text">
-                    <span class="mb-title">MODO COOPERATIVO (2–4P)</span>
-                    <small class="mb-sub">Salas privadas com código, doação % e Ascensão em Equipe</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeTech" class="menu-button tech-menu">
-                  <span class="mb-ico">🔬</span>
-                  <span class="mb-text">
-                    <span class="mb-title">LABORATÓRIO ALFA</span>
-                    <small id="homeTechSub" class="mb-sub">Pesquisa militar e vantagens permanentes</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeBestiary" class="menu-button">
-                  <span class="mb-ico">☣️</span>
-                  <span class="mb-text">
-                    <span class="mb-title">BESTIÁRIO &amp; COMANDANTES</span>
-                    <small id="homeBestiarySub" class="mb-sub">22 classes de infectados e 3 Comandantes (Nv. 1–15)</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeAccount" class="menu-button">
-                  <span class="mb-ico">🛡️</span>
-                  <span class="mb-text">
-                    <span class="mb-title">CONTA &amp; LOGIN ONLINE</span>
-                    <small id="homeAccountSub" class="mb-sub">Autenticação de operador, patente e nuvem</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeRank" class="menu-button">
-                  <span class="mb-ico">👑</span>
-                  <span class="mb-text">
-                    <span class="mb-title">RANKING TOP GLOBAL</span>
-                    <small id="homeRankSub" class="mb-sub">Placar global em tempo real (Solo &amp; Co-op)</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeAch" class="menu-button">
-                  <span class="mb-ico">🏆</span>
-                  <span class="mb-text">
-                    <span class="mb-title">CONQUISTAS</span>
-                    <small id="homeAchSub" class="mb-sub">50 medalhas e desafios secretos</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeSettings" class="menu-button">
-                  <span class="mb-ico">⚙</span>
-                  <span class="mb-text">
-                    <span class="mb-title">CONFIGURAÇÕES</span>
-                    <small class="mb-sub">Áudio, gráficos, atalhos e tela cheia</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeAbout" class="menu-button home-about">
-                  <span class="mb-ico">ⓘ</span>
-                  <span class="mb-text">
-                    <span class="mb-title">SOBRE O JOGO</span>
-                    <small class="mb-sub">Manual tático e informações da missão</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-                <button id="btnHomeInstall" class="menu-button install-menu">
-                  <span class="mb-ico">📲</span>
-                  <span class="mb-text">
-                    <span class="mb-title">INSTALAR JOGO</span>
-                    <small id="homeInstallSub" class="mb-sub">App offline (PC, Android e iOS)</small>
-                  </span>
-                  <span class="mb-arrow">→</span>
-                </button>
-              </nav>
             </div>
-
-            <!-- Painel direito: Dossiê de Inteligência e Status -->
-            <aside class="home-right-col" aria-label="Dossiê de Inteligência">
-              <canvas id="homeShowcase" class="home-showcase" width="880" height="500" aria-hidden="true"></canvas>
-              <div class="intel-card">
-                <div class="intel-header">
-                  <span class="intel-tag">☣ BRIEFING TÁTICO</span>
-                  <span class="intel-blink">AO VIVO</span>
-                </div>
-                <h2 class="intel-title">DIRETRIZES DE SOBREVIVÊNCIA</h2>
-                <div class="intel-list">
-                  <div class="intel-item">
-                    <div class="intel-icon ii-cyan">🗼</div>
-                    <div>
-                      <b>26 Torres &amp; 3 Linhas de Evolução</b>
-                      <p>Combine dano físico, fogo, gelo, eletricidade, dinossauro, minas e portais táticos.</p>
-                    </div>
-                  </div>
-                  <div class="intel-item">
-                    <div class="intel-icon ii-gold">◆</div>
-                    <div>
-                      <b>Protocolo de Ascensão</b>
-                      <p>Una 3 torres idênticas no nível máximo para despertar uma unidade <em>Ascendida</em> suprema.</p>
-                    </div>
-                  </div>
-                  <div class="intel-item">
-                    <div class="intel-icon ii-red">⚠</div>
-                    <div>
-                      <b>Ameaças Camufladas e Aéreas</b>
-                      <p>Posicione <em>Radar Sentinela</em> e <em>Drone de Patrulha</em> para revelar e abater mutantes furtivos.</p>
-                    </div>
-                  </div>
-                </div>
-                <div class="intel-footer">
-                  <div class="intel-stat-box">
-                    <span>MAPAS TÁTICOS</span>
-                    <b>18 ZONAS</b>
-                  </div>
-                  <div class="intel-stat-box">
-                    <span>INFECTADOS</span>
-                    <b>22 CLASSES</b>
-                  </div>
-                  <div class="intel-stat-box">
-                    <span>CAMPANHA</span>
-                    <b>40 ONDAS + ∞</b>
-                  </div>
-                </div>
-                <div class="home-mini-rank">
-                  <div class="hmr-head">
-                    <span>👑 TOP COMANDANTES (RANKING)</span>
-                    <button type="button" id="btnHomeMiniRank" class="hmr-link">VER TUDO →</button>
-                  </div>
-                  <div id="homeMiniRankList" class="hmr-list"></div>
-                </div>
-              </div>
-            </aside>
-          </div>
-
-          <!-- Rodapé da tela inicial -->
-          <div class="home-footer-bar">
-            <div class="hf-shortcuts">
-              <span><kbd>1</kbd>–<kbd>0</kbd> / <kbd>Q</kbd>–<kbd>I</kbd> Torres</span>
-              <span><kbd>Espaço</kbd> Pausar</span>
-              <span><kbd>N</kbd> Próxima Onda</span>
-              <span><kbd>F</kbd> Velocidade</span>
-              <span><kbd>F11</kbd> Tela Cheia</span>
-            </div>
-            <div class="hf-version">QUARENTENA Z · DEFESA DE PERÍMETRO</div>
-          </div>
+          </footer>
+          <div class="qz-off"><button type="button" id="btnHomeMiniRank">VER TUDO</button><div id="homeMiniRankList"></div></div>
         </div>
       </div>
 
@@ -1192,19 +1008,21 @@
 </div>
 
 <script src="modules/peerjs.min.js"></script>
-<script src="modules/security-vault.js?v=19.43"></script>
-<script src="modules/cloud-db.js?v=19.43"></script>
-<script src="modules/network-multiplayer.js?v=19.43"></script>
-<script src="modules/coop-system.js?v=19.43"></script>
-<script src="modules/coop-lockstep.js?v=19.43"></script>
-<script src="modules/object-pool.js?v=19.43"></script>
-<script src="modules/btd6-towers.js?v=19.43"></script>
-<script src="modules/btd6-ui.js?v=19.43"></script>
-<script src="modules/tower-art.js?v=19.43"></script>
-<script src="modules/map-art.js?v=19.43"></script>
-<script src="modules/attack-art.js?v=19.43"></script>
-<script src="modules/zombie-art.js?v=19.43"></script>
-<script src="game.js?v=19.43"></script>
-<script src="modules/home-showcase.js?v=19.43"></script>
+<script src="modules/security-vault.js?v=19.50"></script>
+<script src="modules/cloud-db.js?v=19.50"></script>
+<script src="modules/network-multiplayer.js?v=19.50"></script>
+<script src="modules/coop-system.js?v=19.50"></script>
+<script src="modules/coop-lockstep.js?v=19.50"></script>
+<script src="modules/object-pool.js?v=19.50"></script>
+<script src="modules/btd6-towers.js?v=19.50"></script>
+<script src="modules/btd6-ui.js?v=19.50"></script>
+<script src="modules/tower-art.js?v=19.50"></script>
+<script src="modules/tower-mk2.js?v=19.50"></script>
+<script src="modules/map-art.js?v=19.50"></script>
+<script src="modules/attack-art.js?v=19.50"></script>
+<script src="modules/zombie-art.js?v=19.50"></script>
+<script src="modules/dino-art.js?v=19.50"></script>
+<script src="game.js?v=19.50"></script>
+<script src="modules/home-showcase.js?v=19.50"></script>
 </body>
 </html>
