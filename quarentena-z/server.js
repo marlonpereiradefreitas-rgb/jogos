@@ -2255,6 +2255,9 @@ server.on('upgrade', (req, socket) => {
           } else if (msg.type === 'base_sync' && client.roomId) {
             const life = Math.max(0, Math.floor(Number(msg.life) || 0));
             broadcastRoomWs(client.roomId, { type: 'base_sync', life, fromSlot: client.slot || 0 }, client);
+          } else if (/^(ls_(clock|cmd|req|reject|resync)|room_closed|player_left)$/.test(msg.type) && client.roomId) {
+            // Sincronização pelo relógio do Host: o servidor apenas repassa aos demais da sala.
+            broadcastRoomWs(client.roomId, msg, client);
           } else if (msg.type === 'wave_sync' && client.roomId) {
             const cmds = Array.isArray(msg.commands) ? msg.commands.slice(0, 30) : [];
             if (cmds.every(c => validateMultiplayerCommand(c).valid)) {

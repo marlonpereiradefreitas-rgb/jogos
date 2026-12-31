@@ -16,6 +16,12 @@
     'pause', 'restart'
   ]);
 
+  // Versão do protocolo de sala: aparelhos com versões diferentes não se misturam.
+  const PROTOCOL = 2;
+  const PEER_STALE_MS = 14000;
+  const RELAY_SILENCE_MS = 10000;
+  let joiningRoom = false;
+
   const SAFE_ROOM_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
   function randomSafeCode(len) {
@@ -299,6 +305,13 @@
     if (!activeRoom) return;
     if (activeRoom.mySlot !== undefined && activeRoom.mySlot !== 0) return; // Apenas o Host aceita entradas
     const peerUid = msg.peerUid || msg._fromUid || '';
+    if (msg.v !== PROTOCOL) {
+      if (typeof replyFn === 'function') {
+        replyFn({ type: 'p2p_join_denied', _targetUid: peerUid || undefined,
+          error: 'Versões diferentes do jogo. Atualize a página nos dois aparelhos e tente de novo.' });
+      }
+      return;
+    }
     const currentPlayers = Array.isArray(activeRoom.players) ? activeRoom.players : [];
     const maxP = Math.max(2, Math.min(4, Number(activeRoom.maxPlayers) || 2));
 
@@ -336,6 +349,8 @@
     };
     currentPlayers[guestSlot] = guestPlayer;
     activeRoom.players = currentPlayers;
+
+    guestPlayer.lastSeen = Date.now();
 
     const stateReply = {
       type: 'p2p_room_state',
@@ -375,6 +390,16 @@
 
     // Pings diretos P2P / Relay para medir latência real entre os jogadores
     if (msg.type === 'p2p_ping') {
+      const seen = activeRoom && activeRoom.mySlot === 0 && Array.isArray(activeRoom.players)
+        ? activeRoom.players.find(p => p && p.peerUid === msg._fromUid) : null;
+      if (seen) {
+        seen.lastSeen = Date.now();
+        if (!seen.connected) {
+          seen.connected = true;
+          emit('player_joined', { slot: seen.slot, player: seen, room: activeRoom });
+          sendWsMessage({ type: 'room_state', room: activeRoom });
+        }
+      }
       if (typeof replyFn === 'function') {
         replyFn({
           type: 'p2p_pong',
@@ -405,6 +430,11 @@
     // Deduplicação de eventos de jogo e de sala
     if (msg._mid && markOrCheckDuplicate(msg._mid)) return;
 
+    if (msg.type === 'player_left' && activeRoom && activeRoom.mySlot === 0 && Array.isArray(activeRoom.players)) {
+      const gone = activeRoom.players.find(p => p && p.slot === msg.slot);
+      if (gone) gone.connected = false;
+    }
+
     if (msg.type === 'player_ready' && activeRoom && Array.isArray(activeRoom.players) && typeof msg.slot === 'number') {
       const tp = activeRoom.players.find(pl => pl && pl.slot === msg.slot);
       if (tp) tp.ready = !!msg.ready;
@@ -429,7 +459,8 @@
   const PUBLIC_WSS_RELAYS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt',
-    'wss://test.mosquitto.org:8081'
+    'wss://test.mosquitto.org:8081',
+    'wss://mqtt.eclipseprojects.io:443/mqtt' // porta 443: passa por redes que bloqueiam portas incomuns
   ];
 
   let relayClients = [];
@@ -598,7 +629,8 @@
         closed: false,
         rxBuf: new Uint8Array(0),
         outbox: [],
-        reconnTimer: null
+        reconnTimer: null,
+        lastRx: Date.now()
       };
       relayClients.push(state);
 
@@ -606,6 +638,7 @@
         if (state.closed || relayRoomCode !== cleanKey) return;
         state.ready = false;
         state.rxBuf = new Uint8Array(0);
+        state.lastRx = Date.now();
         let sock;
         try {
           sock = new WebSocket(brokerUrl, 'mqtt');
@@ -623,6 +656,7 @@
 
         sock.onmessage = async (ev) => {
           if (state.closed || state.sock !== sock) return;
+          state.lastRx = Date.now();
           try {
             let chunk;
             if (ev.data instanceof ArrayBuffer) {
@@ -711,6 +745,17 @@
         };
       };
 
+      // Conexão "meio aberta" (troca de Wi-Fi/4G, celular que dormiu) nunca fecha sozinha.
+      state.revive = () => {
+        const old = state.sock;
+        if (old) {
+          old.onopen = old.onmessage = old.onclose = old.onerror = null;
+          try { old.close(); } catch (_) {}
+        }
+        if (state.reconnTimer) clearTimeout(state.reconnTimer);
+        openSock();
+      };
+
       openSock();
     };
 
@@ -723,11 +768,13 @@
       const pingReq = new Uint8Array([0xc0, 0x00]);
       for (let i = 0; i < relayClients.length; i++) {
         const rc = relayClients[i];
-        if (rc.ready && rc.sock && rc.sock.readyState === WebSocket.OPEN) {
+        if (Date.now() - rc.lastRx > RELAY_SILENCE_MS && rc.revive) {
+          rc.revive();
+        } else if (rc.ready && rc.sock && rc.sock.readyState === WebSocket.OPEN) {
           try { rc.sock.send(pingReq); } catch (_) {}
         }
       }
-    }, 15000);
+    }, 4000);
 
     startPeerLatencyLoop();
   }
@@ -738,6 +785,15 @@
       if (!activeRoom) return;
       const pingMsg = { type: 'p2p_ping', _fromUid: myInstanceUid, clientTs: Date.now() };
       publishCloudRelay(pingMsg);
+      if (activeRoom.mySlot === 0 && Array.isArray(activeRoom.players)) {
+        for (const p of activeRoom.players) {
+          if (p && p.slot > 0 && p.connected && !p.isAi && p.lastSeen && Date.now() - p.lastSeen > PEER_STALE_MS) {
+            p.connected = false;
+            emit('player_left', { slot: p.slot });
+            sendWsMessage({ type: 'room_state', room: activeRoom });
+          }
+        }
+      }
       if (webrtcConns && webrtcConns.length > 0) {
         for (const c of webrtcConns) {
           if (c && c.open) {
@@ -1010,6 +1066,7 @@
               try {
                 conn.send({
                   type: 'p2p_join_req',
+          v: PROTOCOL,
                   _fromUid: myInstanceUid,
                   peerUid: myInstanceUid,
                   playerName: playerName || 'Comandante Aliado'
@@ -1103,7 +1160,7 @@
   // RECUPERAÇÃO AUTOMÁTICA AO VOLTAR DO WHATSAPP / SEGUNDO PLANO NO CELULAR
   // ==========================================================================
   function reviveActiveTransports() {
-    if (!activeRoom || !activeRoom.roomCode) return;
+    if (joiningRoom || !activeRoom || !activeRoom.roomCode) return;
     try {
       if (webrtcPeer && webrtcPeer.disconnected && !webrtcPeer.destroyed) {
         webrtcPeer.reconnect();
@@ -1154,7 +1211,8 @@
 
   function leaveRoom() {
     if (activeRoom && activeRoom.mySlot !== undefined) {
-      sendWsMessage({ type: 'player_left', slot: activeRoom.mySlot });
+      if (activeRoom.mySlot === 0) sendWsMessage({ type: 'room_closed' });
+      else sendWsMessage({ type: 'player_left', slot: activeRoom.mySlot });
     }
     disconnectWebSocket();
     activeRoom = null;
@@ -1327,6 +1385,7 @@
         if (resolved) return;
         publishCloudRelay({
           type: 'p2p_join_req',
+          v: PROTOCOL,
           _fromUid: myInstanceUid,
           peerUid: myInstanceUid,
           playerName: playerName || 'Comandante Aliado'
@@ -1367,6 +1426,16 @@
       return { ok: false, error: 'Código de sala inválido. Digite o código de 6 caracteres exibido pelo Host (ex: QZ-8K4M9X).' };
     }
 
+    if (activeRoom) leaveRoom();
+    joiningRoom = true;
+    try {
+      return await connectToRoom(o, code);
+    } finally {
+      joiningRoom = false;
+    }
+  }
+
+  async function connectToRoom(o, code) {
     let deniedReason = '';
     const onDenied = (reason) => {
       if (reason) deniedReason = reason;
@@ -1412,6 +1481,7 @@
         bc.addEventListener('message', tmpHandler);
         bc.postMessage({
           type: 'p2p_join_req',
+          v: PROTOCOL,
           _fromUid: myInstanceUid,
           peerUid: myInstanceUid,
           playerName: o.playerName || 'Comandante'
@@ -1494,7 +1564,14 @@
       if (o.diff) activeRoom.diff = o.diff;
       if (o.division) activeRoom.division = o.division;
       if (o.maxPlayers) activeRoom.maxPlayers = o.maxPlayers;
-      if (Array.isArray(o.players)) activeRoom.players = o.players;
+      if (Array.isArray(o.players)) {
+        // Mantém a identidade de cada aparelho: sem ela o Host não detecta quedas nem retornos.
+        const before = Array.isArray(activeRoom.players) ? activeRoom.players : [];
+        activeRoom.players = o.players.map((p) => {
+          const old = before.find(q => q && q.slot === p.slot);
+          return old && old.peerUid ? Object.assign({ peerUid: old.peerUid, lastSeen: Date.now() }, p) : Object.assign({}, p);
+        });
+      }
       if (o.sharedTechPerks) activeRoom.sharedTechPerks = o.sharedTechPerks;
       if (o.sharedCommander) activeRoom.sharedCommander = o.sharedCommander;
     }
@@ -1778,7 +1855,19 @@
     return await apiReq('/api/mp/scores' + q, 'GET');
   }
 
+  /** Situação real dos canais, para a tela de sala não prometer o que não tem. */
+  function getTransportHealth() {
+    const open = relayClients.filter(c => !c.closed && c.ready && c.sock && c.sock.readyState === WebSocket.OPEN).length;
+    return {
+      relaysOpen: open,
+      relaysTotal: relayClients.length,
+      p2pReady: !!(webrtcPeer && webrtcPeer.open),
+      server: !!(ws && wsConnected)
+    };
+  }
+
   const QZ_NET_MP = {
+    getTransportHealth,
     setClientToken(tk) { clientToken = tk; },
     setServerUrl,
     getServerUrl,

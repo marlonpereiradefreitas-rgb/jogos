@@ -10,6 +10,7 @@ const APP_SHELL = [
   './modules/cloud-db.js?v=19.40',
   './modules/network-multiplayer.js?v=19.40',
   './modules/coop-system.js?v=19.40',
+  './modules/coop-lockstep.js?v=19.40',
   './modules/object-pool.js?v=19.40',
   './modules/btd6-towers.js?v=19.40',
   './modules/btd6-ui.js?v=19.40',

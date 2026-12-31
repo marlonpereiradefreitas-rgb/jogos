@@ -3148,21 +3148,201 @@ const CMDS={
     return true;
   }
 };
+/* ===================== CO-OP ONLINE: SINCRONIZAÇÃO PELO RELÓGIO DO HOST ===================== */
+const GUEST_CMDS=new Set(['place','up','paragon','ability','sell','prio','aim','portal_exit','clearObs','donate','callin','wave','power','auto','pause','restart','speed']);
+const OWNED_CMDS=new Set(['up','paragon','ability','sell','prio','aim','portal_exit']);
+const LOCK=window.QZ_LOCKSTEP?window.QZ_LOCKSTEP.create({
+  send:m=>{if(window.QZ_NET_MP)window.QZ_NET_MP.sendWsMessage(m);},
+  tick:()=>G.tick, paused:()=>!!G.paused, speed:()=>G.speed, life:()=>G.life,
+  running:()=>G.mode==='play',
+  step:()=>update(STEP),
+  hidden:()=>typeof document!=='undefined'&&!!document.hidden,
+  runHidden:dt=>{
+    if(G.mode!=='play'||G.paused)return;
+    for(let n=Math.min(240,Math.round(dt*60*G.speed));n>0&&G.mode==='play'&&!G.paused;n--)update(STEP);
+  },
+  correctLife:life=>{if(Number.isFinite(life)&&life!==G.life){G.life=life;SecurityGuard.syncVault();}},
+  guestBegin:start=>coopBeginMatch(start),
+  guestState:m=>{
+    if(G.mode!=='play')return;
+    if(G.paused!==!!m.paused)G.paused=!!m.paused;
+    if(m.speed&&G.speed!==m.speed){G.speed=m.speed;setSpeedBtns();}
+  },
+  guestExecute:(cmd,slot)=>coopApply(cmd,slot,slot===COOP.mySlot),
+  hostExecute:(cmd,slot,rid)=>coopHostExecute(cmd,slot,rid),
+  rejected:reason=>{toast(reason,'bad');Snd.play('err');}
+}):null;
+function coopRole(){return (LOCK&&COOP.active&&COOP.isMultiplayer&&!G.replay)?LOCK.role():null;}
+
+/** Custo, em moedas do comandante, de um comando. */
+function coopCost(c){
+  if(c.type==='place')return TOWERS[c.key]?TOWERS[c.key].cost:0;
+  if(c.type==='clearObs'){const o=obstacles.find(x=>x.id===c.id&&!x.cleared);return o?o.cost:0;}
+  if(c.type==='power')return POWERS[c.key]?POWERS[c.key].cost:0;
+  if(c.type==='donate')return Math.max(0,c.amount|0);
+  const t=OWNED_CMDS.has(c.type)?towerById(c.id):null;
+  if(!t)return 0;
+  if(c.type==='paragon')return paragonCost(t.key);
+  if(c.type==='ability')return TOWER_ABILITIES[t.key]?TOWER_ABILITIES[t.key].cost:0;
+  if(c.type==='up'){
+    const e=nextUpgrade(t).find(x=>x.path===(c.path|0));
+    if(!e)return 0;
+    const u=e.up.choices?e.up.choices[c.i||0]:e.up;
+    return u?u.cost:0;
+  }
+  return 0;
+}
+/** Regras que valem para qualquer jogador. Retorna o motivo da recusa ou null. */
+function coopRuleCheck(c,slot){
+  if(OWNED_CMDS.has(c.type)){
+    const t=towerById(c.id);
+    if(!t)return 'Essa torre não existe mais.';
+    if((t.ownerSlot??0)!==slot)return 'Você só pode controlar as suas próprias torres!';
+    if(c.type==='up'&&!nextUpgrade(t).some(x=>x.path===(c.path|0)))return 'Melhoria indisponível.';
+    if(c.type==='ability'&&(!TOWER_ABILITIES[t.key]||t.abilityCD>0))return 'Habilidade ainda recarregando.';
+    if(c.type==='paragon'){
+      const same=towers.filter(q=>q.key===t.key&&Math.max(...q.pathLevels)>=5&&!q.paragon);
+      if(t.paragon||Math.max(...t.pathLevels)<5||same.length<3)return 'Precisa de 3 torres iguais com um caminho no nível 5.';
+    }
+  }
+  if(c.type==='place'){
+    if(!TOWERS[c.key])return 'Torre desconhecida.';
+    const mine=COOP.mySlot; COOP.mySlot=slot;
+    const bad=validSpot(c.x,c.y); COOP.mySlot=mine;
+    if(bad)return bad;
+  }
+  if(c.type==='callin'&&(!callinState[c.callin]||!CALLIN_DEFS[c.callin]||callinState[c.callin].cd>0))return 'Chamada tática em recarga.';
+  if(c.type==='power'){
+    if(!POWERS[c.key])return 'Poder desconhecido.';
+    if(c.key==='repair'&&G.life>=getMaxBaseLife())return 'A base já está com vida máxima.';
+  }
+  if(c.type==='clearObs'&&!obstacles.some(x=>x.id===c.id&&!x.cleared))return 'Obstáculo já removido.';
+  return null;
+}
+/** Doação aplicada igualmente em todos os aparelhos (as carteiras da IA precisam bater). */
+function coopApplyDonate(fromSlot,toSlot,amount){
+  const amt=Math.max(0,Math.floor(amount||0));
+  const to=COOP.players.find(p=>p.slot===toSlot), from=COOP.players.find(p=>p.slot===fromSlot);
+  if(!amt||!to)return false;
+  to.money=(to.money||0)+amt;
+  if(from)from.money=Math.max(0,(from.money||0)-amt);
+  if(toSlot===COOP.mySlot){G.money+=amt;FX.popup(W/2,90,'💸 +'+amt+' ● (P'+(fromSlot+1)+')','#4ade80',true);toast('💸 Você recebeu '+amt+' moedas de P'+(fromSlot+1)+'!','good');Snd.play('coin');}
+  if(fromSlot===COOP.mySlot){G.money=Math.max(0,G.money-amt);toast('💸 Doou '+amt+' moedas para '+to.name+'!','good');Snd.play('coin');}
+  renderCoopHud();
+  return true;
+}
+/** Executa um comando carimbado pelo Host. `mine` = fui eu quem pediu (pago do meu saldo). */
+function coopApply(cmd,slot,mine){
+  SecurityGuard.verifyVault();
+  CMDLOG.push(Object.assign({tick:G.tick},cmd));
+  let res;
+  if(cmd.type==='human'){
+    const p=COOP.players[cmd.slot];
+    if(p){p.isAi=false;p.connected=true;if(cmd.name&&!p.isLocal)p.name=String(cmd.name).slice(0,24);renderCoopHud();}
+    res=true;
+  }else if(cmd.type==='donate'){
+    res=coopApplyDonate(slot,cmd.toSlot|0,cmd.amount);
+  }else{
+    const f=CMDS[cmd.type];
+    if(f)res=f(Object.assign({},cmd,{remote:!mine,playerSlot:slot}));
+  }
+  SecurityGuard.syncVault();
+  return res;
+}
+function coopHostExecute(cmd,slot,rid){
+  if(!GUEST_CMDS.has(cmd.type))return 'Ação inválida.';
+  if(G.mode!=='play')return 'A partida já terminou.';
+  const c=Object.assign({},cmd); delete c.remote; delete c.tid; delete c.playerSlot;
+  if(c.type==='speed'){setSpeed([1,2,3].includes(c.n)?c.n:1);return null;}
+  if(c.type==='restart'){dispatch({type:'restart',seed:c.seed});return null;}
+  const bad=coopRuleCheck(c,slot);
+  if(bad)return bad;
+  if(c.type==='place'){
+    COOP._guestSeq=COOP._guestSeq||{};
+    c.tid=(slot+1)*100000+(COOP._guestSeq[slot]=(COOP._guestSeq[slot]||0)+1);
+  }
+  const res=coopApply(c,slot,false);
+  if(res===false||res===null)return 'Ação recusada.';
+  LOCK.hostRecord(c,slot,rid);
+  return null;
+}
+/** Convidado: valida localmente (saldo reservado) e pede ao Host. */
+function coopGuestRequest(c){
+  if(G.mode!=='play')return false;
+  const cmd=Object.assign({},c); delete cmd.remote; delete cmd.tid; delete cmd.playerSlot;
+  const slot=COOP.mySlot||0;
+  if(cmd.type==='donate'){
+    const bal=Math.max(0,Math.floor(G.money)-LOCK.reserved());
+    cmd.amount=Math.floor(bal*Math.min(1,Math.max(0,Number(cmd.pct)||0)));
+    if(cmd.amount<1){toast('Saldo insuficiente para doar moedas!','bad');Snd.play('err');return false;}
+  }
+  if(cmd.type!=='speed'&&cmd.type!=='restart'){
+    const bad=coopRuleCheck(cmd,slot);
+    if(bad){toast(bad,'bad');Snd.play('err');return false;}
+  }
+  const cost=coopCost(cmd);
+  if(cost>0&&G.money-LOCK.reserved()<cost){noMoney();return false;}
+  LOCK.guestRequest(cmd,slot,cost);
+  return {pending:true};
+}
+/** Monta a partida cooperativa igual em todos os aparelhos. */
+function coopBeginMatch(start){
+  if(!start)return;
+  COOP.active=true; COOP.isMultiplayer=true;
+  COOP.seed=(start.seed>>>0)||1;
+  COOP.division=start.division||'sectors';
+  COOP.maxPlayers=Math.max(2,Math.min(4,Number(start.maxPlayers)||2));
+  COOP.sharedTechPerks=start.sharedTechPerks||{};
+  COOP.sharedCommander=start.sharedCommander||null;
+  setupCoopPlayers(COOP.maxPlayers);
+  for(const sp of start.players||[]){
+    const p=COOP.players[sp.slot];
+    if(!p)continue;
+    if(!p.isLocal&&sp.name)p.name=String(sp.name).slice(0,24);
+    p.connected=!!sp.connected; p.ready=!!sp.ready; p.isAi=!!sp.isAi;
+  }
+  COOP._guestSeq={};
+  if(MAPS[start.map])activeMap=start.map;
+  activeDifficulty=start.diff||'normal';
+  G.auto=!!start.auto; if($('chkAuto'))$('chkAuto').checked=G.auto;
+  closeCoopModal();
+  if(typeof hideDangerHome==='function')hideDangerHome();
+  if(typeof startGameOperation==='function')startGameOperation();
+  renderCoopHud();
+  toast('🚀 Operação Co-op iniciada! Protejam a Base Alfa!','good');
+}
+
 function dispatch(c){
-  const f=CMDS[c.type];if(!f)return;
+  const f=CMDS[c.type];
+  const role=coopRole();
+  if(role==='guest'&&!c.remote)return coopGuestRequest(c);
+  if(!f)return;
   SecurityGuard.verifyVault();
   CMDLOG.push(Object.assign({tick:G.tick},c));
   const res=f(c);
   SecurityGuard.syncVault();
-  // Co-op online: só transmite ao aliado o que realmente deu certo localmente
-  // (antes, uma construção sem saldo/posição inválida era enviada e o aliado a recebia de graça).
-  // 'donate' trafega por canal próprio (coop_donate) com validação de saldo no servidor.
-  if(COOP.active && COOP.isMultiplayer && !c.remote && c.type!=='donate' && res!==false && res!==null && window.QZ_NET_MP && typeof window.QZ_NET_MP.broadcastCommand === 'function'){
+  if(role==='host'&&!c.remote){
+    if(res===false||res===null)return res;
+    if(c.type==='restart'){COOP._guestSeq={};LOCK.hostRestart(COOP.seed);return res;}
+    const rec=Object.assign({},c);
+    if(c.type==='place'&&res&&typeof res==='object')rec.tid=res.id;
+    if(c.type==='donate')rec.amount=res;
+    LOCK.hostRecord(rec,0);
+    return res;
+  }
+  // Sem sessão sincronizada (modo legado): transmite o comando que deu certo.
+  if(!role && COOP.active && COOP.isMultiplayer && !c.remote && c.type!=='donate' && res!==false && res!==null && window.QZ_NET_MP && typeof window.QZ_NET_MP.broadcastCommand === 'function'){
     const pkt=Object.assign({}, c, { playerSlot: COOP.mySlot || 0 });
     if(c.type==='place'&&res&&typeof res==='object')pkt.tid=res.id;
     window.QZ_NET_MP.broadcastCommand(pkt);
   }
   return res;
+}
+/** Retrato da simulação (sem a carteira, que é de cada jogador): deve ser igual em todos os aparelhos. */
+function simSnapshot(){
+  return {tick:G.tick,life:G.life,wave:WM.num,kills:G.kills,
+    towers:towers.map(t=>t.id+':'+(t.ownerSlot||0)+':'+t.key+':'+t.tier+':'+Math.round(t.x)+','+Math.round(t.y)).sort().join(' '),
+    zombies:zombies.map(z=>z.type+':'+Math.round(z.dist*10)+':'+Math.round(z.hp)).sort().join(' ')};
 }
 function stateHash(){let h=2166136261;const mix=v=>{h^=Math.round(v*1000)|0;h=Math.imul(h,16777619)>>>0;};
   mix(G.life);mix(G.money);mix(powerState.supply.uses);mix(WM.num);mix(G.kills);mix(G.tick);
@@ -4025,6 +4205,7 @@ function refreshContinue(){
 }
 function leaveCoopSessionIfActive(){
   if(COOP.active||COOP.isMultiplayer||COOP.guestOf){
+    if(LOCK)LOCK.stop();
     if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.leaveRoom==='function'){
       try{window.QZ_NET_MP.leaveRoom();}catch(_){}
     }
@@ -4077,11 +4258,12 @@ function _aiRng(){
   return((t^(_aiSeed>>>14))>>>0)/4294967296;
 }
 function updateCoopAiAllies(h){
-  if(!COOP.active||G.mode!=='play'||G.paused)return;
+  const synced=!!coopRole();
+  if(!COOP.active||G.mode!=='play'||(G.paused&&!synced))return;
   const aiPlayers=(COOP.players||[]).filter(p=>p&&p.isAi);
   if(aiPlayers.length===0)return;
   const hasRemoteHumans=COOP.isMultiplayer&&(COOP.players||[]).some(pl=>pl&&!pl.isLocal&&pl.connected&&!pl.isAi);
-  if(hasRemoteHumans&&!COOP.isHost)return;
+  if(!synced&&hasRemoteHumans&&!COOP.isHost)return;
 
   _coopAiTimer+=h;
   if(_coopAiTimer<3.6)return;
@@ -4089,7 +4271,7 @@ function updateCoopAiAllies(h){
 
   for(const p of aiPlayers){
     // 1. Doação inteligente para o jogador (apenas em Co-op local solo+IA para não divergir saldos remotos)
-    if(!hasRemoteHumans&&G.money<160&&(p.money||0)>=360&&_aiRng()<0.65){
+    if(!synced&&!hasRemoteHumans&&G.money<160&&(p.money||0)>=360&&_aiRng()<0.65){
       const donation=Math.min(Math.floor((p.money||0)*0.35),300);
       if(donation>=50){
         p.money-=donation;
@@ -4117,7 +4299,7 @@ function updateCoopAiAllies(h){
         if((p.money||0)>=cost){
           p.money-=cost;
           upgradeTower(t,0,entry.path,true);
-          if(hasRemoteHumans&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastCommand==='function'){
+          if(!synced&&hasRemoteHumans&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastCommand==='function'){
             window.QZ_NET_MP.broadcastCommand({type:'up',id:t.id,i:0,path:entry.path,playerSlot:p.slot});
           }
           FX.popup(t.x,t.y-18,'MELHORIA ['+p.name.slice(0,8)+']','#38bdf8',true);
@@ -4149,11 +4331,11 @@ function updateCoopAiAllies(h){
         if(obstacles.some(ob=>!ob.cleared&&dist(ob.x,ob.y,candX,candY)<ob.r+CFG.towerR))continue;
 
         p.money-=d.cost;
-        COOP._towerSeq=(COOP._towerSeq||0)+1;
-        const newTid=((p.slot+1)*100000)+COOP._towerSeq;
+        COOP._aiSeq=(COOP._aiSeq||0)+1;
+        const newTid=((p.slot+1)*100000)+50000+COOP._aiSeq;
         const nt=placeTower(pickKey,candX,candY,p.slot,true,newTid);
         if(nt){
-          if(hasRemoteHumans&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastCommand==='function'){
+          if(!synced&&hasRemoteHumans&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastCommand==='function'){
             window.QZ_NET_MP.broadcastCommand({type:'place',key:pickKey,x:candX,y:candY,playerSlot:p.slot,tid:nt.id});
           }
           FX.popup(candX,candY-20,d.name+' ['+p.name.slice(0,8)+']','#4ade80',true);
@@ -6148,7 +6330,7 @@ function placeTower(key,x,y,playerSlot,remote,tid){
   // Co-op online: ID único por jogador (slot*100000+n). O aliado usa o MESMO ID enviado
   // pelo dono, então upgrades/vendas/habilidades apontam sempre para a mesma torre nos dois PCs.
   if(COOP.active&&COOP.isMultiplayer){
-    if(isRemote&&Number.isFinite(tid)&&tid>0){t.id=tid;}
+    if(Number.isFinite(tid)&&tid>0){t.id=tid;}
     else if(!isRemote){COOP._towerSeq=(COOP._towerSeq||0)+1;t.id=((COOP.mySlot||0)+1)*100000+COOP._towerSeq;}
   }
   t.ownerSlot=(typeof playerSlot==='number')?playerSlot:(COOP.active?(COOP.mySlot||0):0);
@@ -6409,7 +6591,7 @@ function sellTower(t,remote){
   }
   const i=towers.indexOf(t); if(i>=0)towers.splice(i,1);
   FX.popup(t.x,t.y-16,'+'+refund,'#f2c230'); FX.spark(t.x,t.y,'#d8c890',8); Snd.play('coin'); coinBump();
-  select(null);
+  if(!isRemote||G.selected===t)select(null);
 }
 
 function extrasText(t){
@@ -7006,10 +7188,13 @@ function resetGame(seed){
   else{G.runCmd=getLocalCommanderSnapshot();}
   G.seed=(seed>>>0)||(COOP.active&&COOP.seed?(COOP.seed>>>0):(((Math.random()*4294967296)>>>0)||1));seedRng(G.seed);G.tick=0;TID=0;COOP._towerSeq=0;CMDLOG.length=0;
   _coopAiTimer=0;_aiSeed=((G.seed^0x5a5a5a5a)>>>0)||1;
+  for(const k of ['napalm','overclock','barricade'])callinState[k].cd=0;callinState.activeOverclock=0;callinState.barricades.length=0;
+  COOP._aiSeq=0;COOP._guestSeq={};
   G.auto0=G.auto;ACC=0;G.replay=null;G.combo=0;G.comboT=0;G.newAch=[];G.stats={bosses:0,leaks:0,paragons:0};G.banner=null;G.tips=null;
   try{if(!localStorage.getItem('ztd_v19_tut'))G.tips=[[3,'Escolha uma torre na lista à direita e clique no mapa para construir.'],[30,'Clique numa torre construída para melhorá-la: são 3 caminhos de upgrade.'],[70,'Camuflados e voadores só são atacados por Radar e Drone.'],[140,'3 torres iguais no nível máximo do mesmo caminho formam uma ASCENSÃO.']];}catch(e){}
   const cmdB=getActiveCommanderBonuses();
   const extraMoney=getTechBonus('initial_coins')*50+(cmdB.startMoneyBonus||0);
+  if(COOP.active)for(const p of COOP.players||[])if(p)p.money=CFG.startMoney+extraMoney;
   G.money=CFG.startMoney+extraMoney;G.life=getMaxBaseLife();G.kills=0;G.earned=0;G.time=0;G.simT=0;G.shake=0;G.flash=0;
   G.emergencyCashWave=0;
   G.weather=null;
@@ -7026,7 +7211,11 @@ function resetGame(seed){
   UI.panelKey='';UI.quickKey='';setHint('');hideEnd();setSpeedBtns();
 }
 function setSpeedBtns(){ document.querySelectorAll('.spd').forEach(b=>b.classList.toggle('active',+b.dataset.speed===G.speed)); }
-function setSpeed(n){ G.speed=n; setSpeedBtns(); Snd.play('ui'); }
+function setSpeed(n){
+  if(coopRole()==='guest'){coopGuestRequest({type:'speed',n});Snd.play('ui');return;}
+  G.speed=n; setSpeedBtns(); Snd.play('ui');
+  if(coopRole()==='host')LOCK.sendClock();
+}
 function togglePause(){
   if(G.mode!=='play')return;
   if(!$('endScreen').classList.contains('hidden'))return;
@@ -7076,6 +7265,7 @@ function canvasClick(e){
   }
   if(G.placing){
     const key=G.placing,t=dispatch({type:'place',key,x:M.x,y:M.y});
+    if(t&&t.pending){if(!e.shiftKey){G.placing=null;setHint('');}return;}
     if(t&&!e.shiftKey){G.placing=null;setHint('');select(t);} 
     else if(t&&e.shiftKey&&G.money<TOWERS[key].cost){G.placing=null;setHint('');}
     return;
@@ -7844,7 +8034,7 @@ function toggleCoopReady(isHost){
 }
 
 function syncCoopBase(){
-  if(COOP&&COOP.active&&COOP.isHost&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastBaseSync==='function'){
+  if(!coopRole()&&COOP&&COOP.active&&COOP.isHost&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastBaseSync==='function'){
     window.QZ_NET_MP.broadcastBaseSync(G.life);
   }
 }
@@ -7927,7 +8117,7 @@ function donateCoopCoins(toSlot,pct,remote,fromSlot,remoteAmount){
   G.money-=amount;
   target.money=(target.money||0)+amount;
   SecurityGuard.syncVault();
-  if(COOP.active && COOP.isMultiplayer && window.QZ_NET_MP && typeof window.QZ_NET_MP.broadcastDonate==='function'){
+  if(!coopRole() && COOP.active && COOP.isMultiplayer && window.QZ_NET_MP && typeof window.QZ_NET_MP.broadcastDonate==='function'){
     window.QZ_NET_MP.broadcastDonate(target.slot,matched,amount,COOP.mySlot||0,curBal);
   }
   FX.popup(W/2,90,'💸 -'+amount+' ● ('+Math.round(matched*100)+'% → '+target.name+')','#facc15',true);
@@ -7961,7 +8151,7 @@ function triggerCoopPing(kind,customX,customY,remote){
 function voteCoopAction(voteType,speedVal,remote){
   if(voteType==='speed'){
     const sp=[1,2,3].includes(Number(speedVal))?Number(speedVal):1;
-    setSpeed(sp);
+    if(!(remote&&coopRole()))setSpeed(sp);
     document.querySelectorAll('.coop-vote-spd').forEach(b=>b.classList.toggle('active',+b.dataset.vspd===sp));
     toast('🗳 Votação de grupo aprovada: Velocidade '+sp+'x!','good');
     if(!remote){
@@ -7973,8 +8163,8 @@ function voteCoopAction(voteType,speedVal,remote){
   }
   COOP.votesWave=COOP.maxPlayers;
   renderCoopHud();
-  if(G.mode==='play'&&!G.paused){
-    dispatch({type:'wave',remote:true});
+  if(G.mode==='play'&&!G.paused&&!remote){
+    dispatch({type:'wave'});
     toast('🗳 Esquadrão votou ('+COOP.maxPlayers+'/'+COOP.maxPlayers+'): Onda iniciada!','good');
   }
   if(!remote){
@@ -8082,6 +8272,37 @@ function closeCoopModal(){
   if(m)m.classList.add('hidden');
 }
 
+// "Voltar" no lobby: sair de verdade, para ninguém ficar preso numa sala invisível.
+function exitCoopLobby(){
+  if(G.mode!=='play'){
+    if(COOP.guestOf||COOP.active)leaveCoopSessionIfActive();
+    else if(window.QZ_NET_MP&&window.QZ_NET_MP.getActiveRoom&&window.QZ_NET_MP.getActiveRoom()){
+      window.QZ_NET_MP.leaveRoom();COOP.roomId=null;COOP.hostRegisteredCode=null;
+    }
+    resetCoopJoinPanel();
+  }
+  closeCoopModal();
+}
+
+function resetCoopJoinPanel(msg,bad){
+  if($('coopJoinedLobbyCard'))$('coopJoinedLobbyCard').classList.add('hidden');
+  const fb=$('coopJoinFeedback');
+  if(fb){
+    fb.className='coop-feedback-text'+(bad?' bad':'');
+    fb.textContent=msg||'Digite ou cole o código de 6 caracteres que aparece na tela do Host, ou abra o link de convite.';
+  }
+}
+
+function coopGuestLost(msg){
+  if(G.mode==='play'){
+    COOP.isMultiplayer=false;COOP.guestOf=null;
+    toast('Você pode continuar sozinho: aperte ▶.','good');
+    return;
+  }
+  leaveCoopSessionIfActive();
+  resetCoopJoinPanel(msg,true);
+}
+
 function extractNormalizedCoopCode(rawInput){
   const str=String(rawInput||'').trim().toUpperCase();
   if(!str)return '';
@@ -8123,6 +8344,9 @@ async function joinCoopRoom(){
     return;
   }
   COOP._joiningRoom=true;
+  // Entrar em outra sala fecha a minha: ao voltar para "Criar sala" ela é reaberta.
+  COOP.hostRegisteredCode=null;COOP.roomId=null;
+  if(LOCK)LOCK.stop();
   const joinBtn=$('btnCoopJoinRoom');
   const origBtnTxt=joinBtn?joinBtn.textContent:'';
   if(joinBtn){joinBtn.disabled=true;joinBtn.textContent='CONECTANDO... 📡';}
@@ -8186,6 +8410,7 @@ async function joinCoopRoom(){
     }
     toast('⚡ Conectado à sala '+COOP.roomCode+'!','good');
     Snd.play('up');
+    if(LOCK)LOCK.guestStart();
   }else{
     const errMsg=(res&&res.error)?res.error:'Sala não encontrada ou cheia';
     if(feedback){
@@ -8242,6 +8467,8 @@ async function launchCoopHostMatch(){
     ready:!!p.ready,
     isAi:!!p.isAi
   }));
+  const startData={seed,map:chosenMap,diff:chosenDiff,division:div,maxPlayers:n,players:syncedPlayers,
+    sharedTechPerks:COOP.sharedTechPerks,sharedCommander:COOP.sharedCommander,auto:!!G.auto};
   if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.startRoomMatch==='function'){
     window.QZ_NET_MP.startRoomMatch({
       seed,
@@ -8254,18 +8481,15 @@ async function launchCoopHostMatch(){
       sharedCommander:COOP.sharedCommander
     });
   }
-  closeCoopModal();
-  if(typeof startGameOperation==='function'){
-    startGameOperation();
-  }
-  renderCoopHud();
-  toast('🤝 Operação Co-op ('+n+'P · '+coopDivisionLabel(div)+') iniciada!','good');
+  if(LOCK){coopBeginMatch(startData);LOCK.hostStart(startData);}
+  else{closeCoopModal();if(typeof startGameOperation==='function')startGameOperation();renderCoopHud();}
 }
 
 function handleRemoteGameStart(msg){
   if(!msg)return;
   // O Host já iniciou localmente ao clicar em INICIAR; o eco do servidor é ignorado.
   if(COOP.isHost&&!COOP.guestOf)return;
+  if(LOCK&&LOCK.role()==='guest')return;
   const r=msg.room||{};
   const seed=((msg.seed!==undefined?msg.seed:r.seed)>>>0)||0;
   const startedAt=msg.startedAt||r.startedAt||0;
@@ -8312,6 +8536,17 @@ function initCoopNetworkListeners(){
   window.__qzCoopListenersInitialized=true;
 
   window.QZ_NET_MP.on('player_joined',data=>{
+    if(coopRole()&&G.mode==='play'){
+      const pl=data&&data.player, p=pl&&COOP.players[pl.slot];
+      if(p&&coopRole()==='host'){
+        // O pedido de entrada chega repetido (vários canais): só a primeira cópia vale.
+        if(!(p.isAi||!p.connected))return;
+        const cmd={type:'human',slot:pl.slot,name:pl.name};
+        coopApply(cmd,0,true);LOCK.hostRecord(cmd,0);
+        toast('🤝 '+p.name+' entrou no esquadrão!','good');
+      }
+      return;
+    }
     if(data&&data.room)syncCoopPlayersFromRoom(data.room);
     if(data&&data.player){
       const slot=data.player.slot!==undefined?data.player.slot:1;
@@ -8332,7 +8567,7 @@ function initCoopNetworkListeners(){
   });
 
   window.QZ_NET_MP.on('room_state',data=>{
-    if(data&&data.room){
+    if(data&&data.room&&!(coopRole()&&G.mode==='play')){
       syncCoopPlayersFromRoom(data.room);
       renderCoopModalSlots();
       renderCoopHud();
@@ -8417,6 +8652,23 @@ function initCoopNetworkListeners(){
     handleRemoteGameStart(msg);
   });
 
+  if(LOCK){
+    const net=window.QZ_NET_MP;
+    net.on('ls_clock',m=>LOCK.onClock(m));
+    net.on('ls_cmd',m=>LOCK.onCommands(m));
+    net.on('ls_req',m=>LOCK.onRequest(m));
+    net.on('ls_reject',m=>{if(m.slot===COOP.mySlot)LOCK.onReject(m);});
+    net.on('ls_resync',m=>LOCK.onResync(m));
+  }
+  window.QZ_NET_MP.on('room_closed',()=>{
+    if(!COOP.guestOf)return;
+    const playing=G.mode==='play';
+    if(LOCK)LOCK.stop();
+    if(playing)G.paused=true;
+    toast('⚠ O Host encerrou a sala.','bad');
+    coopGuestLost('O Host encerrou a sala. Peça um novo código.');
+  });
+
   window.QZ_NET_MP.on('cmd_broadcast',raw=>{
     const c=(raw&&raw.command)?raw.command:raw;
     if(!c||!c.type)return;
@@ -8447,7 +8699,7 @@ function initCoopNetworkListeners(){
   });
 
   window.QZ_NET_MP.on('base_sync',data=>{
-    if(!COOP.isHost&&data&&typeof data.life==='number'){
+    if(!coopRole()&&!COOP.isHost&&data&&typeof data.life==='number'){
       G.life=data.life;
       SecurityGuard.syncVault();
     }
@@ -8508,8 +8760,8 @@ function bindEvents(){
   $('btnHomePlay').addEventListener('click',()=>{leaveCoopSessionIfActive();Snd.init();showScreen('startScreen');renderMapPagination(true);buildMapThumbs();});
   if($('btnHomeCoop'))$('btnHomeCoop').addEventListener('click',()=>{Snd.init();generateCoopRoomCode();openCoopModal();});
   if($('btnOpenCoopModal'))$('btnOpenCoopModal').addEventListener('click',()=>{Snd.init();openCoopModal();});
-  if($('btnCoopClose'))$('btnCoopClose').addEventListener('click',closeCoopModal);
-  if($('btnCoopJoinBack'))$('btnCoopJoinBack').addEventListener('click',closeCoopModal);
+  if($('btnCoopClose'))$('btnCoopClose').addEventListener('click',exitCoopLobby);
+  if($('btnCoopJoinBack'))$('btnCoopJoinBack').addEventListener('click',exitCoopLobby);
   if($('btnCoopRegenCode'))$('btnCoopRegenCode').addEventListener('click',()=>{
     const code=generateCoopRoomCode();
     COOP.roomId=null;COOP.hostRegisteredCode=null;COOP.guestOf=null;
@@ -9369,7 +9621,14 @@ function frame(now){
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*28);
   if(G.flash>0)G.flash=Math.max(0,G.flash-dt*1.6);
   if(G.replay)stepReplay();
-  if(G.mode==='play'&&!G.paused&&!G.replay){
+  if(coopRole()==='guest'){
+    if(G.mode==='play'){
+      if(!G.paused){G.time+=dt;ACC+=dt*G.speed;}
+      const before=G.tick;
+      LOCK.guestAdvance(Math.floor(ACC/STEP));
+      ACC=Math.max(0,Math.min(STEP*6,ACC-(G.tick-before)*STEP));
+    }
+  }else if(G.mode==='play'&&!G.paused&&!G.replay){
     G.time+=dt;                       // tempo sobrevivido (real, sem pausa)
     Powers.update(dt);                // recarga dos poderes: tempo REAL (ignora 2x/3x)
     ACC+=dt*G.speed;                  // passo FIXO: a simulação não depende da taxa de quadros (determinismo)
@@ -9383,10 +9642,17 @@ function frame(now){
     return;
   }
   render(); updateUI();
+  if(coopRole()==='guest'&&G.mode==='play'&&LOCK.waiting())drawCoopWaiting();
   if(G.replay){const R=G.replay,pc=Math.min(100,Math.round(G.tick/Math.max(1,R.target)*100));ctx.save();ctx.fillStyle='rgba(4,7,14,.82)';ctx.fillRect(-VIEW.padX,-VIEW.padY,W+VIEW.padX*2,H+VIEW.padY*2);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 26px "Segoe UI",sans-serif';ctx.fillText('Carregando partida… '+pc+'%',W/2,H/2-8);ctx.fillStyle='#22304d';ctx.fillRect(W/2-150,H/2+12,300,8);ctx.fillStyle='#27c9ff';ctx.fillRect(W/2-150,H/2+12,3*pc,8);ctx.restore();}
   if(G.mode==='play'&&!G.replay){if(!G.paused){PS.time=(PS.time||0)+dt;PS.dirty=true;}drawBanner(dt);drawBossBar();PERF.achT=(PERF.achT||0)+dt;if(PERF.achT>.5){PERF.achT=0;checkAch();}
     if(G.tips&&G.tips.length&&!G.paused&&G.simT>=G.tips[0][0]){const tp=G.tips.shift();toast(tp[1]);if(!G.tips.length)try{localStorage.setItem('ztd_v19_tut','1');}catch(e){}}}
   if(PERF.show){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(6,6,190,24);ctx.fillStyle='#7fffa0';ctx.font='12px monospace';ctx.fillText(Math.round(1/PERF.avg)+' FPS · '+zombies.length+' zumbis (F3)',12,22);}
+}
+
+function drawCoopWaiting(){
+  ctx.save();ctx.fillStyle='rgba(4,7,14,.66)';ctx.fillRect(-VIEW.padX,-VIEW.padY,W+VIEW.padX*2,H+VIEW.padY*2);
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 28px "Segoe UI",sans-serif';ctx.fillText('Aguardando o Host…',W/2,H/2-8);
+  ctx.fillStyle='#9fb3c8';ctx.font='15px "Segoe UI",sans-serif';ctx.fillText('A partida continua assim que o sinal dele voltar.',W/2,H/2+22);ctx.restore();
 }
 
 function init(){
@@ -9425,7 +9691,7 @@ function init(){
 }
 
 // Pequena API para depuração/testes automatizados
-window.ZTD={G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
+window.ZTD={simSnapshot,LOCK,setSpeed,G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
