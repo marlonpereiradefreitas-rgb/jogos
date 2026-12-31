@@ -25,10 +25,8 @@
 | **Celular (Android e iOS)** | Abra o link no navegador e toque em **📲 INSTALAR JOGO** no menu inicial (no iOS: *Compartilhar → Adicionar à Tela de Início*). Use o aparelho na **horizontal**. |
 | **Co-op 2–4 jogadores** | Em **Modo Cooperativo**, crie uma sala com código ou entre em uma sala existente. |
 
-### Downloads da versão 1.0.28
-- **Instalador Windows (.exe):** [Quarentena.Z.Setup.1.0.28.exe](https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.28/Quarentena.Z.Setup.1.0.28.exe)
-- **Versão portátil Windows (.exe):** [Quarentena.Z.1.0.28.exe](https://github.com/marlonpereiradefreitas-rgb/jogos/releases/download/v1.0.28/Quarentena.Z.1.0.28.exe)
-- Sempre a última versão: [releases/latest](https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest)
+### Downloads para Windows
+- **Instalador (.exe) e versão portátil (.exe):** na página de releases, sempre a versão mais recente: [releases/latest](https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest)
 
 ---
 
