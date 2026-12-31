@@ -4392,3 +4392,18 @@ body.is-mobile #towerPanel .tp-stats{grid-template-columns:auto auto auto auto!i
 body.is-mobile #towerPanel .tp-prio button{min-height:34px;padding:2px}
 body.is-mobile #towerPanel .tp-lbl{margin:4px 0 2px;font-size:.62rem}
 body.is-mobile:has(#towerPanel:not(.hidden)) #toast{left:calc(50% - min(125px,21vw))!important;max-width:48vw!important}
+
+/* Fim de partida: nada da HUD por cima do resultado */
+body:has(#endScreen:not(.hidden)) #bottombar,
+body:has(#endScreen:not(.hidden)) #btnToggleSidebar,
+body:has(#endScreen:not(.hidden)) #coopHudWidget,
+body:has(#endScreen:not(.hidden)) #toast{display:none!important}
+#endScreen:not(.hidden){overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+#endScreen #btnAgain:disabled{opacity:.6;cursor:default;animation:none}
+#endScreen:not(.hidden){justify-content:safe center!important;align-items:safe center!important;padding-top:4px}
+@media (max-height:520px){
+  #endScreen h1,#endScreen #endTitle{font-size:1.6rem!important;margin:2px 0!important}
+  #endScreen .end-name-box,#endScreen #endSub{margin:2px 0!important}
+  #endScreen #endStats{font-size:.82rem;row-gap:0!important;margin:4px 0!important}
+  #endScreen button.big,#endScreen #btnAgain,#endScreen #btnContinue{min-height:38px!important;padding:6px 12px!important;font-size:.95rem!important}
+}

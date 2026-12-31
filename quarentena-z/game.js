@@ -7172,6 +7172,9 @@ function showEnd(victory){
   }
   if($('endPlayerName'))$('endPlayerName').value=getPlayerName();
   $('btnContinue').classList.toggle('hidden',!victory);
+  const waitHost=coopRole()==='guest'; // só quem criou a sala reinicia
+  $('btnAgain').disabled=waitHost;
+  $('btnAgain').textContent=waitHost?'⏳ AGUARDANDO O HOST REINICIAR':'JOGAR NOVAMENTE';
   $('endScreen').classList.remove('hidden');
   if(!victory)Snd.play('hurt');
 }
@@ -8794,17 +8797,6 @@ function bindEvents(){
       Snd.play('ui');
     }
   });
-  if($('btnPresetRender'))$('btnPresetRender').addEventListener('click',()=>{
-    const input=$('coopServerInput');
-    const url='https://quarentena-z-online.onrender.com';
-    if(input)input.value=url;
-    if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.setServerUrl==='function'){
-      window.QZ_NET_MP.setServerUrl(url);
-      detectCoopServer();
-      toast('Servidor configurado: Nuvem Render!','good');
-      Snd.play('ui');
-    }
-  });
   if($('btnPresetLan'))$('btnPresetLan').addEventListener('click',()=>{
     const current=($('coopServerInput')&&$('coopServerInput').value)||'http://192.168.1.50:3000';
     let ip=window.prompt('Digite o IP do Host na Rede Local (ex: 192.168.1.50):',current.replace(/^https?:\/\//,'').replace(/:[0-9]+$/,''));
@@ -8839,8 +8831,6 @@ function bindEvents(){
     if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.setServerUrl==='function'){
       window.QZ_NET_MP.setServerUrl('');
     }
-    const notice=$('coopColdStartNotice');
-    if(notice)notice.classList.add('hidden');
     setCoopLobbyStatus('local','MODO MULTIPLAYER ATIVO (LOCAL)');
     const tag=$('coopServerAddressTag');
     if(tag){tag.textContent='ENLACE: STANDALONE / P2P';tag.title='Modo local direto ativo';}
