@@ -30,8 +30,8 @@
 
 ---
 
-## ✨ Novidades da v1.0.50
-- 🗼 **Torres redesenhadas:** cada uma é uma máquina própria, e cada upgrade das três linhas muda uma peça dela.
+## ✨ Novidades da v1.0.51
+- 🗼 **Torres cyberpunk:** operadores e máquinas neon, com peças que aparecem a cada upgrade.
 - ◆ **Ascensões únicas:** 26 nomes, bônus e poderes diferentes, mostrados no painel da torre.
 - 🦖 **T-Rex de guerra:** novo dinossauro, maior e mais imponente, sem filhotes.
 - 🧟 **Infectados sombrios:** figuras esguias de olhos em brasa.

@@ -1,5 +1,10 @@
 # Changelog
 
+## [v1.0.51] — 2026-12-31
+
+### Arte
+- As torres voltaram ao visual cyberpunk da v1.0.40, a pedido. `modules/tower-mk2.js` foi removido.
+
 ## [v1.0.50] — 2026-12-31
 
 ### Jogabilidade

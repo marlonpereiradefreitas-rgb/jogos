@@ -12,7 +12,7 @@
   const K = 0.74;            // achatamento do chão (perspectiva)
   const OUT = '#141b26';     // contorno
   const ANG_STEPS = 36;
-  const BOX = { w: 136, h: 132, ox: 68, oy: 92 }; // área do sprite em unidades do jogo
+  const BOX = { w: 112, h: 124, ox: 56, oy: 86 }; // área do sprite em unidades do jogo
   const cache = new Map();
   const MAX_CACHE = 420;
   let spriteScale = 3;
@@ -928,19 +928,7 @@
     const step = def.static ? 0 : ((Math.round((o.ang || 0) / TAU * ANG_STEPS) % ANG_STEPS) + ANG_STEPS) % ANG_STEPS;
     const kick = rec > .55 ? 2 : rec > .2 ? 1 : 0;
     const k = o.key + '|' + step + '|' + kick + '|' + lvl + '|' + o.spec + '|' + tier + '|' + o.ac + '|' + (o.paragon ? 1 : 0) + '|' + paths.join('');
-    const api = window.QZ_TOWER_ART;
-    const mk2 = !o.paragon && api.mk2 && api.mk2.has(o.key) ? api.mk2 : null; // a ascensão mantém o visual próprio
     const img = sprite(k, sg => {
-      if (mk2) {
-        const ang = step / ANG_STEPS * TAU;
-        mk2.base(pen(sg, 0), sg, norm);
-        drawCrown(sg, norm);
-        sg.save(); sg.translate(0, -1); const sc = 1.04 + Math.min(5, tier) * .025; sg.scale(sc, sc);
-        mk2.body(pen(sg, ang), { rc: kick * 2.2, rec: kick * .4, lvl, tier, neon: neonCol }, o.key, paths);
-        sg.restore();
-        drawPips(sg, norm);
-        return;
-      }
       drawBase(sg, norm);
       drawCrown(sg, norm);
       const ang = step / ANG_STEPS * TAU;
@@ -962,7 +950,7 @@
     blit(g, img);
     const ang = def.static ? 0 : step / ANG_STEPS * TAU;
     g.save(); g.translate(0, -2);
-    if (!mk2 || o.key === 'drone') live(g, norm, o.key === 'drone' ? (o.ang || 0) : ang);
+    live(g, norm, o.key === 'drone' ? (o.ang || 0) : ang);
     // evoluções altas: faíscas de energia orbitando na cor de cada linha
     for (let i = 0; i < 3; i++) {
       const n = paths[i] || 0;
@@ -987,7 +975,6 @@
   }
 
   window.QZ_TOWER_ART = {
-    kit: { halo, neon, ringFlat, core, TAU, OUT },
     draw,
     keys: Object.keys(DEFS),
     setScale(s) { const v = Math.max(2, Math.min(3, s)); if (v !== spriteScale) { spriteScale = v; cache.clear(); } },
