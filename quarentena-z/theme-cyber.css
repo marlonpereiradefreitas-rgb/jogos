@@ -160,3 +160,41 @@ html body #topbar .life-lbl{background:rgba(5,8,19,.72);padding:1px 5px}
   #bestiaryModal .coop-tab-panel:not(.hidden) .bestiary-grid{max-height:none!important;height:auto!important;overflow:visible!important}
   #bestiaryModal .coop-tab-panel:not(.hidden){flex:1 1 0!important;height:auto!important}
 }
+
+/* ===== Celular: correções de toque e de espaço ===== */
+body.is-mobile .tcard{touch-action:pan-y}
+body.is-mobile #game{touch-action:none}
+/* gaveta de torres aberta: nada por cima dela */
+body.is-mobile:has(#sidebar.mobile-open) #bottombar,
+body.is-mobile:has(#sidebar.mobile-open) #topbar .grp{display:none!important}
+/* a dica fica logo acima da barra de baixo */
+body.is-mobile #hint{bottom:calc(46px + env(safe-area-inset-bottom))!important;top:auto!important;max-width:64vw;font-size:.72rem;pointer-events:none}
+/* botões do topo com tamanho de dedo */
+html body.is-mobile #topbar #btnMute{min-width:38px;min-height:32px}
+html body.is-mobile #topbar #btnInGameSettings,html body.is-mobile #topbar #btnInGameHome{min-height:32px;min-width:44px}
+/* painel da torre: tudo visível e rolando só o necessário */
+body.is-mobile #towerPanel:not(.hidden){top:calc(38px + env(safe-area-inset-top))!important;width:min(300px,46vw)!important;padding:6px 8px!important}
+body.is-mobile #towerPanel .tp-portrait-showcase{min-height:0!important;padding:0!important;margin:0 0 4px!important;background:none!important;border:0!important;box-shadow:none!important}
+body.is-mobile #towerPanel .tp-head{padding:2px 0!important}
+html body.is-mobile #towerPanel .tp-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important;column-gap:3px!important}
+html body.is-mobile #towerPanel .tp-stats>*{min-width:0;padding:3px 4px!important;overflow:hidden}
+html body.is-mobile #towerPanel .tp-stats b{font-size:.8rem!important;white-space:nowrap}
+html body.is-mobile #towerPanel .tp-stats span,html body.is-mobile #towerPanel .tp-stats small{font-size:.54rem!important;letter-spacing:0!important;white-space:nowrap}
+body.is-mobile #towerPanel .tp-title-col{flex:1 1 40%!important}
+body.is-mobile #towerPanel .tp-lbl{margin:3px 0 1px!important}
+/* tela inicial: a escolha de plataforma continua em Ajustes */
+@media (max-height:520px){ #homeScreen .qz-platform{display:none!important} }
+/* relatório de fim de partida: sem a HUD por cima */
+body.is-mobile:has(#endScreen:not(.hidden)) #topbar,
+body.is-mobile:has(#endScreen:not(.hidden)) #bottombar,
+body.is-mobile:has(#endScreen:not(.hidden)) #btnToggleSidebar{display:none!important}
+/* avisos não cobrem o botão TORRES */
+body.is-mobile #toast{max-width:56vw!important}
+/* seleção de mapas em celular: as quatro dificuldades cabem */
+@media (max-height:520px){
+  html body.is-mobile #startScreen .diff-pills{flex-wrap:nowrap!important;gap:3px!important;overflow-x:auto!important}
+  html body.is-mobile #startScreen .diff-pill{padding:4px 5px!important;letter-spacing:0!important;min-width:0!important;font-size:9px!important}
+}
+@media (max-height:520px) and (max-width:760px){
+  html body.is-mobile #startScreen #btnCoopFromStart,html body.is-mobile #startScreen .map-nav button{padding-left:8px!important;padding-right:8px!important;letter-spacing:0!important;font-size:10px!important}
+}

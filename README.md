@@ -30,7 +30,8 @@
 
 ---
 
-## ✨ Novidades da v1.0.53
+## ✨ Novidades da v1.0.54
+- 📱 **Celular corrigido:** rolar a lista não constrói mais sem querer, a pista inteira fica visível e o painel da torre cabe na tela.
 - ⚖️ **Ascensões equilibradas:** as fracas ficaram úteis e a Estase deixou de dominar.
 - ☣️ **Bestiário ilustrado:** retrato de cada infectado e como derrotá-lo.
 - 💣 **Itens de campo novos:** minas, portais, barricadas e bombardeio.

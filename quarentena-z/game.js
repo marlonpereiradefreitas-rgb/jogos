@@ -4425,7 +4425,7 @@ function pickTower(key){
   G.placing=key;G.targeting=null;select(null);Snd.play('ui');
   if(IS_MOBILE)setSidebarMobileOpen(false);
   if(IS_MOBILE){
-    setHint('Toque no mapa para posicionar '+d.name+'. Verde = válido. Toque em Cancelar para desistir.');
+    setHint('Toque para construir '+d.name+', ou arraste e solte no verde.');
   } else {
     setHint('Clique no mapa para construir '+d.name+'. Verde = válido. ESC cancela (Shift mantém a construção).');
   }
@@ -4995,6 +4995,11 @@ function buildSidebar(){
       const dg=window.__qzTowerDrag;
       if(!dg)return;
       const distMoved=Math.hypot(e.clientX-dg.startX,e.clientY-dg.startY);
+      if(!dg.active&&dg.pointerType==='touch'){
+        const dx=e.clientX-dg.startX,dy=e.clientY-dg.startY;
+        if(Math.abs(dy)>8&&Math.abs(dy)>=Math.abs(dx)){window.__qzTowerDrag=null;return;} // está rolando a lista
+        if(dx>-24||Math.abs(dx)<Math.abs(dy)*1.4)return;
+      }
       if(!dg.active&&distMoved>10){
         const d=TOWERS[dg.key];
         if(!d||!Number.isFinite(G.money)||G.money<d.cost){
@@ -5305,6 +5310,7 @@ function hideEnd(){ $('endScreen').classList.add('hidden'); }
 
 /* --- reinício / início --- */
 function resetGame(seed){
+  if(IS_MOBILE)setTimeout(fitCanvas,60); // cada mapa tem um caminho: reenquadra
   if(!COOP.active||!COOP.isMultiplayer){COOP.sharedTechPerks=null;COOP.sharedCommander=null;}
   if(G._pendingRunTech){G.runTechPerks=G._pendingRunTech;G._pendingRunTech=null;}
   else if(COOP.active&&COOP.isMultiplayer&&COOP.sharedTechPerks){G.runTechPerks=COOP.sharedTechPerks;}
@@ -5471,9 +5477,24 @@ function fitCanvas(){
   // Escala uniforme com o mapa inteiro visível; o que sobra da tela vira moldura (nada de terreno estendido).
   const sc=Math.min(aw/W,ah/H);
   VIEW.scale=sc>0?sc:1;
+  let oy=(ah-H*VIEW.scale)*0.5;
+  if(IS_MOBILE&&PATH_LEN>0){
+    const box=el=>{const n=$(el);const r=n&&n.getBoundingClientRect?n.getBoundingClientRect():null;return r&&r.height>0&&r.height<ah/3?r:null;};
+    const tb=box('topbar'),bb=box('bottombar');
+    const top=tb?tb.top+tb.height+2:34,bot=ah-(bb?bb.top-2:ah-40);
+    let y0=H,y1=0;
+    for(let d=0;d<=PATH_LEN;d+=12){const q=pathPos(d);if(q.x<0||q.x>W)continue;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y;}
+    y0=Math.max(0,y0-30);y1=Math.min(H,y1+30);
+    if(y1>y0&&ah-top-bot>80){
+      VIEW.scale=Math.min(VIEW.scale,(ah-top-bot)/(y1-y0));
+      // centraliza no vão livre, sem afastar o mapa das bordas quando ele já cabe
+      const lo=top-y0*VIEW.scale,hi=ah-bot-y1*VIEW.scale;
+      oy=Math.max(lo,Math.min(hi,(ah-H*VIEW.scale)*0.5));
+    }
+  }
   if(window.QZ_TOWER_ART)window.QZ_TOWER_ART.setScale(Math.ceil(VIEW.scale*dpr*2)/2);
   VIEW.ox=(aw-W*VIEW.scale)*0.5;
-  VIEW.oy=(ah-H*VIEW.scale)*0.5;
+  VIEW.oy=oy;
   VIEW.padX=0;
   VIEW.padY=0;
   const targetW=Math.max(1,Math.round(aw*dpr)),targetH=Math.max(1,Math.round(ah*dpr));
@@ -7617,11 +7638,34 @@ function bindEvents(){
     });
   }
   // Unificação de captura de entrada via Pointer Events API (elimina delay de 300ms no mobile)
-  cv.addEventListener('pointermove',e=>updateMouse(e));
+  let touchAim=null;
+  cv.addEventListener('pointermove',e=>{
+    if(touchAim&&e.pointerId===touchAim.id){
+      if(!touchAim.moved&&Math.hypot(e.clientX-touchAim.x,e.clientY-touchAim.y)>12)touchAim.moved=true;
+      updateMouse(e,touchAim.moved);return;
+    }
+    updateMouse(e);
+  });
   cv.addEventListener('pointerleave',()=>{M.in=false;});
-  cv.addEventListener('pointerdown',e=>{ if(e.button===2){return;} Snd.unlockMobileAudio(); updateMouse(e); canvasClick(e); });
-  cv.addEventListener('pointerup',e=>updateMouse(e));
-  cv.addEventListener('pointercancel',()=>{M.in=false;});
+  cv.addEventListener('pointerdown',e=>{
+    if(e.button===2){return;}
+    Snd.unlockMobileAudio();
+    const bar=$('tacticalCallinBar');
+    if(IS_MOBILE&&bar&&bar.classList.contains('open'))return; // o toque só fecha o menu de táticas
+    updateMouse(e);
+    if(e.pointerType==='touch'&&(G.placing||G.targeting)){touchAim={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};return;}
+    canvasClick(e);
+  });
+  cv.addEventListener('pointerup',e=>{
+    if(touchAim&&e.pointerId===touchAim.id){
+      const moved=touchAim.moved;touchAim=null;
+      updateMouse(e,moved);
+      if(M.in)canvasClick(e);
+      return;
+    }
+    updateMouse(e);
+  });
+  cv.addEventListener('pointercancel',()=>{touchAim=null;M.in=false;});
   cv.addEventListener('contextmenu',e=>{e.preventDefault();cancelAll();});
 
   $('btnPlay').addEventListener('click',startGameOperation);
@@ -7799,7 +7843,7 @@ function init(){
 }
 
 // Pequena API para depuração/testes automatizados
-window.ZTD={simSnapshot,LOCK,setSpeed,G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
+window.ZTD={view:()=>VIEW,simSnapshot,LOCK,setSpeed,G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

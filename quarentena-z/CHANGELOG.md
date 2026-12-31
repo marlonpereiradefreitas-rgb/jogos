@@ -1,5 +1,15 @@
 # Changelog
 
+## [v1.0.54] — 2026-12-31
+
+### Correções no celular
+- Rolar a lista de torres com o dedo não inicia mais uma construção.
+- Construção por toque: tocar, ou arrastar para ajustar e soltar.
+- O mapa é reenquadrado para a pista não ficar sob as barras.
+- Gaveta de torres sem botões por cima; painel da torre com números e upgrades visíveis.
+- Dica de construção, relatório de fim de partida e dificuldades sem sobreposição ou corte.
+- Fechar o menu de táticas não seleciona mais o que está atrás.
+
 ## [v1.0.53] — 2026-12-31
 
 ### Equilíbrio das ascensões (medido em simulação)
