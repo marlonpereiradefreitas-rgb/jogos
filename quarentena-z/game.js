@@ -6732,7 +6732,7 @@ function refreshPanel(){
   const paths=TOWER_PATHS[t.key]||[];
   const chosen=t.pathLevels.findIndex(n=>n>0);
   const labels=['Linha 1 · Poder de Fogo','Linha 2 · Cadência & Tática','Linha 3 · Alcance & Tecnologia'];
-  h+='<div class="tp-lbl">Caminhos de Habilidade (Toque ou passe o mouse nos ícones)</div><div class="btd6-paths">';
+  h+='<div class="tp-lbl">Caminhos de Habilidade (toque nos ícones)</div><div class="btd6-paths">';
   for(let pi=0;pi<3;pi++){
     const lv=t.pathLevels[pi]||0;
     const locked=(chosen!==-1&&chosen!==pi)||t.paragon;
@@ -9146,7 +9146,7 @@ function bindEvents(){
       const keys=Object.keys(ZOMBIES);
       zGrid.innerHTML=keys.map(k=>{
         const z=ZOMBIES[k];
-        const unl=(ZOMBIE_META&&ZOMBIE_META.unlock&&ZOMBIE_META.unlock[k])||1;
+        const unl=WAVECFG.unlock[k]||1;
         const armPct=Math.round((z.armor||0)*100);
         const tags=[];
         if(z.boss)tags.push('🚨 CHEFE');

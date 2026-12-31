@@ -4362,3 +4362,33 @@ body.is-mobile:not(.menu-mode) #toast {
 
 /* A sala funciona em pé; o pedido para girar o aparelho aparece só quando a partida começa. */
 body:has(#coopModal:not(.hidden)) #rotateDeviceOverlay{display:none!important}
+
+/* =====================================================================
+   CELULAR: painel da torre fica entre a barra de cima e a de baixo
+   ===================================================================== */
+body.is-mobile #towerPanel:not(.hidden){position:fixed!important;top:calc(40px + env(safe-area-inset-top))!important;bottom:calc(46px + env(safe-area-inset-bottom))!important;height:auto!important;max-height:none!important;overflow-y:auto!important;width:min(250px,42vw)!important;-webkit-overflow-scrolling:touch;z-index:60}
+body.is-mobile:has(#towerPanel:not(.hidden)) #btnToggleSidebar{display:none!important}
+body.is-mobile #towerPanel .tp-portrait-wrap{display:none}
+body.is-mobile #towerPanel .btd6-head{flex-wrap:wrap;row-gap:4px}
+body.is-mobile #towerPanel .tp-title-col{flex:1 1 100%}
+
+/* Abas de três opções (Bestiário e Conta) em uma linha só */
+#bestiaryModal .coop-tabs-bar,#authModal .coop-tabs-bar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}
+#bestiaryModal .coop-tab-btn,#authModal .coop-tab-btn{min-width:0;padding-left:6px;padding-right:6px}
+
+/* Bestiário: cabeçalho e botão fixos, só o conteúdo rola */
+#bestiaryModal .bestiary-modal-card{display:flex!important;flex-direction:column;max-height:calc(100dvh - 16px)!important;overflow:hidden!important;box-sizing:border-box}
+#bestiaryModal .coop-tab-panel:not(.hidden){flex:1 1 auto;min-height:0;overflow-y:auto!important;max-height:none!important;-webkit-overflow-scrolling:touch}
+#bestiaryModal .hc-actions{flex:0 0 auto;margin-top:8px}
+@media (max-height:520px){
+  #bestiaryModal .bestiary-modal-card,#authModal .auth-modal-card{padding:8px 12px!important}
+  #bestiaryModal .coop-desc-sub,#bestiaryModal .coop-head-badge{display:none}
+  #bestiaryModal h2{font-size:1rem;margin:0 0 4px}
+  #bestiaryModal .coop-tab-btn{min-height:32px;font-size:.68rem}
+  #bestiaryModal .hc-actions{margin-top:4px}
+  #bestiaryModal .hc-actions .hc-btn{min-height:36px;padding:4px 12px}
+}
+body.is-mobile #towerPanel .tp-stats{grid-template-columns:auto auto auto auto!important;column-gap:6px!important;row-gap:2px!important;font-size:.72rem}
+body.is-mobile #towerPanel .tp-prio button{min-height:34px;padding:2px}
+body.is-mobile #towerPanel .tp-lbl{margin:4px 0 2px;font-size:.62rem}
+body.is-mobile:has(#towerPanel:not(.hidden)) #toast{left:calc(50% - min(125px,21vw))!important;max-width:48vw!important}
