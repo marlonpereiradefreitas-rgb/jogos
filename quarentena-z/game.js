@@ -392,7 +392,10 @@ const CFG = {
   waveBonusBase: 36,    // economia restrita: bônus base reduzido (era 48)
   waveBonusPer: 6,      // economia restrita: bônus por onda reduzido (era 8)
   victoryWave: 40,      // onda que dispara a tela de vitória (depois é modo infinito)
-  maxParts: 900         // limite de partículas
+  maxParts: 900,        // limite de partículas
+  comboWindow: 3,       // v1.0.28: segundos para encadear o próximo abate (Sequência de Abates)
+  comboBonusCap: 30,    // v1.0.28: teto do bônus de cada marco de sequência
+  perfectBonus: 0.25    // v1.0.28: bônus extra sobre a recompensa da onda sem perder vida
 };
 
 /* ---- Zumbis: todos os atributos ficam aqui (Hordas fortalecidas + Boss de Alta Velocidade) ---- */
@@ -2083,6 +2086,13 @@ function killZombie(z,killerTower){
     G.money+=z.reward; G.earned+=z.reward;
     FX.popup(z.x,z.y-14,'+'+z.reward,'#f2c230'); coinBump();
   }
+  G.combo=(G.combo||0)+1; G.comboT=CFG.comboWindow;
+  if(G.combo>=5&&G.combo%5===0){
+    const cb=Math.min(CFG.comboBonusCap,Math.round(G.combo*0.6));
+    G.money+=cb; G.earned+=cb; coinBump();
+    FX.popup(z.x,z.y-30,'SEQUÊNCIA x'+G.combo+' +'+cb,'#38bdf8',true);
+    Snd.play('power');
+  }
   FX.blood(z.x,z.y,z.D.boss?24:8,z.type==='toxic'?'#5fa020':'#8a1a14');
   Snd.play('die'); Snd.play('coin');
   const D=z.D;
@@ -2797,14 +2807,14 @@ function describeWave(n){
 }
 
 const WM = {
-  num:0, queue:[], clock:0, state:'idle', prep:null, total:0, done:0, pending:[],
+  num:0, queue:[], clock:0, state:'idle', prep:null, total:0, done:0, pending:[], lifeMark:0,
   reset(){this.num=0;this.queue.length=0;this.clock=0;this.state='idle';this.prep=null;this.total=0;this.done=0;this.pending.length=0;},
   send(){
     if(G.mode!=='play')return;
     this.num++; const list=buildWave(this.num);
     for(const e of list)this.queue.push({t:this.clock+.5+e.t,type:e.type,wave:this.num});
     this.queue.sort((a,b)=>a.t-b.t);
-    this.total+=list.length; this.pending.push(this.num); this.state='active'; this.prep=null;
+    this.total+=list.length; if(!this.pending.length)this.lifeMark=G.life; this.pending.push(this.num); this.state='active'; this.prep=null;
     const isBoss=(this.num%10===0&&this.num>=10)||this.num===15||this.num===25||this.num===35;
     let weather=null;
     if(this.num>=6){
@@ -2838,6 +2848,7 @@ const WM = {
   checkClear(){
     if(this.state!=='active'||this.queue.length>0||zombies.length>0)return;
     let bonus=0; for(const n of this.pending)bonus+=CFG.waveBonusBase+CFG.waveBonusPer*n;
+    if(this.lifeMark>0&&G.life>=this.lifeMark){const pb=Math.round(bonus*CFG.perfectBonus);bonus+=pb;FX.popup(W/2,H/2-40,'ONDA IMPECÁVEL +'+pb,'#2be3a1',true);}
     this.pending.length=0; G.money+=bonus; G.earned+=bonus; coinBump();
     let totalHeal=0;
     for(const t of towers)if(t.s.healBase)totalHeal+=Math.round(t.s.healBase);
@@ -4160,6 +4171,7 @@ function update(h){
   SecurityGuard.verifyVault();
   G.tick++;
   G.simT+=h;
+  if(G.comboT>0){G.comboT-=h;if(G.comboT<=0)G.combo=0;}
   if(callinState.napalm.cd>0)callinState.napalm.cd=Math.max(0,callinState.napalm.cd-h);
   if(callinState.overclock.cd>0)callinState.overclock.cd=Math.max(0,callinState.overclock.cd-h);
   if(callinState.barricade.cd>0)callinState.barricade.cd=Math.max(0,callinState.barricade.cd-h);
@@ -6994,7 +7006,7 @@ function resetGame(seed){
   else{G.runCmd=getLocalCommanderSnapshot();}
   G.seed=(seed>>>0)||(COOP.active&&COOP.seed?(COOP.seed>>>0):(((Math.random()*4294967296)>>>0)||1));seedRng(G.seed);G.tick=0;TID=0;COOP._towerSeq=0;CMDLOG.length=0;
   _coopAiTimer=0;_aiSeed=((G.seed^0x5a5a5a5a)>>>0)||1;
-  G.auto0=G.auto;ACC=0;G.replay=null;G.newAch=[];G.stats={bosses:0,leaks:0,paragons:0};G.banner=null;G.tips=null;
+  G.auto0=G.auto;ACC=0;G.replay=null;G.combo=0;G.comboT=0;G.newAch=[];G.stats={bosses:0,leaks:0,paragons:0};G.banner=null;G.tips=null;
   try{if(!localStorage.getItem('ztd_v19_tut'))G.tips=[[3,'Escolha uma torre na lista à direita e clique no mapa para construir.'],[30,'Clique numa torre construída para melhorá-la: são 3 caminhos de upgrade.'],[70,'Camuflados e voadores só são atacados por Radar e Drone.'],[140,'3 torres iguais no nível máximo do mesmo caminho formam uma ASCENSÃO.']];}catch(e){}
   const cmdB=getActiveCommanderBonuses();
   const extraMoney=getTechBonus('initial_coins')*50+(cmdB.startMoneyBonus||0);
@@ -9413,7 +9425,7 @@ function init(){
 }
 
 // Pequena API para depuração/testes automatizados
-window.ZTD={G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
+window.ZTD={G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

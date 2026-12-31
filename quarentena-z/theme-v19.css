@@ -4217,3 +4217,54 @@ body.is-mobile .coop-hud-widget.collapsed .coop-hud-sub {
   color: #cbd5e1;
   line-height: 1.45;
 }
+
+/* ===================== v1.0.28 — MOBILE: menu limpo (sem HUD da partida por cima) =====================
+   A regra `body.is-mobile #topbar{display:flex!important}` tinha a mesma especificidade de
+   `body.menu-mode #topbar{display:none}` e vencia por ordem, vazando a HUD e a barra de controles
+   para dentro do menu inicial em celulares. Aqui a regra de menu tem especificidade maior. */
+body.menu-mode.is-mobile #topbar,
+body.menu-mode.is-mobile #bottombar,
+body.menu-mode.is-mobile #sidebar,
+body.menu-mode.is-mobile #sidebarBackdrop,
+body.menu-mode.is-mobile #tacticalCallinBar,
+body.menu-mode.is-mobile #coopHudWidget,
+body.menu-mode.is-mobile .sidebar-toggle-tab,
+body.menu-mode.is-mobile .mobile-quick-bar {
+  display: none !important;
+}
+
+/* v1.0.28 — MOBILE PAISAGEM BAIXA (celulares deitados, altura <= 520px):
+   menu compacto, títulos em uma linha e barra de status sem quebra em 4 linhas. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .home-screen .home-shell { padding: 8px 12px !important; }
+  .home-status-pill {
+    white-space: nowrap; letter-spacing: 1px; font-size: 9px; padding: 4px 10px; gap: 6px;
+  }
+  .home-quick-stats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
+  .home-quick-stats::-webkit-scrollbar { display: none; }
+  .hq-pill { padding: 4px 9px; gap: 5px; flex: none; }
+  .hq-lbl { letter-spacing: 1px; font-size: 8.5px; white-space: nowrap; }
+  .hq-pill b { font-size: 11px; }
+  .home-body { gap: 10px !important; }
+  .home-left-col { gap: 8px !important; }
+  .menu-button { padding: 7px 12px !important; gap: 10px !important; border-radius: 8px; }
+  .mb-title {
+    font-size: 11.5px !important; letter-spacing: .4px !important; line-height: 1.15 !important;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .home-screen .mb-sub { display: none !important; }
+  .mb-ico { width: 30px !important; height: 30px !important; flex: none; }
+  .mb-arrow { flex: none; margin-left: 4px; }
+}
+
+/* v1.0.28 — MOBILE PARTIDA: mensagens de dica descem para abaixo da HUD (antes ficavam cortadas atrás dela). */
+body.is-mobile:not(.menu-mode) #toast {
+  top: 44px !important;
+  bottom: auto !important;
+  width: min(94%, 520px) !important;
+  max-width: 94% !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  z-index: 44 !important;
+}

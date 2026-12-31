@@ -14,7 +14,7 @@ const load = require('./harness.js');
 const btd6Towers = require('../modules/btd6-towers.js');
 const cloudDb = require('../modules/cloud-db.js');
 
-const T = load('./quarentena-z/game.js');
+const T = load(process.argv[2] || './quarentena-z/game.js');
 const Z = T.ZTD;
 const BTD = globalThis.QZ_BTD6_TOWERS;
 const CLOUD = globalThis.QZ_CLOUD_DB;

@@ -1,5 +1,22 @@
 # Changelog
 
+## [v1.0.28] — 2026-12-31
+
+### Mobile: menu e partida mais limpos + novas mecânicas de combate
+- **Correção do menu no celular (paisagem)**: a HUD da partida (vida, moedas, ondas, botões de Velocidade/Pausa) e a barra inferior apareciam por cima do menu inicial. Causa: uma regra de `theme-v19.css` tinha a mesma especificidade da regra de ocultar e vencia por ordem. Agora o menu oculta essas camadas com prioridade própria.
+- **Menu inicial compacto em celulares deitados (altura ≤ 520px)**: barra de status em uma linha, botões com títulos quebrando em até duas linhas (sem reticências), descrições secundárias ocultadas para caber sem sobreposição.
+- **Mensagens de dica na partida no celular**: descem para abaixo da HUD superior, deixando de ficar cortadas atrás dos botões `Configurações` e `HOME`.
+
+### Mecânicas
+- **Sequência de Abates**: cada abate feito até 3 segundos após o anterior encadeia uma sequência. A cada 5 abates seguidos, a base paga um bônus em moedas (`0,6 × sequência`, limitado a 30) e aparece o aviso `SEQUÊNCIA xN`.
+- **Onda Impecável**: se a base não perder vida durante a onda, o bônus de conclusão ganha +25% (aviso `ONDA IMPECÁVEL`).
+- Ambas são determinísticas: o save por replay continua reproduzindo a partida exatamente.
+
+### Técnico
+- Novo teste `tools/test-v1028.js` (sequência, expiração, bônus de onda, determinismo), incluído na CI (`test.yml`).
+- Cache do PWA atualizado para `quarentena-z-v19-40` (os navegadores e apps instalados recebem a nova versão).
+- Versão do pacote: `1.0.28` (raiz e `quarentena-z/`).
+
 ## [v1.0.7] — 2026-11-16
 
 ### Enquadramento de Tela e Correção do Rodapé (Sem Cortes)
