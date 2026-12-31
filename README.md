@@ -23,20 +23,20 @@
 |---|---|
 | **PC (Windows, Mac, Linux)** | Abra o [link do jogo](https://marlonpereiradefreitas-rgb.github.io/jogos/) no navegador ou baixe o instalador para Windows na [página de releases](https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest). |
 | **Celular (Android e iOS)** | Abra o link no navegador e toque em **📲 INSTALAR JOGO** no menu inicial (no iOS: *Compartilhar → Adicionar à Tela de Início*). Use o aparelho na **horizontal**. |
-| **Co-op 2–4 jogadores** | Em **Modo Cooperativo**, crie uma sala com código ou entre em uma sala existente. |
+| **Co-op 2–4 jogadores** | Em **Modo Cooperativo**, crie uma sala e toque em **📨 Convidar amigo**. O link já leva o seu amigo para dentro da sala. |
 
 ### Downloads para Windows
 - **Instalador (.exe) e versão portátil (.exe):** na página de releases, sempre a versão mais recente: [releases/latest](https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest)
 
 ---
 
-## ✨ Novidades da v1.0.28
+## ✨ Novidades da v1.0.29
 
-- **📱 Menu no celular corrigido:** a HUD e os botões da partida não aparecem mais por cima do menu inicial.
-- **📱 Menu compacto para celular deitado:** títulos legíveis, sem sobreposição e sem cortes, mesmo em telas de 667×375.
-- **📱 Dicas da partida abaixo da HUD:** as mensagens não ficam mais escondidas atrás dos botões do topo.
-- **⚔️ Sequência de Abates:** abates seguidos em até 3 segundos encadeiam uma sequência; a cada 5 abates, a base paga um bônus em moedas.
-- **🛡️ Onda Impecável:** concluir uma onda sem perder vida da base rende +25% no bônus da onda.
+- **🤝 Salas online refeitas:** a partida agora segue o relógio de quem criou a sala, então todos veem o mesmo jogo, inclusive em velocidade 2x e 3x.
+- **🔗 Convite por link:** envie o link da sala pelo WhatsApp; quem abre já entra.
+- **📶 Queda e retorno:** a conexão se refaz sozinha, e quem cai pode voltar no meio da partida.
+- **🎨 Tela de sala nova:** feita para PC, celular deitado e em pé.
+- **🐞 Correções:** Bestiário que não abria, painel da torre e tela de fim de jogo cortados no celular.
 
 Histórico completo em [quarentena-z/CHANGELOG.md](quarentena-z/CHANGELOG.md).
 

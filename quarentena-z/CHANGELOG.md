@@ -1,5 +1,30 @@
 # Changelog
 
+## [v1.0.29] — 2026-12-31
+
+### Salas online
+- **Sincronização pelo relógio do Host** (`modules/coop-lockstep.js`): o convidado pede o comando, o Host valida e carimba o tick, e todos aplicam no mesmo passo. Antes cada aparelho avançava sozinho e as partidas se separavam.
+- Velocidade, pausa, onda automática e reinício valem para todos.
+- Entrada ou retorno no meio da partida reconstrói o jogo pelo histórico de comandos.
+- Comandantes da IA passam a existir em todos os aparelhos.
+- Voltar de outro aplicativo não derruba mais a entrada na sala.
+- Conexão sem resposta (troca de Wi-Fi para 4G) é detectada e refeita.
+- O Host detecta a queda de um aliado, e o convidado é avisado quando a sala é encerrada.
+- Servidor de sala extra na porta 443.
+- Os dois lados precisam estar na v1.0.29.
+
+### Telas
+- Tela de sala redesenhada, com convite por link (`?sala=QZ-XXXXXX`) e indicação real do estado da rede.
+- Celular: painel da torre entre as barras, tela de fim de jogo inteira e abas do Bestiário e da Conta em uma linha.
+
+### Correções
+- O Bestiário não abria (`ZOMBIE_META is not defined`).
+- Contagens atualizadas: 26 torres e 22 classes de infectados.
+
+### Testes
+- `tools/test-lockstep.js` na CI.
+- `tools/e2e-salas.js`: dois ou três navegadores reais contra um broker local.
+
 ## [v1.0.28] — 2026-12-31
 
 ### Mobile: menu e partida mais limpos + novas mecânicas de combate

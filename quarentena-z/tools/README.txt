@@ -9,3 +9,5 @@ Ferramentas de teste (precisam de Node.js; não precisam de navegador):
                                              telas, conquistas, HUD, construir, salvar/recarregar/continuar, derrota.
                                              Ex.: node tools/test-browser.js http://localhost:8123/index.html
 Observação: os testes simulados chamam update(1/60), o mesmo passo fixo do jogo.
+  node tools/test-lockstep.js                sincronização das salas online (sem navegador)
+  node tools/e2e-salas.js                    salas online em navegadores reais (precisa de playwright e ws)
