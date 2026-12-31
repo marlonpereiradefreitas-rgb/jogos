@@ -154,7 +154,7 @@ body:not(.menu-mode) #rankScreen {
   padding:5px 4px 6px;background:var(--panel2);border:2px solid var(--line);gap:1px;
 }
 .tcard.sel{border-color:var(--gold);box-shadow:0 0 8px rgba(242,194,48,.5)}
-.tcard .ticon{width:48px;height:48px;image-rendering:pixelated}
+.tcard .ticon{width:52px;height:52px}
 .tcard .tname{font-size:12px;font-weight:bold;line-height:1.1}
 .tcard .tcost{color:var(--gold);font-weight:bold;font-size:13px}
 .tcard .tcost::before{content:"● ";color:var(--gold)}

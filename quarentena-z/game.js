@@ -946,698 +946,21 @@ function nearestPathProg(x,y){ // progresso (distância ao longo do caminho) do 
 let BG = null;
 const BG_PAD_X = 360;
 const BG_PAD_Y = 120;
+const BG_SCALE=(Math.min(window.innerWidth||1280,window.innerHeight||720)<=600)?1.5:2;
 function buildBackground(){
-  const bgSkin=(MAPS[activeMap]&&MAPS[activeMap].skin)||activeMap;
-  const c=document.createElement('canvas'); c.width=W+BG_PAD_X*2; c.height=H+BG_PAD_Y*2; const g=c.getContext('2d');
-  g.translate(BG_PAD_X,BG_PAD_Y);
-  const rng=mulberry32(20261028 + (Object.keys(MAPS).indexOf(activeMap)+1)*137);
-  const extRng=mulberry32(20269991 + (Object.keys(MAPS).indexOf(activeMap)+1)*251);
-  const rr=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));};
-
-  // Paleta e estilo de pista exclusivos para cada um dos 18 mapas
-  const mapThemes={
-    four:       {bg0:'#252c34',bg1:'#14191f',patches:['#2e3740','#1d242b','#353f49'],curb:'#11151a',edge:'#64748b',road:'#2b323b',lane:'#363f4a',detail:'#facc15',roadStyle:'urban'},
-    forest:     {bg0:'#1a3620',bg1:'#0d1e11',patches:['#24472b','#142b19','#2f5733'],curb:'#142416',edge:'#4d3822',road:'#664b30',lane:'#7a5b3b',detail:'#a88e58',roadStyle:'dirt'},
-    industrial: {bg0:'#332822',bg1:'#1c1512',patches:['#40322a','#261d18','#4a3a30'],curb:'#171210',edge:'#eab308',road:'#333638',lane:'#43474a',detail:'#f59e0b',roadStyle:'hazard'},
-    metro:      {bg0:'#131e30',bg1:'#090f19',patches:['#1b2940','#0e1624','#22334f'],curb:'#080c14',edge:'#38bdf8',road:'#1b222c',lane:'#252f3d',detail:'#38bdf8',roadStyle:'rails'},
-    highway:    {bg0:'#783f24',bg1:'#472211',patches:['#8c4c2d','#5e2f18','#9e5936'],curb:'#3b1d0e',edge:'#d6b88e',road:'#2d2f33',lane:'#3b3e44',detail:'#facc15',roadStyle:'highway'},
-    suburbio:   {bg0:'#2f5e29',bg1:'#1d3d19',patches:['#3b7034','#254d20','#46803e'],curb:'#cbd5e1',edge:'#94a3b8',road:'#475569',lane:'#56657a',detail:'#f8fafc',roadStyle:'suburb'},
-    clareira:   {bg0:'#281e42',bg1:'#140e24',patches:['#342754','#1d1533','#413166'],curb:'#1e1b2e',edge:'#a8a29e',road:'#57534e',lane:'#78716c',detail:'#c084fc',roadStyle:'cobble'},
-    ferrovia:   {bg0:'#4d3e2e',bg1:'#2e241a',patches:['#5c4a38','#3b2f22','#6b5742'],curb:'#211a12',edge:'#78716c',road:'#44403c',lane:'#57534e',detail:'#f59e0b',roadStyle:'rails'},
-    espiral:    {bg0:'#2e2816',bg1:'#17140a',patches:['#3d351d','#241f10','#4a4023'],curb:'#141108',edge:'#facc15',road:'#383322',lane:'#4a432d',detail:'#fde047',roadStyle:'hazard'},
-    cruzamento: {bg0:'#1b362c',bg1:'#0f211a',patches:['#244539','#152b23','#2d5446'],curb:'#1e293b',edge:'#cbd5e1',road:'#334155',lane:'#475569',detail:'#38bdf8',roadStyle:'viaduct'},
-    porto:      {bg0:'#162c40',bg1:'#0b1724',patches:['#1e3a52','#102233','#254663'],curb:'#0c1622',edge:'#eab308',road:'#334155',lane:'#475569',detail:'#38bdf8',roadStyle:'dock'},
-    artico:     {bg0:'#c8e3f6',bg1:'#88b3d4',patches:['#dcf0fc','#a3cae6','#e8f6ff'],curb:'#1e293b',edge:'#f97316',road:'#2b394a',lane:'#394b61',detail:'#7dd3fc',roadStyle:'arctic'},
-    pantano:    {bg0:'#263314',bg1:'#141c09',patches:['#32421b','#1c260e','#3f5223'],curb:'#291d12',edge:'#785536',road:'#4a331f',lane:'#5c4028',detail:'#a3e635',roadStyle:'boardwalk'},
-    zigzag:     {bg0:'#3d3024',bg1:'#211912',patches:['#4d3d2e','#2e231a','#594736'],curb:'#8c734b',edge:'#b59b6d',road:'#3f3a34',lane:'#4f4942',detail:'#d6c39c',roadStyle:'trench'},
-    aneis:      {bg0:'#38181b',bg1:'#1c0b0d',patches:['#4a2024','#291114','#59272c'],curb:'#18181b',edge:'#f59e0b',road:'#3f3f46',lane:'#52525b',detail:'#38bdf8',roadStyle:'forge'},
-    laboratorio:{bg0:'#16303b',bg1:'#0b1921',patches:['#1e3f4d','#10242e','#254d5e'],curb:'#064e3b',edge:'#2be3a1',road:'#0f172a',lane:'#1e293b',detail:'#38bdf8',roadStyle:'circuit'},
-    cratera:    {bg0:'#240e0a',bg1:'#0f0503',patches:['#33140e','#1a0906','#421a12'],curb:'#450a0a',edge:'#f97316',road:'#261c1a',lane:'#362825',detail:'#fde047',roadStyle:'lava'},
-    labirinto:  {bg0:'#241a36',bg1:'#120c1c',patches:['#302347','#1a1229','#3d2c59'],curb:'#1a1126',edge:'#a855f7',road:'#352c47',lane:'#463b5c',detail:'#e879f9',roadStyle:'crypt'}
-  };
-  const th=mapThemes[activeMap]||mapThemes.four;
-
-  // 1. Base do terreno com gradiente radial e manchas orgânicas (cobrindo área principal + extensão widescreen mobile)
-  const baseGrd=g.createRadialGradient(W*.48,H*.45,40,W*.5,H*.5,(W+BG_PAD_X*2)*.62);
-  baseGrd.addColorStop(0,th.bg0);baseGrd.addColorStop(1,th.bg1);
-  g.fillStyle=baseGrd;g.fillRect(-BG_PAD_X,-BG_PAD_Y,W+BG_PAD_X*2,H+BG_PAD_Y*2);
-
-  for(let i=0;i<90;i++){
-    const px=rng()*W,py=rng()*H,rx=24+rng()*65,ry=16+rng()*45;
-    g.fillStyle=th.patches[(rng()*th.patches.length)|0];
-    g.globalAlpha=.34+rng()*.28;
-    g.beginPath();g.ellipse(px,py,rx,ry,rng()*3.14,0,6.283);g.fill();
+  const c=document.createElement('canvas');
+  c.width=Math.round((W+BG_PAD_X*2)*BG_SCALE);c.height=Math.round((H+BG_PAD_Y*2)*BG_SCALE);
+  const g=c.getContext('2d');
+  g.setTransform(BG_SCALE,0,0,BG_SCALE,BG_PAD_X*BG_SCALE,BG_PAD_Y*BG_SCALE);
+  const idx=Object.keys(MAPS).indexOf(activeMap)+1;
+  if(window.QZ_MAP_ART){
+    window.QZ_MAP_ART.paint({g,id:activeMap,map:MAPS[activeMap]||MAPS.four,W,H,PADX:BG_PAD_X,PADY:BG_PAD_Y,
+      rng:mulberry32(20261028+idx*137),extRng:mulberry32(20269991+idx*251),PATH_PTS,PATH_LEN,pathPos,distToPath});
   }
-  for(let i=0;i<75;i++){
-    const px=-BG_PAD_X+extRng()*(W+BG_PAD_X*2),py=-BG_PAD_Y+extRng()*(H+BG_PAD_Y*2);
-    if(px>=0&&px<=W&&py>=0&&py<=H)continue;
-    const rx=26+extRng()*68,ry=18+extRng()*46;
-    g.fillStyle=th.patches[(extRng()*th.patches.length)|0];
-    g.globalAlpha=.34+extRng()*.28;
-    g.beginPath();g.ellipse(px,py,rx,ry,extRng()*3.14,0,6.283);g.fill();
-  }
-  g.globalAlpha=1;
-
-  // Grão fino de superfície
-  for(let i=0;i<1100;i++){
-    const gx=rng()*W,gy=rng()*H;
-    g.fillStyle=rng()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.12)';
-    g.fillRect(gx,gy,rng()<.3?3:2,2);
-  }
-  for(let i=0;i<700;i++){
-    const gx=-BG_PAD_X+extRng()*(W+BG_PAD_X*2),gy=-BG_PAD_Y+extRng()*(H+BG_PAD_Y*2);
-    g.fillStyle=extRng()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.12)';
-    g.fillRect(gx,gy,extRng()<.3?3:2,2);
-  }
-
-  // 1B. Texturas de solo exclusivas de cada mapa (antes da pista)
-  if(activeMap==='four'){
-    for(let y=64;y<H;y+=128){rr(0,y,W,2,'rgba(255,255,255,.05)');rr(0,y+2,W,1,'rgba(0,0,0,.35)');}
-    for(let x=80;x<W;x+=160){rr(x,0,2,H,'rgba(255,255,255,.05)');rr(x+2,0,1,H,'rgba(0,0,0,.35)');}
-  } else if(activeMap==='suburbio'){
-    // Lotes gramados residenciais com cercas brancas e piscinas azuis
-    for(const [lx,ly,lw,lh] of [[28,28,125,115],[340,28,155,110],[535,28,135,120],[28,365,155,225],[655,355,155,235]]){
-      g.fillStyle='rgba(74,145,62,.35)';g.fillRect(lx,ly,lw,lh);
-      g.strokeStyle='rgba(241,245,249,.45)';g.lineWidth=1.5;g.setLineDash([6,4]);g.strokeRect(lx,ly,lw,lh);g.setLineDash([]);
-    }
-    // Duas piscinas residenciais iluminadas
-    for(const [px,py,pw,ph] of [[68,48,54,32],[695,495,62,36]]){
-      if(distToPath(px+pw/2,py+ph/2)>46){
-        rr(px-3,py-3,pw+6,ph+6,'#e2e8f0');rr(px,py,pw,ph,'#0ea5e9');rr(px+4,py+4,pw-8,ph-8,'#38bdf8');
-      }
-    }
-  } else if(activeMap==='forest'){
-    // Folhas de outono e clareiras de musgo
-    for(let i=0;i<150;i++){
-      const x=rng()*W,y=rng()*H;
-      if(distToPath(x,y)>38){
-        g.fillStyle=rng()<.35?'rgba(217,119,6,.32)':rng()<.7?'rgba(77,124,15,.35)':'rgba(34,84,42,.4)';
-        g.beginPath();g.ellipse(x,y,4+rng()*9,3+rng()*6,rng()*3,0,6.283);g.fill();
-      }
-    }
-  } else if(activeMap==='clareira'){
-    // Círculos místicos e névoa violeta ao redor do lago
-    for(let r=130;r<=260;r+=65){
-      g.strokeStyle='rgba(192,132,252,.14)';g.lineWidth=1.5;
-      g.beginPath();g.arc(405,310,r,0,6.283);g.stroke();
-    }
-  } else if(activeMap==='industrial'){
-    // Dutos industriais no chão e manchas de óleo
-    for(let y=48;y<H;y+=96){rr(0,y,W,1,'rgba(255,255,255,.06)');rr(0,y+1,W,1,'rgba(0,0,0,.45)');}
-    for(let i=0;i<14;i++){
-      const ox=rng()*W,oy=rng()*H;
-      if(distToPath(ox,oy)>45){g.fillStyle='rgba(10,10,12,.55)';g.beginPath();g.ellipse(ox,oy,14+rng()*14,8+rng()*9,rng()*3,0,6.283);g.fill();}
-    }
-  } else if(activeMap==='ferrovia'){
-    // Linhas férreas auxiliares paralelas atravessando o pátio
-    for(const ry of [62, 562]){
-      rr(20,ry-6,760,12,'#29221a');
-      for(let tx=28;tx<770;tx+=14)rr(tx,ry-5,4,10,'#4a3728');
-      rr(20,ry-3,760,2,'#94a3b8');rr(20,ry+2,760,2,'#94a3b8');
-    }
-  } else if(activeMap==='espiral'){
-    // Teia octogonal de contenção amarela/preta
-    g.strokeStyle='rgba(250,204,21,.12)';g.lineWidth=1.5;
-    for(let r=60;r<=320;r+=52){g.beginPath();g.arc(450,320,r,0,6.283);g.stroke();}
-  } else if(activeMap==='metro'){
-    // Ladrilhos táticos de estação subterrânea, canaletas de drenagem e iluminação neon de plataforma
-    for(let y=32;y<H;y+=64){rr(0,y,W,1,'#293548');rr(0,y+1,W,1,'rgba(0,0,0,.45)');}
-    for(let x=48;x<W;x+=96){rr(x,0,1,H,'#222d3d');rr(x+1,0,1,H,'rgba(0,0,0,.4)');}
-    for(let i=0;i<10;i++){
-      const x=36+i*94;
-      rr(x,10,46,6,'#0f172a');rr(x+2,12,42,3,'rgba(56,189,248,.75)');
-      rr(x,H-18,46,6,'#0f172a');rr(x+2,H-16,42,3,'rgba(56,189,248,.55)');
-    }
-    // Faixas amarelas de segurança de embarque nas plataformas subterrâneas
-    for(const [px,py,pw,ph] of [[175,55,120,34],[380,545,115,32],[565,95,125,34]]){
-      if(distToPath(px+pw/2,py+ph/2)>44){
-        rr(px,py,pw,ph,'#1e293b');
-        g.strokeStyle='#38bdf8';g.lineWidth=1;g.strokeRect(px,py,pw,ph);
-        for(let sx=px+4;sx<px+pw-6;sx+=10)rr(sx,py+ph-5,6,3,'#facc15');
-      }
-    }
-  } else if(activeMap==='cruzamento'){
-    // Canteiros verdes de rodovia expressa e faixas de drenagem
-    for(let x=64;x<W;x+=128)rr(x,0,1,H,'rgba(148,163,184,.08)');
-    for(let y=64;y<H;y+=128)rr(0,y,W,1,'rgba(148,163,184,.08)');
-  } else if(activeMap==='highway'){
-    // Falésias e estratos de cânion vermelho-terracota
-    for(let i=0;i<65;i++){
-      const x=rng()*W,y=rng()*H;
-      if(distToPath(x,y)>36){
-        g.strokeStyle=rng()<.5?'rgba(254,215,170,.22)':'rgba(67,20,7,.45)';
-        g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+16+rng()*28,y+(rng()-.5)*6);g.stroke();
-      }
-    }
-  } else if(activeMap==='zigzag'){
-    // Crateras de artilharia no campo de batalha e marcas de lama
-    for(let i=0;i<18;i++){
-      const cx=40+rng()*(W-140),cy=40+rng()*(H-80);
-      if(distToPath(cx,cy)>44){
-        g.fillStyle='rgba(15,12,10,.55)';g.beginPath();g.ellipse(cx,cy,14+rng()*10,10+rng()*7,0,0,6.283);g.fill();
-        g.strokeStyle='rgba(120,100,75,.35)';g.lineWidth=2;g.stroke();
-      }
-    }
-  } else if(activeMap==='aneis'){
-    // Nervuras radiais de aço do Coliseu Nuclear convergindo para o reator central (450,320)
-    g.strokeStyle='rgba(245,158,11,.22)';g.lineWidth=3;
-    for(let a=0;a<6.283;a+=Math.PI/6){
-      g.beginPath();g.moveTo(450+Math.cos(a)*55,320+Math.sin(a)*55);
-      g.lineTo(450+Math.cos(a)*340,320+Math.sin(a)*340);g.stroke();
-    }
-  } else if(activeMap==='laboratorio'){
-    // Piso modular hexagonal/cibernético verde-ciano de laboratório
-    for(let y=32;y<H;y+=48)rr(0,y,W,1,'rgba(43,227,161,.16)');
-    for(let x=32;x<W;x+=48)rr(x,0,1,H,'rgba(56,189,248,.16)');
-  } else if(activeMap==='cratera'){
-    // Veios de magma incandescente cortando a rocha obsidiana
-    for(let i=0;i<95;i++){
-      const x=rng()*W,y=rng()*H;
-      if(distToPath(x,y)>36){
-        g.strokeStyle=rng()<.55?'rgba(249,115,22,.6)':'rgba(253,224,71,.45)';
-        g.lineWidth=rng()<.4?2.2:1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+10+rng()*22,y+(rng()-.5)*16);g.stroke();
-      }
-    }
-  } else if(activeMap==='labirinto'){
-    // Lajes de catacumba arcana e círculos rúnicos roxos no chão
-    for(let y=40;y<H;y+=40)rr(0,y,W,1,'rgba(168,85,247,.12)');
-    for(let x=40;x<W;x+=40)rr(x,0,1,H,'rgba(168,85,247,.12)');
-    for(const [rx,ry] of [[210,165],[455,165],[285,475],[615,475]]){
-      if(distToPath(rx,ry)>42){
-        g.strokeStyle='rgba(232,121,249,.35)';g.lineWidth=1.5;
-        g.beginPath();g.arc(rx,ry,22,0,6.283);g.stroke();
-        g.beginPath();g.arc(rx,ry,14,0,6.283);g.stroke();
-      }
-    }
-  } else if(activeMap==='pantano'){
-    // Poças de lodo ácido borbulhante espalhadas pelo manguezal
-    for(let i=0;i<22;i++){
-      const x=rng()*W,y=rng()*H;
-      if(distToPath(x,y)>44){
-        const rx=12+rng()*18,ry=8+rng()*12;
-        const pg=g.createRadialGradient(x,y,2,x,y,rx);
-        pg.addColorStop(0,'rgba(163,230,53,.55)');pg.addColorStop(.65,'rgba(77,124,15,.35)');pg.addColorStop(1,'rgba(20,40,10,0)');
-        g.fillStyle=pg;g.beginPath();g.ellipse(x,y,rx,ry,rng(),0,6.283);g.fill();
-      }
-    }
-  } else if(activeMap==='artico'){
-    // Placas de gelo translúcido e fendas glaciais azul-profundo
-    for(let i=0;i<80;i++){
-      const x=rng()*W,y=rng()*H;
-      if(distToPath(x,y)>38){
-        g.strokeStyle=rng()<.5?'rgba(255,255,255,.55)':'rgba(2,132,199,.35)';
-        g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+12+rng()*22,y+(rng()-.5)*12);g.stroke();
-      }
-    }
-  }
-
-  // 2. Zonas Bloqueadas (Lago Místico, Bacias Portuárias, Gelo, Lodo Ácido, Reator Nuclear, Crio-Tanques e Caldeiras de Lava)
-  for(const [bx,by,bw,bh] of (MAPS[activeMap].blocked||[])){
-    const cx=bx+bw/2,cy=by+bh/2;
-    g.fillStyle='rgba(0,0,0,.52)';g.beginPath();g.roundRect?g.roundRect(bx-10,by-10,bw+20,bh+20,18):g.fillRect(bx-10,by-10,bw+20,bh+20);g.fill();
-    g.fillStyle=activeMap==='cratera'?'#450a0a':activeMap==='artico'?'#bae6fd':activeMap==='laboratorio'?'#0f172a':activeMap==='pantano'?'#365314':activeMap==='aneis'?'#27272a':activeMap==='clareira'?'#312e81':'#475569';
-    g.beginPath();g.roundRect?g.roundRect(bx-6,by-6,bw+12,bh+12,14):g.fillRect(bx-6,by-6,bw+12,bh+12);g.fill();
-    const wg=g.createRadialGradient(cx-bw*.15,cy-bh*.15,6,cx,cy,Math.max(bw,bh)*.75);
-    if(activeMap==='cratera'){
-      wg.addColorStop(0,'#fef08a');wg.addColorStop(.32,'#f97316');wg.addColorStop(.72,'#dc2626');wg.addColorStop(1,'#450a0a');
-    } else if(activeMap==='artico'){
-      wg.addColorStop(0,'#f0f9ff');wg.addColorStop(.5,'#7dd3fc');wg.addColorStop(1,'#0369a1');
-    } else if(activeMap==='laboratorio'){
-      wg.addColorStop(0,'#a7f3d0');wg.addColorStop(.45,'#10b981');wg.addColorStop(1,'#064e3b');
-    } else if(activeMap==='pantano'){
-      wg.addColorStop(0,'#bef264');wg.addColorStop(.5,'#65a30d');wg.addColorStop(1,'#1a2e05');
-    } else if(activeMap==='aneis'){
-      wg.addColorStop(0,'#e0f2fe');wg.addColorStop(.4,'#38bdf8');wg.addColorStop(.8,'#0284c7');wg.addColorStop(1,'#1e1b4b');
-    } else if(activeMap==='clareira'){
-      wg.addColorStop(0,'#67e8f9');wg.addColorStop(.5,'#0284c7');wg.addColorStop(1,'#1e1b4b');
-    } else {
-      wg.addColorStop(0,'#0284c7');wg.addColorStop(.6,'#075985');wg.addColorStop(1,'#082f49');
-    }
-    g.fillStyle=wg;
-    g.beginPath();g.roundRect?g.roundRect(bx,by,bw,bh,10):g.fillRect(bx,by,bw,bh);g.fill();
-
-    // Detalhes internos específicos da zona bloqueada de cada mapa
-    if(activeMap==='porto'){
-      // Barcos rebocadores/chatas atracados nas bacias do porto
-      rr(cx-24,cy-45,48,90,'#1e293b');rr(cx-20,cy-40,40,80,'#334155');
-      rr(cx-14,cy-28,28,24,'#dc2626');rr(cx-14,cy+4,28,24,'#2563eb');
-      rr(cx-10,cy-6,20,10,'#f8fafc');
-    } else if(activeMap==='clareira'){
-      // Píer de madeira místico avançando sobre o lago central
-      rr(bx,cy-12,48,24,'#5c4028');
-      for(let px=bx+4;px<bx+46;px+=7)rr(px,cy-11,4,22,'#7c5836');
-    } else if(activeMap==='laboratorio'){
-      // Cápsulas criogênicas circulares brilhantes dentro dos tanques
-      for(const py of [by+50, by+bh-50]){
-        g.strokeStyle='#a7f3d0';g.lineWidth=2;g.beginPath();g.arc(cx,py,24,0,6.283);g.stroke();
-        g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(cx-6,py-6,8,0,6.283);g.fill();
-      }
-    } else if(activeMap==='aneis'){
-      // Bobina de fusão nuclear no centro dos Anéis de Aço
-      g.strokeStyle='#fde047';g.lineWidth=2.5;g.beginPath();g.arc(cx,cy,26,0,6.283);g.stroke();
-      g.fillStyle='#ffffff';g.beginPath();g.arc(cx,cy,10,0,6.283);g.fill();
-    } else if(activeMap==='pantano'){
-      // Bolhas ácidas e barris bio-tóxicos afundados no charco
-      for(let b=0;b<6;b++){
-        g.fillStyle='rgba(217,249,157,.65)';g.beginPath();g.arc(bx+25+b*20,cy+((b%2)*30-15),5+(b%3)*3,0,6.283);g.fill();
-      }
-    } else {
-      g.strokeStyle=activeMap==='cratera'?'rgba(254,240,138,.55)':'rgba(186,230,253,.35)';g.lineWidth=1.3;
-      for(let ry=by+14;ry<by+bh-10;ry+=16){
-        g.beginPath();g.moveTo(bx+12,ry);g.quadraticCurveTo(cx,ry+(ry%32===0?5:-5),bx+bw-12,ry);g.stroke();
-      }
-    }
-    g.strokeStyle=th.edge;g.lineWidth=2.5;g.strokeRect(bx,by,bw,bh);
-  }
-
-  // 3. Traçado Principal da Estrada / Caminho com Textura Exclusiva por Mapa (estendido até a borda widescreen)
-  g.lineJoin='round';g.lineCap='round';
-  const strokePath=(col,w,dash)=>{
-    g.beginPath();g.moveTo(-BG_PAD_X-20,PATH_PTS[0][1]);
-    for(let i=0;i<PATH_PTS.length;i++)g.lineTo(PATH_PTS[i][0],PATH_PTS[i][1]);
-    g.strokeStyle=col;g.lineWidth=w;
-    if(dash)g.setLineDash(dash);else g.setLineDash([]);
-    g.stroke();g.setLineDash([]);
-  };
-  strokePath('rgba(0,0,0,.48)',70);
-  strokePath(th.curb,62);
-  strokePath(th.edge,56);
-  strokePath(th.road,48);
-  strokePath(th.lane,34);
-
-  const tmp={};
-  if(th.roadStyle==='rails'){
-    // Dormentes de madeira e trilhos de aço ferroviários/metrô
-    for(let d=10;d<PATH_LEN;d+=18){
-      pathPos(d,tmp);
-      g.save();g.translate(tmp.x,tmp.y);g.rotate(Math.atan2(tmp.dy,tmp.dx));
-      rr(-3,-19,6,38,'#1c1917');rr(-2,-18,3,36,'#4a3728');
-      rr(-3,-12,6,2.2,'#cbd5e1');rr(-3,10,6,2.2,'#cbd5e1');
-      g.restore();
-    }
-    if(activeMap==='metro')strokePath('rgba(56,189,248,.45)',2,[10,14]);
-  } else if(th.roadStyle==='boardwalk'){
-    // Passarela de tábuas de madeira suspensa sobre o pântano
-    for(let d=8;d<PATH_LEN;d+=14){
-      pathPos(d,tmp);
-      g.save();g.translate(tmp.x,tmp.y);g.rotate(Math.atan2(tmp.dy,tmp.dx));
-      rr(-4,-24,8,48,'#3b2614');rr(-3,-22,5,44,'#6b482a');
-      rr(-2,-24,3,3,'#a3e635');rr(-2,21,3,3,'#a3e635');
-      g.restore();
-    }
-  } else if(th.roadStyle==='trench'){
-    // Trincheira militar fortificada com sacos de areia nas duas bordas e tábuas de piso
-    strokePath('rgba(30,25,20,.55)',20,[8,8]);
-    for(let d=14;d<PATH_LEN;d+=22){
-      pathPos(d,tmp);
-      g.save();g.translate(tmp.x,tmp.y);g.rotate(Math.atan2(tmp.dy,tmp.dx));
-      rr(-6,-28,12,6,'#a89068');rr(-5,-27,10,4,'#c2ab82');
-      rr(-6,22,12,6,'#a89068');rr(-5,23,10,4,'#c2ab82');
-      g.restore();
-    }
-  } else if(th.roadStyle==='cobble'){
-    // Calçamento de pedras místicas na Clareira dos Corvos
-    strokePath('rgba(214,211,209,.28)',26,[10,8]);
-    strokePath('rgba(192,132,252,.45)',2,[6,12]);
-  } else if(th.roadStyle==='circuit'){
-    // Trilha cibernética de laboratório com feixes neon duplos
-    strokePath('rgba(43,227,161,.55)',26,[18,10]);
-    strokePath('#38bdf8',2.5);
-  } else if(th.roadStyle==='lava'){
-    // Calçada de basalto vulcânico com fendas de magma laranja brilhante
-    strokePath('rgba(249,115,22,.65)',44,[14,10]);
-    strokePath(th.road,36);
-    strokePath('rgba(253,224,71,.7)',2,[8,14]);
-  } else if(th.roadStyle==='crypt'){
-    // Lajes de pedra de catacumba com runas violeta
-    strokePath('rgba(168,85,247,.38)',38,[16,8]);
-    strokePath('rgba(232,121,249,.65)',2,[4,12]);
-  } else if(th.roadStyle==='arctic'){
-    // Estrada glacial com balizas polares laranja nas margens
-    strokePath('rgba(186,230,253,.35)',18,[16,12]);
-    for(let d=30;d<PATH_LEN;d+=65){
-      pathPos(d,tmp);
-      rr(tmp.x-tmp.dy*26-2,tmp.y+tmp.dx*26-6,4,8,'#f97316');
-      rr(tmp.x+tmp.dy*26-2,tmp.y-tmp.dx*26-6,4,8,'#f97316');
-    }
-  } else if(th.roadStyle==='hazard'){
-    // Pista industrial/quarentena com faixas zebradas amarelas de alerta
-    strokePath('rgba(250,204,21,.75)',5,[12,8]);
-    strokePath(th.road,1.5);
-  } else if(th.roadStyle==='suburb'){
-    // Rua residencial clara com calçadas brancas e faixa tracejada suave
-    strokePath('rgba(248,250,252,.65)',2,[12,14]);
-  } else if(th.roadStyle==='viaduct'){
-    // Viaduto elevado com muretas laterais brancas/azuis e ponte central no cruzamento
-    strokePath('rgba(56,189,248,.6)',2,[14,10]);
-    // Desenha viaduto superior onde a pista se cruza (x~365, y~285)
-    g.save();g.translate(368,295);g.rotate(-0.62);
-    rr(-42,-34,84,68,'rgba(0,0,0,.45)');
-    rr(-40,-28,80,56,'#cbd5e1');rr(-40,-22,80,44,'#334155');
-    rr(-38,-1,76,2,'#38bdf8');
-    g.restore();
-  } else if(th.roadStyle==='forge'){
-    // Anéis de Aço com condutores de plasma dourado/ciano
-    strokePath('rgba(245,158,11,.65)',3,[10,8]);
-  } else if(th.roadStyle==='dirt'){
-    strokePath('rgba(40,28,16,.48)',22,[18,10]);
-    strokePath('rgba(217,185,130,.38)',2,[6,14]);
-  } else {
-    strokePath('rgba(250,204,21,.78)',2.5,[14,12]);
-  }
-
-  // Setas táticas sutis indicando o fluxo da horda ao longo do caminho
-  for(let d=70;d<PATH_LEN-60;d+=140){
-    pathPos(d,tmp);
-    g.save();g.translate(tmp.x,tmp.y);g.rotate(Math.atan2(tmp.dy,tmp.dx));
-    g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=2;
-    g.beginPath();g.moveTo(-5,-6);g.lineTo(3,0);g.lineTo(-5,6);g.stroke();
-    g.restore();
-  }
-
-  // 4. Monumentos, Arquitetura e Elementos Cenográficos Exclusivos de Cada Mapa
-  const items=[];
-  const free=(x,y,r)=>{
-    if(distToPath(x,y)<r+32)return false;
-    if(x>795&&y>165&&y<345)return false;
-    if(x<65&&y>25&&y<160)return false;
-    for(const [bx,by,bw,bh] of (MAPS[activeMap].blocked||[]))if(x>bx-r-12&&x<bx+bw+r+12&&y>by-r-12&&y<by+bh+r+12)return false;
-    for(const it of items)if(Math.hypot(it.x-x,it.y-y)<it.r+r)return false;
-    return true;
-  };
-
-  // Funções de objetos cenográficos customizados por bioma
-  const dTree=(x,y)=>{
-    const r=14+rng()*6;
-    g.fillStyle='rgba(0,0,0,.36)';g.beginPath();g.ellipse(x+7,y+6,r*1.15,r*.65,.3,0,6.283);g.fill();
-    rr(x-3,y-6,6,11,'#3d2b1d');
-    const isAutumn=activeMap==='forest'&&rng()<.32;
-    const isMystic=activeMap==='clareira';
-    const cg=g.createRadialGradient(x-r*.3,y-12-r*.3,2,x,y-10,r*1.1);
-    if(isMystic){cg.addColorStop(0,'#e879f9');cg.addColorStop(.55,'#9333ea');cg.addColorStop(1,'#3b0764');}
-    else if(isAutumn){cg.addColorStop(0,'#fb923c');cg.addColorStop(.55,'#c2410c');cg.addColorStop(1,'#431407');}
-    else {cg.addColorStop(0,'#65a34e');cg.addColorStop(.55,'#2e6934');cg.addColorStop(1,'#16381d');}
-    g.fillStyle=cg;g.beginPath();g.arc(x,y-10,r,0,6.283);g.fill();
-  };
-  const dSnowPine=(x,y)=>{
-    g.fillStyle='rgba(0,30,60,.28)';g.beginPath();g.ellipse(x+5,y+4,13,6,0,0,6.283);g.fill();
-    rr(x-2,y-4,4,8,'#451a03');
-    for(let l=0;l<3;l++){
-      const w=15-l*3.5,py=y-6-l*6;
-      g.fillStyle='#1e3a2f';g.beginPath();g.moveTo(x-w,py);g.lineTo(x,py-11);g.lineTo(x+w,py);g.closePath();g.fill();
-      g.fillStyle='#f0f9ff';g.beginPath();g.moveTo(x-w*.7,py-3);g.lineTo(x,py-11);g.lineTo(x+w*.7,py-3);g.closePath();g.fill();
-    }
-  };
-  const dIceCrystal=(x,y)=>{
-    g.fillStyle='rgba(2,132,199,.32)';g.beginPath();g.ellipse(x+3,y+3,12,6,0,0,6.283);g.fill();
-    g.fillStyle='#38bdf8';g.beginPath();g.moveTo(x-7,y+2);g.lineTo(x-2,y-16);g.lineTo(x+5,y+2);g.closePath();g.fill();
-    g.fillStyle='#bae6fd';g.beginPath();g.moveTo(x,y+3);g.lineTo(x+6,y-12);g.lineTo(x+10,y+3);g.closePath();g.fill();
-    g.fillStyle='#ffffff';g.beginPath();g.moveTo(x-2,y-16);g.lineTo(x+1,y-4);g.lineTo(x-4,y-4);g.closePath();g.fill();
-  };
-  const dSwampSpore=(x,y)=>{
-    g.fillStyle='rgba(0,0,0,.38)';g.beginPath();g.ellipse(x+3,y+3,12,6,0,0,6.283);g.fill();
-    rr(x-3,y-7,6,10,'#d6d3d1');
-    g.fillStyle='#84cc16';g.beginPath();g.ellipse(x,y-9,12,7,0,Math.PI,6.283);g.fill();
-    g.fillStyle='#bef264';g.beginPath();g.arc(x-4,y-12,2.5,0,6.283);g.arc(x+4,y-11,2,0,6.283);g.fill();
-  };
-  const dCactus=(x,y)=>{
-    g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(x+5,y+3,9,4,0,0,6.283);g.fill();
-    rr(x-3,y-18,6,21,'#15803d');rr(x-9,y-13,6,3,'#15803d');rr(x-9,y-18,3,6,'#15803d');
-    rr(x+3,y-11,6,3,'#15803d');rr(x+6,y-16,3,6,'#15803d');
-    rr(x-1,y-17,2,19,'#4ade80');
-  };
-  const dMesa=(x,y)=>{
-    g.fillStyle='rgba(0,0,0,.38)';g.beginPath();g.ellipse(x+6,y+5,20,10,0,0,6.283);g.fill();
-    g.fillStyle='#7c2d12';g.beginPath();g.moveTo(x-18,y+6);g.lineTo(x-12,y-10);g.lineTo(x+12,y-10);g.lineTo(x+18,y+6);g.closePath();g.fill();
-    g.fillStyle='#c2410c';g.beginPath();g.moveTo(x-12,y-10);g.lineTo(x+12,y-10);g.lineTo(x+9,y-4);g.lineTo(x-9,y-4);g.closePath();g.fill();
-  };
-  const dContainer=(x,y)=>{
-    const col=['#dc2626','#2563eb','#16a34a','#d97706'][(rng()*4)|0];
-    rr(x-16,y-6,36,16,'rgba(0,0,0,.42)');
-    rr(x-18,y-9,36,15,col);rr(x-18,y-9,36,3,'rgba(255,255,255,.22)');
-    for(let cx=x-14;cx<x+15;cx+=5)rr(cx,y-6,2,10,'rgba(0,0,0,.22)');
-  };
-  const dTankTrap=(x,y)=>{
-    g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x+2,y+3,10,5,0,0,6.283);g.fill();
-    g.strokeStyle='#334155';g.lineWidth=3.5;
-    g.beginPath();g.moveTo(x-8,y+4);g.lineTo(x+8,y-8);g.moveTo(x-8,y-6);g.lineTo(x+8,y+4);g.moveTo(x,y-10);g.lineTo(x,y+6);g.stroke();
-    g.strokeStyle='#94a3b8';g.lineWidth=1.2;
-    g.beginPath();g.moveTo(x-7,y+3);g.lineTo(x+7,y-7);g.stroke();
-  };
-  const dObsidian=(x,y)=>{
-    g.fillStyle='rgba(249,115,22,.28)';g.beginPath();g.ellipse(x,y+2,13,6,0,0,6.283);g.fill();
-    g.fillStyle='#18181b';g.beginPath();g.moveTo(x-9,y+3);g.lineTo(x-3,y-15);g.lineTo(x+7,y+3);g.closePath();g.fill();
-    g.fillStyle='#f97316';g.fillRect(x-3,y-8,2,8);
-  };
-  const dBrazier=(x,y)=>{
-    g.fillStyle='rgba(168,85,247,.32)';g.beginPath();g.arc(x,y-4,15,0,6.283);g.fill();
-    rr(x-6,y-4,12,8,'#334155');rr(x-8,y-7,16,4,'#475569');
-    g.fillStyle='#c084fc';g.beginPath();g.arc(x,y-9,5,0,6.283);g.fill();
-    g.fillStyle='#fae8ff';g.beginPath();g.arc(x,y-9,2.5,0,6.283);g.fill();
-  };
-  const dServer=(x,y)=>{
-    rr(x-10,y-10,22,18,'rgba(0,0,0,.4)');
-    rr(x-11,y-12,22,18,'#0f172a');
-    g.strokeStyle='#2be3a1';g.lineWidth=1.2;g.strokeRect(x-11,y-12,22,18);
-    for(let sy=y-9;sy<y+3;sy+=4){rr(x-8,sy,10,2,'#38bdf8');rr(x+5,sy,3,2,'#2be3a1');}
-  };
-  const dRock=(x,y)=>{
-    g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(x+3,y+3,11,6,0,0,6.283);g.fill();
-    g.fillStyle='#525856';g.beginPath();g.moveTo(x-9,y+3);g.lineTo(x-6,y-5);g.lineTo(x+3,y-6);g.lineTo(x+10,y+2);g.closePath();g.fill();
-    g.fillStyle='#7c8582';g.beginPath();g.moveTo(x-6,y-5);g.lineTo(x+3,y-6);g.lineTo(x+1,y);g.lineTo(x-7,y);g.closePath();g.fill();
-  };
-  const dCar=(x,y)=>{
-    const pal=['#7c2d24','#2b4c66','#5c6440','#6b532c','#4a4e54'][(rng()*5)|0];
-    rr(x-16,y-5,36,16,'rgba(0,0,0,.38)');
-    rr(x-14,y-9,6,3,'#111');rr(x+8,y-9,6,3,'#111');rr(x-14,y+6,6,3,'#111');rr(x+8,y+6,6,3,'#111');
-    rr(x-17,y-7,34,14,pal);rr(x-9,y-6,18,12,'#1e293b');rr(x-6,y-5,11,10,pal);
-    rr(x+15,y-6,2,3,'#fde047');rr(x+15,y+3,2,3,'#fde047');
-  };
-  const dBarrel=(x,y)=>{
-    g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x+3,y+2,7,4,0,0,6.283);g.fill();
-    rr(x-5,y-9,10,12,'#992b1e');rr(x-5,y-6,10,2,'#facc15');
-    g.fillStyle='#7f1d1d';g.beginPath();g.ellipse(x,y-9,5,2.5,0,0,6.283);g.fill();
-  };
-  const dPipe=(x,y)=>{
-    rr(x-18,y+1,36,5,'rgba(0,0,0,.35)');
-    rr(x-18,y-6,36,8,'#475569');rr(x-18,y-5,36,2,'#94a3b8');
-    rr(x-11,y-8,4,12,'#334155');rr(x+7,y-8,4,12,'#334155');
-  };
-  const dVent=(x,y)=>{
-    rr(x-13,y-8,28,20,'rgba(0,0,0,.4)');
-    rr(x-14,y-10,28,20,'#334155');rr(x-12,y-8,24,16,'#1e293b');
-    for(let i=0;i<4;i++)rr(x-10,y-6+i*4,20,2,'#64748b');
-    rr(x+7,y-8,3,3,'#38bdf8');
-  };
-  const dCrate=(x,y)=>{
-    rr(x-6,y-7,15,15,'rgba(0,0,0,.35)');
-    rr(x-7,y-9,14,14,'#785532');rr(x-7,y-9,14,2,'#a3784c');
-    g.strokeStyle='#4a3219';g.lineWidth=1.5;g.strokeRect(x-6,y-8,12,12);
-  };
-  const dHazard=(x,y)=>{
-    rr(x-12,y-6,26,14,'rgba(0,0,0,.35)');rr(x-13,y-8,26,14,'#1e293b');
-    for(let i=0;i<4;i++)rr(x-11+i*6,y-6,3,10,i%2?'#eab308':'#ef4444');
-  };
-
-  const propTable={
-    four:       [[dCar,24,4],[dTree,20,3],[dBarrel,11,2]],
-    suburbio:   [[dTree,20,6],[dCar,24,2]],
-    forest:     [[dTree,22,10],[dRock,11,4]],
-    clareira:   [[dTree,22,8],[dBrazier,14,4],[dRock,11,3]],
-    industrial: [[dPipe,22,5],[dBarrel,11,5],[dCrate,12,4],[dHazard,14,3]],
-    ferrovia:   [[dContainer,24,5],[dCrate,12,4],[dBarrel,11,3]],
-    espiral:    [[dHazard,16,6],[dBarrel,11,5],[dVent,18,3]],
-    metro:      [[dVent,18,6],[dPipe,22,4],[dHazard,14,3]],
-    cruzamento: [[dTree,20,5],[dCar,24,3],[dVent,18,2]],
-    porto:      [[dContainer,24,7],[dCrate,12,4],[dBarrel,11,3]],
-    artico:     [[dSnowPine,20,6],[dIceCrystal,15,5],[dRock,12,3]],
-    pantano:    [[dSwampSpore,16,6],[dTree,20,5],[dBarrel,11,3]],
-    highway:    [[dMesa,24,5],[dCactus,14,6],[dCar,24,3]],
-    zigzag:     [[dTankTrap,15,7],[dCrate,12,4],[dBarrel,11,3]],
-    aneis:      [[dHazard,15,5],[dPipe,22,4],[dVent,18,4]],
-    laboratorio:[[dServer,16,7],[dVent,18,4]],
-    cratera:    [[dObsidian,15,8],[dRock,12,4]],
-    labirinto:  [[dBrazier,15,7],[dRock,12,4]]
-  };
-  const kinds=propTable[activeMap]||propTable.four;
-
-  const totalW=kinds.reduce((a,k)=>a+k[2],0);let placed=0;
-  for(let i=0;i<1100&&placed<75;i++){
-    let r=rng()*totalW,k=kinds[0];
-    for(const kk of kinds){r-=kk[2];if(r<=0){k=kk;break;}}
-    const x=26+rng()*(W-52),y=38+rng()*(H-64);
-    if(!free(x,y,k[1]))continue;
-    items.push({x,y,r:k[1]});k[0](x,y);placed++;
-  }
-  // Preenche o terreno widescreen lateral (-BG_PAD_X..0 e W..W+BG_PAD_X) com árvores/rochas/elementos naturais do bioma
-  const spY0=PATH_PTS[0][1]||150;
-  let extPlaced=0;
-  for(let i=0;i<600&&extPlaced<52;i++){
-    let r=extRng()*totalW,k=kinds[0];
-    for(const kk of kinds){r-=kk[2];if(r<=0){k=kk;break;}}
-    const isLeft=extRng()<0.5;
-    const x=isLeft?(-BG_PAD_X+28+extRng()*(BG_PAD_X-56)):(W+28+extRng()*(BG_PAD_X-56));
-    const y=-BG_PAD_Y+32+extRng()*(H+BG_PAD_Y*2-64);
-    if(isLeft&&Math.abs(y-spY0)<k[1]+44)continue;
-    let overlap=false;
-    for(const it of items){if(Math.hypot(it.x-x,it.y-y)<it.r+k[1]){overlap=true;break;}}
-    if(overlap)continue;
-    items.push({x,y,r:k[1]});k[0](x,y);extPlaced++;
-  }
-
-  // 5. Monumentos e Estruturas Arquitetônicas Exclusivas por Mapa
-  if(activeMap==='four'){
-    // Chafarizes/Praças circulares no centro das 4 rotatórias da Cidade Abandonada
-    for(const c0 of [{x:245,y:165},{x:475,y:165},{x:705,y:365},{x:475,y:475}]){
-      g.fillStyle='#1e293b';g.beginPath();g.arc(c0.x,c0.y,26,0,6.283);g.fill();
-      g.fillStyle='#0284c7';g.beginPath();g.arc(c0.x,c0.y,20,0,6.283);g.fill();
-      g.fillStyle='#bae6fd';g.beginPath();g.arc(c0.x,c0.y,7,0,6.283);g.fill();
-      g.strokeStyle='#94a3b8';g.lineWidth=2;g.beginPath();g.arc(c0.x,c0.y,26,0,6.283);g.stroke();
-    }
-    const building=(x,y,w,h)=>{
-      if(distToPath(x+w/2,y+h/2)<Math.hypot(w,h)*.45+20)return;
-      rr(x+8,y+8,w,h,'rgba(0,0,0,.42)');
-      rr(x,y,w,h,'#1e252b');rr(x+3,y+3,w-6,h-6,'#333d45');rr(x+6,y+6,w-12,h-12,'#262f36');
-      for(let wx=x+8;wx<x+w-10;wx+=12)rr(wx,y+h-5,7,3,rng()<.35?'#fbbf24':'#0f172a');
-    };
-    [[22,26,86,70],[348,26,90,72],[568,30,90,66],[788,30,120,76],[22,512,92,88],[144,520,92,78],[744,520,92,80],[848,512,84,68]].forEach(b=>building(...b));
-  } else if(activeMap==='suburbio'){
-    // Casas residenciais com telhados de duas águas coloridos (vermelho, azul, terracota) e chaminé
-    const house=(x,y,w,h,roof0,roof1)=>{
-      if(distToPath(x+w/2,y+h/2)<Math.hypot(w,h)*.45+20)return;
-      rr(x+6,y+6,w,h,'rgba(0,0,0,.38)');
-      rr(x,y,w,h,'#e2e8f0');
-      rr(x+2,y+2,w-4,h/2-2,roof0);rr(x+2,y+h/2,w-4,h/2-2,roof1);
-      rr(x+2,y+h/2-1,w-4,3,'#ffffff');
-      rr(x+w-16,y+6,8,8,'#475569');
-    };
-    house(38,42,68,46,'#dc2626','#991b1b');
-    house(355,40,74,48,'#2563eb','#1d4ed8');
-    house(550,42,72,46,'#d97706','#b45309');
-    house(45,485,78,52,'#dc2626','#991b1b');
-    house(675,415,74,48,'#0d9488','#0f766e');
-  } else if(activeMap==='ferrovia'){
-    // Vagões de trem de carga e locomotivas estacionados nos trilhos auxiliares superior e inferior
-    for(const [tx,ty,col] of [[60,62,'#dc2626'],[150,62,'#2563eb'],[240,62,'#d97706'],[330,62,'#16a34a'],[120,562,'#dc2626'],[210,562,'#475569'],[300,562,'#2563eb'],[520,562,'#d97706']]){
-      rr(tx+4,ty-6,76,18,'rgba(0,0,0,.45)');
-      rr(tx,ty-9,76,18,col);rr(tx+3,ty-6,70,4,'rgba(255,255,255,.22)');
-      rr(tx+76,ty-3,8,6,'#1e293b');
-    }
-  } else if(activeMap==='industrial'){
-    for(let i=0;i<6;i++){
-      const sx=65+i*140,sy=36;
-      if(distToPath(sx,sy)>52){
-        g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.arc(sx+6,sy+6,20,0,6.283);g.fill();
-        const sg=g.createRadialGradient(sx-6,sy-6,2,sx,sy,20);
-        sg.addColorStop(0,'#94a3b8');sg.addColorStop(.6,'#475569');sg.addColorStop(1,'#1e293b');
-        g.fillStyle=sg;g.beginPath();g.arc(sx,sy,20,0,6.283);g.fill();
-        g.strokeStyle='#eab308';g.lineWidth=1.5;g.beginPath();g.arc(sx,sy,13,0,6.283);g.stroke();
-      }
-    }
-  } else if(activeMap==='artico'){
-    // Domos geodésicos de pesquisa polar branco/laranja
-    for(const [dx,dy] of [[85,540],[585,555],[765,60]]){
-      if(distToPath(dx,dy)>48){
-        g.fillStyle='rgba(0,30,60,.32)';g.beginPath();g.arc(dx+5,dy+5,24,0,6.283);g.fill();
-        g.fillStyle='#f8fafc';g.beginPath();g.arc(dx,dy,24,0,6.283);g.fill();
-        g.strokeStyle='#f97316';g.lineWidth=3;g.beginPath();g.arc(dx,dy,18,0,6.283);g.stroke();
-        g.strokeStyle='#94a3b8';g.lineWidth=1;
-        g.beginPath();g.moveTo(dx-24,dy);g.lineTo(dx+24,dy);g.moveTo(dx,dy-24);g.lineTo(dx,dy+24);g.stroke();
-      }
-    }
-  } else if(activeMap==='porto'){
-    // Farol marítimo iluminado e guindastes portuários amarelos
-    const lx=80,ly=310;
-    if(distToPath(lx,ly)>44){
-      g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.arc(lx+5,ly+5,20,0,6.283);g.fill();
-      g.fillStyle='#dc2626';g.beginPath();g.arc(lx,ly,18,0,6.283);g.fill();
-      g.fillStyle='#f8fafc';g.beginPath();g.arc(lx,ly,12,0,6.283);g.fill();
-      g.fillStyle='#fef08a';g.beginPath();g.arc(lx,ly,6,0,6.283);g.fill();
-    }
-  } else if(activeMap==='zigzag'){
-    // Bunkers casamata de concreto armado no topo e base das trincheiras
-    for(const [kx,ky] of [[65,540],[230,42],[420,42],[610,42]]){
-      if(distToPath(kx,ky)>46){
-        rr(kx-22,ky-14,48,30,'rgba(0,0,0,.45)');
-        rr(kx-24,ky-16,48,28,'#475569');rr(kx-20,ky-12,40,20,'#64748b');
-        rr(kx-14,ky+6,28,4,'#0f172a');
-      }
-    }
-  } else if(activeMap==='metro'){
-    // Pilares estruturais subterrâneos, painéis eletrônicos de linha e cabines de controle
-    for(const [mx,my] of [[235,295],[435,295],[625,335]]){
-      if(distToPath(mx,my)>46){
-        rr(mx-16,my-14,34,28,'rgba(0,0,0,.5)');
-        rr(mx-18,my-16,34,26,'#1e293b');rr(mx-14,my-12,26,18,'#0f172a');
-        rr(mx-11,my-9,20,4,'#38bdf8');rr(mx-11,my-2,14,3,'#2be3a1');
-      }
-    }
-  }
-
-  // 6. Zona de Invasão (Entrada dos Zumbis à esquerda)
-  const spY=clamp(PATH_PTS[0][1]||150,46,H-46);
-  const spGlow=g.createRadialGradient(18,spY,4,18,spY,64);
-  spGlow.addColorStop(0,'rgba(255,60,40,.42)');spGlow.addColorStop(1,'rgba(255,60,40,0)');
-  g.fillStyle=spGlow;g.fillRect(0,spY-64,90,128);
-  rr(4,spY-36,10,20,'#991b1b');rr(4,spY-32,10,4,'#facc15');
-  rr(4,spY+16,10,20,'#991b1b');rr(4,spY+20,10,4,'#facc15');
-  rr(8,14,76,22,'rgba(15,23,42,.9)');
-  g.strokeStyle='#ef4444';g.lineWidth=1.5;g.strokeRect(8,14,76,22);
-  g.fillStyle='#ef4444';g.font='bold 10px "Segoe UI",sans-serif';g.fillText('☣ INVASÃO',15,29);
-
-  // 7. Fortaleza da Base dos Sobreviventes (À direita: x 812..954, y 198..315)
-  const bx=816,by=212,bw=134,bh=98;
-  g.fillStyle='rgba(0,0,0,.55)';g.fillRect(bx-6,by-4,bw+14,bh+14);
-  g.fillStyle='#1e293b';g.fillRect(bx,by,bw,bh);
-  g.strokeStyle=th.detail||'#475569';g.lineWidth=3;g.strokeRect(bx,by,bw,bh);
-  rr(bx+6,by+6,bw-12,bh-12,'#293548');
-  for(let i=0;i<6;i++)rr(bx,by+18+i*11,7,6,i%2?'#f59e0b':'#111827');
-  rr(bx+18,by+14,98,70,'#334155');
-  g.strokeStyle='#64748b';g.lineWidth=1.5;g.strokeRect(bx+18,by+14,98,70);
-  g.strokeStyle='rgba(56,189,248,.65)';g.lineWidth=2;
-  g.beginPath();g.arc(bx+54,by+49,20,0,6.283);g.stroke();
-  g.fillStyle='rgba(56,189,248,.75)';g.font='bold 16px "Segoe UI",sans-serif';g.fillText('H',bx+48,by+55);
-  g.fillStyle='#0f172a';g.beginPath();g.arc(bx+98,by+34,11,0,6.283);g.fill();
-  g.strokeStyle='#2be3a1';g.lineWidth=2;g.beginPath();g.arc(bx+98,by+34,7,0,4.2);g.stroke();
-  rr(bx+90,by+56,16,18,'#1e293b');rr(bx+93,by+59,10,12,'#38bdf8');
-  rr(bx+26,by-14,84,16,'rgba(9,14,26,.92)');
-  g.strokeStyle='#2be3a1';g.lineWidth=1.2;g.strokeRect(bx+26,by-14,84,16);
-  g.fillStyle='#2be3a1';g.font='bold 10px "Segoe UI",sans-serif';g.fillText('🛡 BASE ALFA',bx+34,by-2);
-
-  // 8. Iluminação Atmosférica Específica por Mapa
-  const mood={
-    four:       {t:'rgba(30,58,110,.10)',l:[[245,165,150,'56,189,248'],[475,475,150,'250,204,21']]},
-    suburbio:   {t:'rgba(254,240,138,.06)',l:[[235,215,170,'253,224,71'],[525,425,170,'56,189,248']]},
-    forest:     {t:'rgba(8,52,40,.14)',l:[[200,120,180,'134,239,172'],[540,420,190,'251,146,60']]},
-    clareira:   {t:'rgba(88,28,135,.18)',l:[[405,310,220,'56,189,248'],[235,165,150,'192,132,252'],[595,485,150,'232,121,249']]},
-    industrial: {t:'rgba(80,42,10,.14)',l:[[180,280,160,'251,146,60'],[580,130,150,'250,204,21']]},
-    ferrovia:   {t:'rgba(120,53,15,.12)',l:[[320,140,170,'251,191,36'],[520,475,170,'249,115,22']]},
-    espiral:    {t:'rgba(113,63,18,.15)',l:[[450,320,220,'250,204,21']]},
-    metro:      {t:'rgba(4,32,90,.20)',l:[[150,125,180,'56,189,248'],[545,170,180,'45,212,191']]},
-    cruzamento: {t:'rgba(6,78,59,.14)',l:[[368,295,190,'56,189,248'],[650,510,150,'43,227,161']]},
-    porto:      {t:'rgba(12,45,78,.16)',l:[[280,300,190,'56,189,248'],[590,260,190,'250,204,21']]},
-    artico:     {t:'rgba(186,230,253,.12)',l:[[355,320,210,'125,211,252'],[635,95,160,'254,215,170']]},
-    pantano:    {t:'rgba(54,83,20,.18)',l:[[235,260,190,'163,230,53'],[565,360,190,'132,204,22']]},
-    highway:    {t:'rgba(154,52,18,.16)',l:[[265,245,180,'251,146,60'],[640,495,180,'253,186,116']]},
-    zigzag:     {t:'rgba(68,64,60,.14)',l:[[320,300,180,'251,191,36'],[605,300,180,'248,113,113']]},
-    aneis:      {t:'rgba(127,29,29,.16)',l:[[450,320,220,'56,189,248'],[250,180,150,'245,158,11']]},
-    laboratorio:{t:'rgba(6,78,59,.18)',l:[[295,315,180,'43,227,161'],[575,315,180,'56,189,248']]},
-    cratera:    {t:'rgba(127,29,29,.22)',l:[[290,310,200,'249,115,22'],[570,310,200,'239,68,68']]},
-    labirinto:  {t:'rgba(88,28,135,.20)',l:[[350,240,180,'192,132,252'],[580,425,180,'232,121,249']]}
-  }[activeMap]||{t:'rgba(0,0,0,0)',l:[]};
-
-  g.fillStyle=mood.t;g.fillRect(-BG_PAD_X,-BG_PAD_Y,W+BG_PAD_X*2,H+BG_PAD_Y*2);
-  g.globalCompositeOperation='lighter';
-  for(const [lx,ly,lr,lc] of mood.l){
-    const lg=g.createRadialGradient(lx,ly,0,lx,ly,lr);
-    lg.addColorStop(0,'rgba('+lc+',.18)');lg.addColorStop(1,'rgba('+lc+',0)');
-    g.fillStyle=lg;g.fillRect(lx-lr,ly-lr,lr*2,lr*2);
-  }
-  g.globalCompositeOperation='source-over';
-
   BG=c;
   syncBgCanvas();
 }
+function drawBg(g){g.drawImage(BG,-BG_PAD_X,-BG_PAD_Y,W+BG_PAD_X*2,H+BG_PAD_Y*2);}
 function syncBgCanvas(){
   try{
     const bgCv=$('bgCanvas');
@@ -1648,8 +971,8 @@ function syncBgCanvas(){
     bgCtx.clearRect(0,0,bgCv.width,bgCv.height);
     const s=(VIEW&&VIEW.scale?VIEW.scale:1)*(CANVAS_DPR||1);
     bgCtx.setTransform(s,0,0,s,(VIEW&&VIEW.ox?VIEW.ox:0)*(CANVAS_DPR||1),(VIEW&&VIEW.oy?VIEW.oy:0)*(CANVAS_DPR||1));
-    bgCtx.imageSmoothingEnabled=false;
-    bgCtx.drawImage(BG,-BG_PAD_X,-BG_PAD_Y);
+    bgCtx.imageSmoothingEnabled=true;
+    drawBg(bgCtx);
   }catch(_){}
 }
 
@@ -4780,7 +4103,7 @@ function drawZombie(z){
 }
 
 // Desenha uma torre em (x,y). Usado no jogo, na prévia e nos ícones.
-const BASE_CACHE={};
+
 const TOWER_ACCENT={
   gunner:'#84cc16',sniper:'#38bdf8',mortar:'#f59e0b',flame:'#f97316',tesla:'#38bdf8',
   ice:'#7dd3fc',poison:'#a3e635',antitank:'#fbbf24',archer:'#fbbf24',boomerang:'#2dd4bf',
@@ -4790,644 +4113,14 @@ const TOWER_ACCENT={
   dartgun:'#38bdf8',dino:'#f97316',minefactory:'#fbbf24',portal:'#c084fc'
 };
 const PATH_SKIN_ACCENT=['#f97316','#38bdf8','#a855f7'];
-function drawTowerSprite(key,x,y,ang,rec,lvl,spec,tm,tw,pathIdx,tier){
-  ctx.save(); ctx.translate(Math.round(x),Math.round(y));
-  const poly=(pts,fill,stroke,lw)=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||.9;ctx.stroke();}};
-  const circ=(cx,cy,r,fill,stroke,lw)=>{ctx.beginPath();ctx.arc(cx,cy,r,0,6.283);if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}};
-  const flash=(fx,fy,c1,c2)=>{if(rec>0.22){const fr=(rec-0.2)*5.2;poly([[fx,fy-2.4*fr],[fx+7.2*fr,fy],[fx,fy+2.4*fr]],c1||'#fb923c');circ(fx+1.5,fy,1.9*fr,c2||'#fef08a');}};
-  const pCol=(pathIdx>=0&&PATH_SKIN_ACCENT[pathIdx])?PATH_SKIN_ACCENT[pathIdx]:null;
-  const ac=(tier>=2&&pCol)?pCol:(TOWER_ACCENT[key]||'#38bdf8');
-  const band=spec>=0?SPEC_COL[spec]:(pCol||LVL_COL[Math.min(3,(lvl||1)-1)]);
-  const isSup=SUPPORT_ORDER.includes(key)||key==='medstation';
-  const _bk=lvl+'|'+spec+'|'+ac+'|'+(isSup?1:0)+'|'+(tier||0);
-  let _bc=BASE_CACHE[_bk];
-  if(!_bc){
-    _bc=BASE_CACHE[_bk]=document.createElement('canvas');_bc.width=54;_bc.height=48;
-    const _old=ctx;ctx=_bc.getContext('2d');ctx.translate(27,21);
-    // Sombra projetada suave no solo
-    ctx.fillStyle='rgba(0,0,0,.52)';ctx.beginPath();ctx.ellipse(0,9.5,20,9,0,0,6.283);ctx.fill();
-    // Sapatas hidráulicas de ancoragem nos 4 cantos com LED de status
-    for(const [sx,sy] of [[-13.5,-6],[13.5,-6],[-14.5,7.2],[14.5,7.2]]){
-      poly([[sx-3.4,sy-2.2],[sx+3.4,sy-2.2],[sx+4.2,sy+3.2],[sx-4.2,sy+3.2]],'#1e293b','#060911',.9);
-      R(sx-2.2,sy-1.4,4.4,1.2,'#475569');
-      R(sx-1.1,sy+.2,2.2,1.8,ac);
-    }
-    // Plataforma octogonal blindada 2.5D (chanfro inferior profundo + topo metálico escovado)
-    poly([[-16.5,2],[-11.5,-5.5],[11.5,-5.5],[16.5,2],[16.5,10.5],[11.5,15.5],[-11.5,15.5],[-16.5,10.5]],'#090e1a','#04070d',1.1);
-    const baseGrd=ctx.createLinearGradient(-15,-6,15,12);
-    baseGrd.addColorStop(0,isSup?'#24465c':'#3b4b61');
-    baseGrd.addColorStop(.5,isSup?'#122b3d':'#1e293b');
-    baseGrd.addColorStop(1,'#0b1120');
-    poly([[-15.2,1],[-10.4,-6.2],[10.4,-6.2],[15.2,1],[10.4,9.4],[-10.4,9.4]],baseGrd,'#64748b',.95);
-    // Reflexo especular superior no chanfro frontal
-    ctx.strokeStyle='rgba(226,232,240,.38)';ctx.lineWidth=.9;
-    ctx.beginPath();ctx.moveTo(-10,-5.6);ctx.lineTo(10,-5.6);ctx.stroke();
-    // Anel giratório rebaixado + trilho de rolamento e aro neon de energia
-    ctx.beginPath();ctx.ellipse(0,1,11.4,7.8,0,0,6.283);ctx.fillStyle='#070b14';ctx.fill();
-    ctx.strokeStyle=ac;ctx.lineWidth=1.4;ctx.stroke();
-    ctx.beginPath();ctx.ellipse(0,1,8.8,5.8,0,0,6.283);ctx.strokeStyle='rgba(148,163,184,.32)';ctx.lineWidth=.8;ctx.stroke();
-    // Chevrons luminosos de nível na face frontal do pedestal
-    for(let i=0;i<lvl;i++){
-      const lx=-9+i*5.5;
-      R(lx,11.8,4.2,3.2,'#060911');
-      R(lx+.6,12.3,3,2.2,i===3&&spec>=0?SPEC_COL[spec]:ac);
-    }
-    ctx=_old;
-  }
-  ctx.drawImage(_bc,-27,-21);
-  ctx.translate(0,-3);
-
-  // Escudos laterais e acessórios tecnológicos conforme o nível/tier da torre (evolução visual de skin)
+function drawTowerSprite(key,x,y,ang,rec,lvl,spec,tm,tw,pathIdx,tier,paragon){
   const tr=tier||0;
-  if(lvl>=2||tr>=1){
-    poly([[-16.5,-2],[-12,-6.5],[-11,4.5],[-15.5,6.5]],'#334155','#0f172a',.85);
-    poly([[16.5,-2],[12,-6.5],[11,4.5],[15.5,6.5]],'#334155','#0f172a',.85);
-    R(-14.2,-1.2,1.6,4.4,ac);R(12.6,-1.2,1.6,4.4,ac);
-  }
-  if(tr>=2){
-    // Placas de blindagem reativa pesada nos flancos
-    poly([[-18.5,0],[-14,-5.5],[-13,5.5],[-17.5,8.5]],'#1e293b',ac,.9);
-    poly([[18.5,0],[14,-5.5],[13,5.5],[17.5,8.5]],'#1e293b',ac,.9);
-  }
-  if(tr>=3){
-    // Estabilizadores tecnológicos e condutores de energia do caminho dominante
-    R(-16.5,-8.5,4.4,3.2,ac);R(12.1,-8.5,4.4,3.2,ac);
-    circ(-14.2,6.2,2,ac,'#090d16',.7);circ(14.2,6.2,2,ac,'#090d16',.7);
-  }
-  if(lvl>=4||tr>=4){
-    ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.globalAlpha=.85;
-    ctx.beginPath();ctx.arc(0,1,17.8,0,6.283);ctx.stroke();ctx.globalAlpha=1;
-    // Módulos capacitores traseiros de alta potência (Tier 4+)
-    R(-12.5,-11.5,4.4,4.4,'#0f172a');R(-11.3,-10.3,2.2,2.2,ac);
-    R(8.1,-11.5,4.4,4.4,'#0f172a');R(9.3,-10.3,2.2,2.2,ac);
-  }
-
-  const rot=(fn)=>{ctx.save();ctx.rotate(ang);fn();ctx.restore();};
-  const rc=rec*3.2;
-
-  switch(key){
-    case 'gunner':{
-      // Cúpula blindada + tambor de munição em latão + metralhadora rotativa dupla/tripla com camisa ventilada
-      circ(0,0,8.8,'#374733','#11170f',1.1);
-      circ(0,-1,6.4,'#53664d','#243020',.8);
-      rot(()=>{
-        const L=13.5+lvl*2;
-        // Caixa de munição lateral blindada + fita de cartuchos dourados
-        R(-5.5,-8.8,7.5,4.4,'#5c451d');R(-4.5,-7.8,5.5,2.2,'#facc15');
-        for(let i=0;i<3;i++)R(-4+i*1.8,-5,1.2,2.2,'#eab308');
-        // Canos gêmeos / Gatling com camisa térmica perfurada e trilho especular
-        R(2-rc,-4.3,L,2.7,'#1e293b');R(2-rc,1.6,L,2.7,'#1e293b');
-        R(2-rc,-3.9,L,0.9,'#64748b');R(2-rc,2.0,L,0.9,'#64748b');
-        R(3-rc,-3.1,L-4,6.2,'#334155');
-        for(let i=0;i<3;i++)R(4.8-rc+i*3.2,-2.1,1.7,4.2,'#0f172a');
-        if(lvl>=3||tr>=3)R(2-rc,-1.1,L+2.2,2.2,'#94a3b8');
-        // Quebra-chamas duplo chanfrado
-        R(2-rc+L,-4.7,3.2,3.4,'#64748b');R(2-rc+L,1.3,3.2,3.4,'#64748b');
-        flash(5-rc+L,0,'#fb923c','#fef08a');
-        // Escudo frontal angulado da torreta + visor tático
-        poly([[-6.5,-5.5],[3.5,-6.5],[5.5,0],[3.5,6.5],[-6.5,5.5]],'#4a5c44','#162014',1);
-        poly([[-4.8,-4],[2,-4.5],[3.5,0],[2,4.5],[-4.8,4]],'#62785b');
-        R(-4.2,-2,5.2,4,band);R(-3.2,-1,3.2,1.4,'#ffffff');
-      });
-      break;}
-    case 'sniper':{
-      // Base camuflada de elite + bipé retrátil + cano flutuante canelado + luneta térmica HD + mira laser
-      circ(0,0,8.4,'#283828','#0d140d',1.1);
-      circ(0,-0.8,5.8,'#3f543d');
-      rot(()=>{
-        const L=22.5+lvl*3;
-        // Bipé dianteiro articulado com sapatas
-        ctx.strokeStyle='#334155';ctx.lineWidth=1.7;
-        ctx.beginPath();ctx.moveTo(10-rc,0);ctx.lineTo(14.5-rc,-6.5);ctx.moveTo(10-rc,0);ctx.lineTo(14.5-rc,6.5);ctx.stroke();
-        circ(14.5-rc,-6.5,1.4,'#475569');circ(14.5-rc,6.5,1.4,'#475569');
-        // Feixe laser de precisão
-        ctx.strokeStyle='rgba(239,68,68,.65)';ctx.lineWidth=1;
-        ctx.beginPath();ctx.moveTo(L-rc,0);ctx.lineTo(L+16-rc,0);ctx.stroke();
-        // Cano longo canelado + camisa perfurada + freio de boca multi-câmara
-        R(2-rc,-2,L,4,'#1e293b');R(2-rc,-1.1,L,1.3,'#94a3b8');
-        R(3-rc,-2.8,9,5.6,'#334155');
-        R(2-rc+L,-3.3,4,6.6,'#334155');R(3.5-rc+L,-3.6,1.2,7.2,'#0f172a');
-        flash(6-rc+L,0,'#f97316','#fef08a');
-        // Chassi do rifle antimaterial
-        poly([[-8.5,-4.8],[5.5,-4.8],[7.5,0],[5.5,4.8],[-8.5,4.8]],'#3b4f37','#121a10',1);
-        // Luneta óptica térmica iluminada com lente ciano
-        R(-2.5-rc*0.4,-6.8,11,3.8,'#0f172a');
-        R(6.2-rc*0.4,-6.3,2.6,2.8,'#38bdf8');R(-3.2-rc*0.4,-6.3,2,2.8,'#ef4444');
-        circ(0,0,2.7,band,'#ffffff',.7);
-      });
-      break;}
-    case 'mortar':{
-      // Trincheira de artilharia pesada + sacos de areia + obus de grosso calibre com anéis de latão
-      for(const [bx,by] of [[-9.5,5.2],[-3.2,7.4],[3.8,7.4],[9.5,5.2]]){
-        ctx.fillStyle='#78684c';ctx.strokeStyle='#3f3524';ctx.lineWidth=.8;
-        ctx.beginPath();ctx.ellipse(bx,by,4.8,2.7,0,0,6.283);ctx.fill();ctx.stroke();
-      }
-      // Munições de artilharia empilhadas ao lado
-      R(-13.5,-4.5,3.2,7.5,'#334155');R(-13.5,-5.8,3.2,2.2,'#facc15');
-      R(-10,-4.5,2.8,6.5,'#475569');R(-10,-5.5,2.8,1.8,'#ef4444');
-      circ(0,0,9.4,'#242c28','#0d1210',1.1);
-      rot(()=>{
-        const L=12.5+lvl*2;
-        // Trilhos amortecedores hidráulicos
-        R(-4-rc,-7.8,11,2,'#64748b');R(-4-rc,5.8,11,2,'#64748b');
-        // Tubo de morteiro largo com sombreamento cilíndrico e anéis de reforço dourados
-        poly([[-5.5-rc,-6.8],[L-rc,-5.8],[L-rc,5.8],[-5.5-rc,6.8]],'#334155','#0f172a',1.1);
-        R(-3.5-rc,-4.6,L+1.5,2.8,'#64748b');
-        R(0.8-rc,-6.4,2.2,12.8,'#eab308');R(L-4.8-rc,-6,2.2,12,'#eab308');
-        // Boca profunda do obus
-        ctx.fillStyle='#090d14';ctx.strokeStyle='#94a3b8';ctx.lineWidth=.9;
-        ctx.beginPath();ctx.ellipse(L-rc,0,2.5,5.2,0,0,6.283);ctx.fill();ctx.stroke();
-        flash(L+2-rc,0,'#fb923c','#fef08a');
-      });
-      break;}
-    case 'flame':{
-      // Tanques gêmeos pressurizados de napalm + manômetro + bico incinerador pesado com chama piloto
-      circ(0,0,8.8,'#451a14','#180806',1.1);
-      rot(()=>{
-        const L=12.5+lvl*2;
-        // Cilindros duplos de combustível com reflexo e faixas de alerta
-        R(-10.5,-7.5,8.5,5.2,'#dc2626');R(-9.5,-6.6,6.5,1.6,'#fca5a5');R(-7.2,-7.5,2.2,5.2,'#fbbf24');
-        R(-10.5,2.3,8.5,5.2,'#dc2626');R(-9.5,3.2,6.5,1.6,'#fca5a5');R(-7.2,2.3,2.2,5.2,'#fbbf24');
-        // Camisa térmica ventilada e bocal difusor de plasma/fogo
-        R(1-rc,-3.8,L,7.6,'#374151');R(2-rc,-2.2,L-2,4.4,'#111827');
-        for(let i=0;i<3;i++)R(3.5-rc+i*3,-3.2,1.4,6.4,'#fb923c');
-        R(1-rc+L,-4.8,3.4,9.6,'#f97316');
-        // Cúpula blindada central + núcleo térmico
-        poly([[-5.5,-5.5],[4.5,-4.5],[4.5,4.5],[-5.5,5.5]],'#7f1d1d','#1f0909',1);
-        R(-3.2,-2.2,5.2,4.4,band);
-        // Chama piloto dinâmica na ponta
-        const fl=2.8+Math.sin(tm*16)*1.3+(rec*3);
-        circ(L+5.5-rc,0,fl,'#fb923c');circ(L+5-rc,0,fl*.58,'#fef08a');
-      });
-      break;}
-    case 'tesla':{
-      // Bobina de Tesla Industrial com enrolamento de cobre, 3 anéis toroidais e esfera de plasma elétrico
-      circ(0,0,9.5,'#1e293b','#090d16',1.1);
-      circ(0,0,6.8,'#b45309','#78350f',.9);
-      // Capacitores laterais na base
-      R(-11,-2,3,5,'#0284c7');R(8,-2,3,5,'#0284c7');
-      // Coluna isolante vertical e anéis de indução
-      R(-3.8,-19.5,7.6,18.5,'#334155');R(-1.6,-19.5,3.2,18.5,'#cbd5e1');
-      for(const ry of [-6,-11.2,-16.4]){
-        ctx.fillStyle='#0f172a';ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.3;
-        ctx.beginPath();ctx.ellipse(0,ry,9.4+ry*.15,2.7,0,0,6.283);ctx.fill();ctx.stroke();
-      }
-      const pl=.68+.35*Math.sin(tm*9)+(tw||0)*2;
-      // Halo e Orbe de Plasma de Alta Tensão no topo
-      circ(0,-21.5,7+lvl*.55,'rgba(56,189,248,'+Math.min(.88,.38*pl)+')');
-      circ(0,-21.5,4.3+lvl*.32,'#38bdf8','#e0f2fe',1.3);
-      circ(-1.2,-22.5,1.8,'#ffffff');
-      // Arcos voltaicos animados
-      ctx.strokeStyle='#e0f2fe';ctx.lineWidth=1.2;
-      for(let i=0;i<3;i++){
-        const a=tm*7.5+i*2.09;
-        ctx.beginPath();ctx.moveTo(0,-21.5);
-        ctx.lineTo(Math.cos(a)*6.5,-15+Math.sin(a*2)*2);
-        ctx.lineTo(Math.cos(a)*9.5,-7.5);ctx.stroke();
-      }
-      break;}
-    case 'ice':{
-      // Reator Criogênico Hexagonal com coroa de cristais giratórios e monolito de gelo facetado
-      circ(0,0,9.8,'#0c4a6e','#082f49',1.1);
-      circ(0,0,7,'#0284c7','#bae6fd',.9);
-      ctx.save();ctx.rotate(tm*1.25);
-      for(let i=0;i<6;i++){
-        ctx.rotate(Math.PI/3);
-        poly([[-2.4,-3],[0,-12.5-lvl],[2.4,-3]],'#38bdf8','#e0f2fe',.8);
-      }
-      ctx.restore();
-      const gl=.78+.22*Math.sin(tm*4.5);
-      poly([[0,-22],[7.5,-9.5],[0,-1],[-7.5,-9.5]],'rgba(125,211,252,'+gl+')','#ffffff',1.1);
-      poly([[0,-22],[0,-1],[-7.5,-9.5]],'rgba(224,242,254,.88)');
-      circ(0,-11,2.2,'#ffffff');
-      break;}
-    case 'poison':{
-      // Torre Bio-Química com reator de vidro pressurizado borbulhante e pulverizador duplo
-      circ(0,0,8.8,'#1a2e15','#0a1408',1.1);
-      rot(()=>{
-        const L=11.5+lvl*2;
-        // Mangueiras laterais de toxina
-        ctx.strokeStyle='#84cc16';ctx.lineWidth=1.4;
-        ctx.beginPath();ctx.moveTo(-2,-5);ctx.lineTo(6-rc,-4);ctx.moveTo(-2,5);ctx.lineTo(6-rc,4);ctx.stroke();
-        // Canos injetores duplos + bocal bio-hazard
-        R(2-rc,-3.8,L,3,'#273822');R(2-rc,.8,L,3,'#273822');
-        R(2-rc+L,-4.4,3.2,8.8,'#84cc16');
-        flash(5-rc+L,0,'#a3e635','#ecfccb');
-        poly([[-7.5,-6.2],[4.2,-5.2],[5.5,0],[4.2,5.2],[-7.5,6.2]],'#2d4722','#111c0c',1);
-        // Câmara de vidro com toxina neon e bolhas animadas
-        circ(-2,0,5.1,'#14260d','#a3e635',1.1);
-        circ(-2,0,3.8,'#84cc16');
-        const by=Math.sin(tm*6.5)*1.9;
-        circ(-3.1,by,1.3,'#ecfccb');circ(-0.6,-by,1,'#ecfccb');
-      });
-      break;}
-    case 'antitank':{
-      // Caça-tanques pesado com blindagem reativa ERA, amortecedores hidráulicos e canhão longo com freio em T
-      circ(0,0,10.4,'#292e24','#0f120d',1.2);
-      rot(()=>{
-        const L=22.5+lvl*3;
-        // Cilindros hidráulicos duplos de recuo com brilho metálico
-        R(1-rc,-6,9.5,2.4,'#64748b');R(1-rc,3.6,9.5,2.4,'#64748b');
-        R(2-rc,-5.5,7.5,1,'#cbd5e1');R(2-rc,4.1,7.5,1,'#cbd5e1');
-        // Canhão principal pesado + extrator de fumaça central
-        R(2-rc,-3.2,L,6.4,'#1f241d');R(2-rc,-1.8,L,2.2,'#6b7280');
-        R(9-rc,-4,6,8,'#374151');
-        // Freio de boca duplo em T de alto calibre
-        R(L-1-rc,-6.5,3.2,13,'#374151');R(L+3-rc,-5.4,2.8,10.8,'#4b5563');
-        flash(L+6-rc,0,'#f97316','#fef08a');
-        // Torreta chanfrada com blocos de blindagem reativa
-        poly([[-10.5,-7.5],[4.5,-6.5],[7.5,0],[4.5,6.5],[-10.5,7.5]],'#3f4736','#141710',1.1);
-        poly([[-8.2,-5.2],[2.2,-4.2],[4.5,0],[2.2,4.2],[-8.2,5.2]],'#57634c');
-        R(-7.2,-2.2,6.2,4.4,band);
-        R(-9.2,-7,5.5,1.6,'#fbbf24');R(-9.2,5.4,5.5,1.6,'#fbbf24');
-      });
-      break;}
-    case 'archer':{
-      // Balista Composta Tática de Carbono e Titânio com polias douradas e virote energético
-      circ(0,0,8.4,'#422d1b','#1c120a',1.1);
-      rot(()=>{
-        const L=14.5+lvl*2;
-        // Lâminas duplas recurvas do arco composto
-        ctx.strokeStyle='#d97706';ctx.lineWidth=2.8;
-        ctx.beginPath();ctx.moveTo(4.5,-11.5);ctx.quadraticCurveTo(11.5,-6,7.5,0);ctx.quadraticCurveTo(11.5,6,4.5,11.5);ctx.stroke();
-        // Polias mecânicas nas extremidades
-        circ(4.5,-11.5,2.3,'#fbbf24','#0f172a',.8);circ(4.5,11.5,2.3,'#fbbf24','#0f172a',.8);
-        // Corda tensionada a laser
-        ctx.strokeStyle='#bae6fd';ctx.lineWidth=1.2;
-        ctx.beginPath();ctx.moveTo(4.5,-11.5);ctx.lineTo(-3.5-rc,0);ctx.lineTo(4.5,11.5);ctx.stroke();
-        // Trilho central em fibra e flecha com ponta de plasma ciano
-        R(-6.5,-2.4,L,4.8,'#475569');R(-5.5,-1.2,L-2,2.4,'#1e293b');
-        R(-2.5-rc,-1,L+3.5,2,'#f8fafc');
-        poly([[L+1-rc,-3.4],[L+6.8-rc,0],[L+1-rc,3.4]],'#38bdf8','#ffffff',.7);
-      });
-      break;}
-    case 'boomerang':{
-      // Lançador Magnético Orbital com Glaive / Chakram de 3 lâminas douradas e núcleo turquesa
-      circ(0,0,8.8,'#115e59','#042f2e',1.1);
-      circ(0,0,5.8,'#0f766e','#2dd4bf',1);
-      ctx.save();ctx.translate(0,-3);ctx.rotate(tm*7.5);
-      for(let i=0;i<3;i++){
-        ctx.rotate(Math.PI*2/3);
-        poly([[0,-2.2],[11.8,-4.5],[8.5,1.4],[2,2.4]],'#fbbf24','#fef08a',.85);
-      }
-      circ(0,0,3.3,'#2dd4bf','#ffffff',.9);
-      ctx.restore();
-      break;}
-    case 'engineer':{
-      // Torre de Engenharia Robótica com braços servo-assistidos, emissor duplo e bobina de plasma
-      circ(0,0,9.2,'#334155','#0f172a',1.1);
-      rot(()=>{
-        const L=11.5+lvl*2;
-        poly([[-8.5,-6.5],[3.5,-6.5],[5.5,0],[3.5,6.5],[-8.5,6.5]],'#475569','#0f172a',1);
-        R(-6.2,-4.2,8.4,8.4,'#1e293b');
-        // Braços servo-industriais amarelos com listras
-        R(2-rc,-4.3,L,2.7,'#f59e0b');R(2-rc,1.6,L,2.7,'#f59e0b');
-        R(5-rc,-4.3,2,2.7,'#0f172a');R(5-rc,1.6,2,2.7,'#0f172a');
-        circ(L+2.2-rc,0,3.4,'#38bdf8','#ffffff',.95);
-        flash(L+4-rc,0,'#38bdf8','#e0f2fe');
-      });
-      // Reator de plasma superior com pulso magnético
-      circ(0,-4,4.5,'#0284c7','#bae6fd',1.1);
-      ctx.strokeStyle='rgba(56,189,248,.7)';ctx.lineWidth=1.3;
-      ctx.beginPath();ctx.arc(0,-4,7.2+Math.sin(tm*6)*1.5,0,6.283);ctx.stroke();
-      break;}
-    case 'radar':{
-      // Sentinela Radar Tática com canhão duplo de precisão e prato parabólico giratório com varredura
-      circ(0,0,9.2,'#1e293b','#090d16',1.1);
-      rot(()=>{
-        const L=12.5+lvl*2;
-        R(2-rc,-3.5,L,2.4,'#0f172a');R(2-rc,1.1,L,2.4,'#0f172a');
-        R(2-rc+L,-4,2.8,8,'#38bdf8');
-        flash(5-rc+L,0,'#38bdf8','#e0f2fe');
-        poly([[-6.5,-5.5],[4.5,-4.5],[4.5,4.5],[-6.5,5.5]],'#334155','#0f172a',.95);
-      });
-      // Antena parabólica giratória no topo com LED de telemetria
-      ctx.save();ctx.translate(0,-6.2);ctx.rotate(tm*2.4);
-      ctx.fillStyle='#e2e8f0';ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.3;
-      ctx.beginPath();ctx.ellipse(0,0,9.5,3.8,0,0,6.283);ctx.fill();ctx.stroke();
-      R(-1,-6.5,2,6.5,'#38bdf8');circ(0,-6.5,2.2,((tm*4)|0)%2?'#ef4444':'#38bdf8','#ffffff',.7);
-      ctx.restore();
-      break;}
-    case 'shotgun':{
-      // Escopeta Automática de Cano Duplo Pesado com escudo térmico e cartucheira vermelha/dourada
-      circ(0,0,8.8,'#452c1e','#1c110b',1.1);
-      rot(()=>{
-        const L=11.5+lvl*2;
-        // Canos duplos largos com fita ventilada superior
-        R(1-rc,-4.5,L,3.8,'#1f2937');R(1-rc,.7,L,3.8,'#1f2937');
-        R(2-rc,-3.6,L-2,7.2,'#374151');
-        for(let i=0;i<3;i++)R(3.5-rc+i*2.6,-1.2,1.4,2.4,'#111827');
-        R(1-rc+L,-4.8,2.8,9.6,'#cbd5e1');
-        flash(4-rc+L,0,'#fb923c','#fef08a');
-        poly([[-7.5,-5.8],[3.5,-5.2],[4.5,0],[3.5,5.2],[-7.5,5.8]],'#78350f','#291305',1);
-        // Cartuchos calibre 12 na lateral (vermelho + base de latão)
-        for(let i=0;i<3;i++){
-          R(-5.2+i*2.6,-6.5,1.9,2.2,'#ef4444');
-          R(-5.2+i*2.6,-4.8,1.9,.8,'#facc15');
-        }
-      });
-      break;}
-    case 'drone':{
-      // Heliponto Tático Iluminado + Drone Quadricóptero Militar com rotores de alta rotação e torre laser
-      circ(0,0,9.8,'#0f172a','#38bdf8',1.25);
-      ctx.strokeStyle='rgba(56,189,248,.65)';ctx.lineWidth=1.1;
-      ctx.beginPath();ctx.arc(0,0,6.2,0,6.283);ctx.stroke();
-      // Marcação "H" no heliponto
-      R(-2.5,-2.5,1.2,5,'#38bdf8');R(1.3,-2.5,1.2,5,'#38bdf8');R(-2.5,-0.6,5,1.2,'#38bdf8');
-      // Drone pairando acima da base
-      const bob=Math.sin(tm*4.8)*2.3;
-      ctx.save();ctx.translate(0,-11.5+bob);
-      // 4 braços de fibra de carbono e rotores translúcidos
-      ctx.strokeStyle='#64748b';ctx.lineWidth=2;
-      ctx.beginPath();ctx.moveTo(-8.5,-6.5);ctx.lineTo(8.5,6.5);ctx.moveTo(-8.5,6.5);ctx.lineTo(8.5,-6.5);ctx.stroke();
-      for(const [rx,ry] of [[-8.5,-6.5],[8.5,-6.5],[-8.5,6.5],[8.5,6.5]]){
-        circ(rx,ry,4.2,'rgba(125,211,252,.35)','#bae6fd',.85);
-        circ(rx,ry,1.3,'#0f172a');
-      }
-      // Corpo central do drone + canhão direcional
-      rot(()=>{
-        R(2-rc,-1.4,9.5+lvl,2.8,'#0f172a');R(9.5+lvl-rc,-2,2.2,4,'#38bdf8');
-        flash(12+lvl-rc,0,'#38bdf8','#ffffff');
-      });
-      poly([[-5.5,-3.2],[5.5,-3.2],[6.5,0],[5.5,3.2],[-5.5,3.2]],'#334155','#0f172a',.95);
-      circ(0,0,2.5,'#38bdf8','#ffffff',.7);
-      ctx.restore();
-      break;}
-    case 'demolition':{
-      // Lançador Múltiplo de Mísseis (MLRS) com casulo blindado, listras hazard e 3 ogivas prontas
-      circ(0,0,9.8,'#3b1d1d','#170909',1.1);
-      rot(()=>{
-        const L=13.5+lvl*2;
-        // Casulo blindado de mísseis
-        poly([[-7.5-rc,-7.8],[L-rc,-6.8],[L-rc,6.8],[-7.5-rc,7.8]],'#451a1a','#0f172a',1.1);
-        R(-5.5-rc,-5.5,L,11,'#1e293b');
-        // Faixas de alerta amarelo/preto
-        for(let i=0;i<3;i++)R(-5-rc+i*4.2,-7.3,2,14.6,'#fbbf24');
-        // 3 ogivas táticas armadas nos tubos de lançamento
-        for(const oy of [-3.4,0,3.4]){
-          circ(L-rc,oy,2.3,'#ef4444','#fecaca',.8);
-          circ(L+0.6-rc,oy,0.9,'#ffffff');
-        }
-        flash(L+3-rc,0,'#f97316','#fef08a');
-      });
-      break;}
-    case 'railgun':{
-      // Canhão Eletromagnético Orbital com trilhos paralelos energizados, bobinas capacitivas e núcleo violeta
-      circ(0,0,9.8,'#1e1b4b','#0f0d26',1.1);
-      rot(()=>{
-        const L=20.5+lvl*3;
-        // Canal de plasma brilhante entre os trilhos magnéticos
-        ctx.fillStyle='rgba(192,132,252,'+(.6+.35*Math.sin(tm*10))+')';
-        ctx.fillRect(2-rc,-1.8,L,3.6);
-        // Trilhos aceleradores paralelos com chanfro luminoso
-        R(1-rc,-4.8,L+2.5,2.5,'#312e81');R(1-rc,2.3,L+2.5,2.5,'#312e81');
-        R(2-rc,-4.2,L+1,1.2,'#c084fc');R(2-rc,3.0,L+1,1.2,'#c084fc');
-        // Aletas de indução eletromagnética
-        for(const cx of [5,10,15])R(cx-rc,-6.4,2,12.8,'#e879f9');
-        flash(L+4-rc,0,'#c084fc','#ffffff');
-        // Culatra blindada de fusão
-        poly([[-9.5,-6.4],[3.5,-5.4],[5.5,0],[3.5,5.4],[-9.5,6.4]],'#1e1b4b','#818cf8',1.1);
-        circ(-2,0,3.3,'#e879f9','#ffffff',.9);
-      });
-      break;}
-    case 'medstation':{
-      // Estação Médica Tática com domo blindado branco/esmeralda, cruz luminosa e antena emissora de pulso
-      circ(0,0,9.4,'#ecfdf5','#065f46',1.2);
-      poly([[-7.5,-7.5],[7.5,-7.5],[8.5,5.5],[-8.5,5.5]],'#f8fafc','#0f172a',.95);
-      // Cruz médica tática verde-esmeralda com brilho
-      R(-1.6,-5.4,3.2,8.8,'#10b981');R(-4.4,-2.6,8.8,3.2,'#10b981');
-      // Antena emissora de bio-pulso
-      R(-1.1,-16.5,2.2,10.5,'#64748b');
-      const mp=3.8+Math.sin(tm*6)*1.3;
-      circ(0,-17.5,mp,'rgba(16,185,129,.48)');
-      circ(0,-17.5,2.5,'#10b981','#ffffff',.95);
-      break;}
-    case 'acid':{
-      // Canhão Corrosivo Pressurizado com tanque de ácido incandescente e bocal atomizador
-      circ(0,0,9.2,'#1a2e05','#0a1402',1.1);
-      rot(()=>{
-        const L=12.5+lvl*2;
-        R(2-rc,-3.2,L,6.4,'#365314');R(2-rc,-1.4,L,2.8,'#4d7c0f');
-        R(2-rc+L,-4.2,3.4,8.4,'#bef264');
-        flash(5-rc+L,0,'#a3e635','#ecfccb');
-        poly([[-8.5,-6.4],[3.5,-5.4],[4.5,0],[3.5,5.4],[-8.5,6.4]],'#365314','#142406',1);
-        // Câmara de ácido verde-limão fluorescente
-        R(-6.4,-3.8,8.4,7.6,'#a3e635');R(-5.4,-2.8,6.4,2.2,'#ecfccb');
-      });
-      break;}
-    case 'beacon':{
-      // TORRE DE SUPORTE: Farol de Comando (Aura Tática Dourada/Ciano + Radar Orbital)
-      circ(0,0,10.2,'#0f172a','#fbbf24',1.35);
-      // Anel holográfico giratório
-      ctx.save();ctx.rotate(tm*1.8);
-      ctx.strokeStyle='rgba(251,191,36,.88)';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
-      ctx.beginPath();ctx.arc(0,0,12.4,0,6.283);ctx.stroke();ctx.setLineDash([]);
-      ctx.restore();
-      rot(()=>{
-        const L=11.5+lvl*2;
-        R(2-rc,-1.6,L,3.2,'#1e293b');R(2-rc+L,-2.4,2.8,4.8,'#38bdf8');
-      });
-      // Torre de comando central e antenas gêmeas
-      poly([[-6.4,-6.4],[6.4,-6.4],[7.4,5.4],[-7.4,5.4]],'#1e293b','#fbbf24',1.05);
-      R(-5.2,-15.5,2.2,10.5,'#94a3b8');R(3,-15.5,2.2,10.5,'#94a3b8');
-      circ(0,-12.5,4.8,'rgba(56,189,248,'+(.48+.3*Math.sin(tm*5))+')');
-      circ(0,-12.5,2.8,'#fbbf24','#ffffff',1);
-      break;}
-    case 'supplydepot':{
-      // TORRE DE SUPORTE: Base de Suprimentos (Bunker Logístico Blindado + Guindaste + Lingotes de Ouro)
-      poly([[-11.5,-6.5],[11.5,-6.5],[12.5,7.5],[-12.5,7.5]],'#1e293b','#f59e0b',1.15);
-      R(-9.5,-4.5,19,9.5,'#0f172a');
-      // Caixas de suprimento / lingotes dourados com brilho especular
-      R(-7.4,-2.4,6.4,4.2,'#d97706');R(-6.4,-1.4,4.4,2.2,'#fde047');
-      R(1,-2.4,6.4,4.2,'#d97706');R(2,-1.4,4.4,2.2,'#fde047');
-      R(-3.2,2,6.4,4,'#eab308');R(-2.2,2.6,4.4,1.6,'#fef08a');
-      // Braço de guindaste / antena logística girando suavemente
-      ctx.save();ctx.rotate(Math.sin(tm*1.6)*.6);
-      R(-1.6,-11.5,3.2,11.5,'#64748b');R(-1,-11.5,2,9.5,'#fbbf24');
-      circ(0,-11.5,2.7,'#2be3a1','#ffffff',.85);
-      ctx.restore();
-      break;}
-    case 'cryogen':{
-      // TORRE DE SUPORTE: Torre de Estase (Anéis Giroscópicos Duplos + Singularidade Criogênica)
-      circ(0,0,9.8,'#1e1b4b','#a855f7',1.25);
-      ctx.save();ctx.translate(0,-6.2);
-      // Anel giroscópico 1
-      ctx.save();ctx.rotate(tm*2.5);
-      ctx.strokeStyle='#c084fc';ctx.lineWidth=1.7;
-      ctx.beginPath();ctx.ellipse(0,0,10.5,4.2,0,0,6.283);ctx.stroke();
-      ctx.restore();
-      // Anel giroscópico 2
-      ctx.save();ctx.rotate(-tm*2.1);
-      ctx.strokeStyle='#38bdf8';ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.ellipse(0,0,4.2,10.5,0,0,6.283);ctx.stroke();
-      ctx.restore();
-      // Núcleo de singularidade
-      const sp=3.7+Math.sin(tm*7)*1;
-      circ(0,0,sp+2.2,'rgba(168,85,247,.42)');
-      circ(0,0,sp,'#e879f9','#ffffff',1);
-      ctx.restore();
-      break;}
-    case 'nanomed':{
-      // TORRE DE SUPORTE: Estação Nano-Médica (Domo Futurista + Drones Reparadores Orbitais)
-      circ(0,0,10.2,'#064e3b','#2be3a1',1.35);
-      circ(0,-2,7.8,'#ecfdf5','#10b981',1.05);
-      // Cruz holográfica neon brilhante
-      R(-1.6,-6.2,3.2,8.4,'#10b981');R(-4.2,-3.6,8.4,3.2,'#10b981');
-      // Dois nano-drones orbitando a estação com trilha luminosa
-      for(let i=0;i<2;i++){
-        const a=tm*3.6+i*Math.PI;
-        const dx=Math.cos(a)*12.4,dy=-4+Math.sin(a)*6.2;
-        circ(dx,dy,2.4,'#2be3a1','#ffffff',.85);
-      }
-      circ(0,-14.5,3.2+Math.sin(tm*6)*.85,'rgba(43,227,161,.58)');
-      circ(0,-14.5,2,'#ffffff');
-      break;}
-    case 'dartgun':{
-      // TORRE DIRECIONAL: Tripé tático militar + canhão Gatling / plasma direcional + mira laser travada
-      const isEnergy=(tier||0)>=4;
-      const bodyCol=isEnergy?'#0c4a6e':((tier||0)>=2?'#1e293b':'#334155');
-      const barrelCol=isEnergy?'#0284c7':((tier||0)>=2?'#475569':'#64748b');
-      const glowCol=isEnergy?'#38bdf8':ac;
-      // Tripé tático militar (3 hastes de aço com sapatas estabilizadoras)
-      ctx.strokeStyle='#1e293b';ctx.lineWidth=2.5;
-      for(const [tx,ty] of [[-12.5,-9.2],[-12.5,9.2],[11.5,0]]){
-        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(tx,ty);ctx.stroke();
-        circ(tx,ty,2.3,'#334155',glowCol,.85);
-      }
-      circ(0,0,8.8,'#0f172a',glowCol,1.25);
-      if(isEnergy){
-        circ(0,0,12.5,'rgba(56,189,248,'+(0.28+0.15*Math.sin(tm*8))+')');
-      }
-      rot(()=>{
-        const L=16.5+lvl*2.5;
-        // Feixe de mira laser direcional
-        ctx.strokeStyle=isEnergy?'rgba(56,189,248,.88)':'rgba(239,68,68,.68)';
-        ctx.lineWidth=isEnergy?1.6:1.1;
-        ctx.beginPath();ctx.moveTo(L-rc,0);ctx.lineTo(L+17-rc,0);ctx.stroke();
-        // Bloco receptor e canos rotativos / canhão de energia azul
-        R(-4.2-rc,-6.4,10.4,12.8,bodyCol);
-        R(2-rc,-4.7,L,2.5,barrelCol);
-        R(2-rc,-1.25,L+2.2,2.5,isEnergy?'#bae6fd':barrelCol);
-        R(2-rc,2.2,L,2.5,barrelCol);
-        // Anéis de contenção magnética / bobinas de energia azul
-        R(8-rc,-5.2,2.6,10.4,glowCol);
-        if((tier||0)>=3||lvl>=3)R(14-rc,-5.2,2.6,10.4,isEnergy?'#e0f2fe':'#fde047');
-        if(isEnergy){
-          circ(L+3.2-rc,0,3.4,'#38bdf8','#ffffff',.95);
-        }
-        flash(L+4-rc,0,isEnergy?'#38bdf8':'#fb923c','#ffffff');
-        // Escudo de operador + Painel Luminoso Tático
-        poly([[-9.2,-6.2],[3.2,-5.2],[5.2,0],[3.2,5.2],[-9.2,6.2]],bodyCol,glowCol,1.05);
-        R(-8.2,-3.6,5.6,7.2,'#090d16');
-        R(-7.4,-2.8,4.2,5.6,isEnergy?'#38bdf8':'#22d3ee');
-        R(-7,-1.5,3.2,1.1,'#ffffff');
-        circ(0,0,2.9,band,'#ffffff',.85);
-      });
-      break;}
-    case 'dino':{
-      // TORRE DOMADOR JURÁSSICO: Centro de Comando Bio-Tático com Reator de Âmbar, Radar Neural, Holograma 3D e Canhão Bio-Sônico
-      const ledOn=Math.min(1,(tw||0)*1.6);
-      const ledCol=ledOn>0.2?'#34d399':((tier||0)>=3?ac:'#10b981');
-      const warnCol=((tier||0)>=4)?'#fbbf24':'#f59e0b';
-      for(const [px,py] of [[-12,-7],[10,-7],[-12,5],[10,5]]){
-        R(px,py,3.2,3.2,'#334155');
-        R(px+0.6,py+0.6,2,2,ledCol);
-      }
-      poly([[-12,-8],[12,-8],[14,0],[12,8],[-12,8],[-14,0]],'#090e1a','#475569',1.3);
-      poly([[-10,-6],[10,-6],[11.5,0],[10,6],[-10,6],[-11.5,0]],'#1e293b',ledCol,1.0);
-      for(let i=0;i<4;i++){
-        R(-8+i*4.4,-7.4,2.2,1.5,warnCol);
-        R(-8+i*4.4,5.9,2.2,1.5,warnCol);
-      }
-      if(ledOn>0.06){
-        ctx.save();
-        ctx.strokeStyle='rgba(52,211,153,'+(0.4+ledOn*0.55)+')';
-        ctx.lineWidth=2.4;
-        ctx.beginPath();ctx.arc(0,0,14+ledOn*4,0,6.283);ctx.stroke();
-        ctx.restore();
-      }
-      circ(0,0,6.8,'#064e3b','#34d399',1.1);
-      ctx.save();ctx.rotate(tm*2.2);
-      R(-5.5,-1,11,2,'rgba(52,211,153,0.45)');
-      R(-1,-5.5,2,11,'rgba(52,211,153,0.45)');
-      ctx.restore();
-      circ(0,0,3.8,ledOn>0.15?'#fef08a':'#f59e0b','#ffffff',0.9);
-      rot(()=>{
-        const L=13+lvl*2.2;
-        ctx.strokeStyle='rgba(52,211,153,0.45)';ctx.lineWidth=1.1;
-        ctx.beginPath();ctx.moveTo(L-rc,0);ctx.lineTo(L+14-rc,0);ctx.stroke();
-        R(-4-rc,-4.8,10,9.6,'#0f172a');
-        R(-2-rc,-3.8,6,7.6,'#1e293b');
-        R(3-rc,-3.6,L,2.4,'#334155');
-        R(3-rc,1.2,L,2.4,'#334155');
-        R(4-rc,-1.0,L-1,2.0,ledOn>0.15?'#fef08a':ledCol);
-        poly([[L+1-rc,-4.5],[L+6-rc,0],[L+1-rc,4.5]],ledCol,'#ffffff',0.8);
-        flash(L+6-rc,0,'#34d399','#fef08a');
-      });
-      R(-10,-12,10,6,'rgba(6,78,59,0.92)');
-      ctx.strokeStyle='#34d399';ctx.lineWidth=1.0;ctx.strokeRect(-10,-12,10,6);
-      R(-8.8,-10.6,7.2,1.1,'#a7f3d0');
-      R(-8.8,-8.6,5.2,1.1,'#38bdf8');
-      R(5,-15,2.2,11,'#64748b');
-      ctx.strokeStyle='#cbd5e1';ctx.lineWidth=1.3;
-      ctx.beginPath();ctx.arc(6,-15,4.2,-2.4,-0.7);ctx.stroke();
-      circ(6,-16,2.5+(ledOn*1.4),ledOn>0.15?'#34d399':'#f97316','#ffffff',0.9);
-      break;}
-    case 'minefactory':{
-      // USINA DE MINAS TERRESTRES: Unidade industrial militar compacta com rampa ejetora e tambor rotativo
-      poly([[-13.5,-8.2],[13.5,-8.2],[14.5,8.2],[-14.5,8.2]],'#1e293b','#475569',1.25);
-      R(-11.2,-6.2,22.4,12.4,'#0f172a');
-      for(let i=0;i<4;i++){
-        R(-11+i*5.5,-7.7,2.8,1.9,'#facc15');
-        R(-11+i*5.5,5.8,2.8,1.9,'#facc15');
-      }
-      circ(-9.2,-4.2,2.7,'#334155','#090d16',.85);
-      circ(-9.2,4.2,2.7,'#334155','#090d16',.85);
-      rot(()=>{
-        const L=11.5+lvl*1.5;
-        R(2,-5.2,L,10.4,'#1e293b');
-        R(2,-5.2,L,1.9,'#64748b');
-        R(2,3.3,L,1.9,'#64748b');
-        const ej=Math.max(0,(0.8-rec)*6);
-        R(3+ej,-3.2,4.2,6.4,'#f59e0b');
-        circ(L-1,-0.2,3.6,'#334155','#94a3b8',.85);
-        circ(L-1,-0.2,1.5,((tm*6)|0)%2?'#ef4444':'#facc15');
-      });
-      ctx.save();ctx.rotate(tm*2.8);
-      R(-6.2,-1.9,12.4,3.8,'#475569');R(-1.9,-6.2,3.8,12.4,'#475569');
-      ctx.restore();
-      circ(0,0,5.8,'#1e293b',ac,1.25);
-      const blink=((tm*5)|0)%2;
-      circ(0,0,2.6,blink?'#ef4444':'#facc15','#ffffff',.85);
-      break;}
-    case 'portal':{
-      // TORRE DE PORTAL TÁTICO: Pórtico Dimensional Quântico com anéis de dobra e horizonte de eventos
-      circ(0,0,10.4,'#1e1b4b','#c084fc',1.35);
-      ctx.save();ctx.rotate(tm*2.4);
-      poly([[0,-12.5],[10.5,0],[0,12.5],[-10.5,0]],'rgba(192,132,252,.24)','#38bdf8',1.25);
-      ctx.restore();
-      ctx.save();ctx.rotate(-tm*1.8);
-      poly([[-8.5,-8.5],[8.5,-8.5],[8.5,8.5],[-8.5,8.5]],'rgba(56,189,248,.12)','#c084fc',.9);
-      ctx.restore();
-      rot(()=>{
-        const L=11.5+lvl*2;
-        R(2-rc,-2.2,L,4.4,'#312e81');R(3-rc,-1,L-1,2,'#a855f7');
-        circ(L+2.2-rc,0,3.2,'#38bdf8','#ffffff',.9);
-      });
-      const wp=4.2+Math.sin(tm*7)*1.25;
-      circ(0,-3,wp+2.2,'rgba(56,189,248,.42)');
-      circ(0,-3,wp,'#c084fc','#ffffff',1.15);
-      break;}
-  }
-  // Insígnia de Skin Nível 5 (Coroa de Maestria dinâmica + nodos orbitais por caminho)
-  if((tier||0)>=5){
-    ctx.strokeStyle='#fde047';ctx.lineWidth=1.3;
-    ctx.beginPath();ctx.arc(0,-16.5,4.8,0,6.283);ctx.stroke();
-    ctx.fillStyle=ac;
-    ctx.beginPath();ctx.arc(0,-16.5,3.3,0,6.283);ctx.fill();
-    ctx.strokeStyle='#ffffff';ctx.lineWidth=1;ctx.stroke();
-    R(-10.5,-15.5,3.2,3.2,'#fde047');R(7.3,-15.5,3.2,3.2,'#fde047');
-  }
+  const pCol=(pathIdx>=0&&PATH_SKIN_ACCENT[pathIdx])?PATH_SKIN_ACCENT[pathIdx]:null;
+  const ac=paragon?'#f7c531':(tr>=2&&pCol)?pCol:(TOWER_ACCENT[key]||'#38bdf8');
+  const band=spec>=0?SPEC_COL[spec]:(pCol||LVL_COL[Math.min(3,(lvl||1)-1)]);
+  if(!window.QZ_TOWER_ART)return;
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));
+  window.QZ_TOWER_ART.draw(ctx,{key,ang,rec,lvl,spec,tm,tw,tier:tr,ac,band,paragon:!!paragon});
   ctx.restore();
 }
 const GLOW_CACHE={};
@@ -5672,7 +4365,6 @@ function drawDinoCompanion(t){
 }
 
 function drawTower(t){
-  ctx.fillStyle='rgba(0,0,0,.38)';ctx.beginPath();ctx.ellipse(t.x,t.y+13,17,6.5,0,0,6.283);ctx.fill();
   // Se for Torre Direcional (dartgun), desenha linha de mira laser travada quando selecionada (ou sutil sempre)
   if(t.key==='dartgun'&&Number.isFinite(t.aimX)&&Number.isFinite(t.aimY)){
     ctx.save();
@@ -5723,11 +4415,9 @@ function drawTower(t){
   }
   const pIdx=t.dominantPath;
   const ac=(t.tier>=2&&pIdx>=0&&PATH_SKIN_ACCENT[pIdx])?PATH_SKIN_ACCENT[pIdx]:(TOWER_ACCENT[t.key]||'#38bdf8');
-  // Anel tematico sutil na base para diferenciar classes rapidamente no mapa e no mobile
-  ctx.strokeStyle=ac;ctx.globalAlpha=t.paragon?.65:.38;ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(t.x,t.y+9,17.5,7.5,0,0,6.283);ctx.stroke();ctx.globalAlpha=1;
   const gc=t.paragon?'#ffd24a':TIER_GLOW[Math.min(5,t.tier)];
   if(gc){const gs=glowSprite(gc,t.paragon?34:26,t.paragon?'66':'38');ctx.drawImage(gs,Math.round(t.x-gs.width/2),Math.round(t.y-gs.height/2));}
-  drawTowerSprite(t.key,t.x,t.y,t.angle,t.recoil,t.level,t.spec,G.simT,Math.max(t.pulse||0,t.spawnFlash||0),pIdx,t.tier);
+  drawTowerSprite(t.key,t.x,t.y,t.angle,t.recoil,t.level,t.spec,G.simT,Math.max(t.pulse||0,t.spawnFlash||0),pIdx,t.tier,t.paragon);
   if(t._dino)drawDinoCompanion(t);
   if(t.paragon){
     // Ascensao: anel dourado pulsante + aro tracejado giratorio + 2 orbes orbitais
@@ -5737,9 +4427,6 @@ function drawTower(t){
     for(let i=0;i<2;i++){const oa=G.simT*3.4+i*Math.PI,ox=t.x+Math.cos(oa)*23,oy=t.y-2+Math.sin(oa)*11;ctx.fillStyle='#facc15';ctx.globalAlpha=.92;ctx.beginPath();ctx.arc(ox,oy,3,0,6.283);ctx.fill();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(ox,oy,1.3,0,6.283);ctx.fill();}
     ctx.restore();
   }
-  // Pontos de nivel sob a torre: leitura rapida da evolucao em telas pequenas
-  if(!t.paragon&&t.tier>0){const n=Math.min(5,t.tier),c=TIER_GLOW[n]||'#fff';ctx.fillStyle=c;for(let i=0;i<n;i++){ctx.fillRect(Math.round(t.x-(n*4-1)/2+i*4),t.y+19,3,3);}}
-  if(t.recoil>.35&&t.key!=='flame'&&t.key!=='ice'&&t.def.kind!=='support_eco'&&t.def.kind!=='support_debuff'){const fx=t.x+Math.cos(t.angle)*22,fy=t.y-4+Math.sin(t.angle)*22;ctx.fillStyle='rgba(255,225,130,'+Math.min(.85,t.recoil)+')';ctx.beginPath();ctx.arc(fx,fy,7,0,6.283);ctx.fill();}
   if(t.weak>0){ctx.fillStyle='rgba(120,220,60,'+(.22+.12*Math.sin(G.simT*10))+')';ctx.beginPath();ctx.arc(t.x,t.y,18,0,6.283);ctx.fill();R(t.x-3,t.y-26,6,6,'#a6e05a');}
   if(t.key==='ice'){ctx.strokeStyle='rgba(160,220,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(t.x,t.y,t.s.range,0,6.283);ctx.stroke();}
   if(t.key==='flame'&&t.heat>.05){R(t.x-8,t.y-26,16,3,'#222');R(t.x-8,t.y-26,Math.round(16*t.heat),3,'#ff7a20');}
@@ -5774,17 +4461,7 @@ function drawFX(){
     if(ob.cleared)continue;
     ctx.save();
     ctx.translate(ob.x,ob.y);
-    ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(2,5,ob.r+2,ob.r*.65,0,0,6.283);ctx.fill();
-    if(ob.kind==='wagon'){
-      R(-16,-10,32,20,'#1e293b');R(-14,-8,28,16,'#334155');
-      R(-12,-4,24,4,'#38bdf8');R(-10,3,20,3,'#facc15');
-    } else if(ob.kind==='crate'){
-      R(-14,-11,28,22,'#78350f');R(-12,-9,24,18,'#b45309');
-      R(-12,-2,24,4,'#facc15');
-    } else {
-      ctx.fillStyle='#475569';ctx.beginPath();ctx.arc(0,0,ob.r-2,0,6.283);ctx.fill();
-      R(-9,-6,18,12,'#64748b');R(-6,-3,12,4,'#f59e0b');
-    }
+    if(window.QZ_MAP_ART)window.QZ_MAP_ART.drawObstacle(ctx,ob.kind);
     if(G.selectedObs===ob){
       ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,ob.r+4,0,6.283);ctx.stroke();
     }
@@ -6097,7 +4774,7 @@ function render(){
   ctx.save();
   if(G.shake>0)ctx.translate((rand(-G.shake,G.shake))|0,(rand(-G.shake,G.shake))|0);
   // Desenha o terreno contínuo widescreen completo (-BG_PAD_X..W+BG_PAD_X) sem nenhuma borda preta
-  ctx.drawImage(BG,-BG_PAD_X,-BG_PAD_Y);
+  ctx.imageSmoothingEnabled=true;drawBg(ctx);ctx.imageSmoothingEnabled=false;
   if(G.mode!=='menu'){
     // barra de vida da base usando sprite pré-renderizado em off-screen canvas
     const f=G.life/CFG.baseLife;
@@ -6156,7 +4833,7 @@ function makeIcon(key,lvl,spec,pathIdx,tier,paragon){
   const lv=lvl||2, sp=spec!==undefined?spec:-1, pi=pathIdx!==undefined?pathIdx:-1, tr=tier||0, pg=paragon?1:0;
   const ck=key+'|'+lv+'|'+sp+'|'+pi+'|'+tr+'|'+pg;
   if(PORTRAIT_CACHE[ck])return PORTRAIT_CACHE[ck];
-  const c=document.createElement('canvas');c.width=c.height=64;const old=ctx;ctx=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=c.height=128;const old=ctx;ctx=c.getContext('2d');ctx.scale(2,2);
   const ac=pg?'#fbbf24':(tr>=2&&pi>=0&&PATH_SKIN_ACCENT[pi])?PATH_SKIN_ACCENT[pi]:(TOWER_ACCENT[key]||'#38bdf8');
   const gr=ctx.createRadialGradient(32,34,4,32,34,29);
   gr.addColorStop(0,ac+(tr>=3||pg?'77':'55'));gr.addColorStop(1,ac+'00');
@@ -6169,7 +4846,7 @@ function makeIcon(key,lvl,spec,pathIdx,tier,paragon){
       ctx.beginPath();ctx.arc(32,34,29.5,0,6.283);ctx.stroke();ctx.restore();
     }
   }
-  drawTowerSprite(key,32,38,-.45,0,lv,sp,0.8,key==='dino'?(tr>=1?0.75:0.25):0,pi,tr);
+  ctx.save();ctx.translate(32,44);ctx.scale(1.3,1.3);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.75:0.25):0,pi,tr,pg);ctx.restore();
   // Emblema visual evoluído no retrato para Domador Jurássico (cabeça do Dinossauro evoluída) e Usina de Minas
   if(key==='dino'){
     const dCol=pg?'#dc2626':tr>=4?'#ef4444':tr>=2?'#f97316':'#16a34a';
@@ -6194,7 +4871,7 @@ function getTowerPortrait(t){
   const key=t.key, lv=t.level||2, sp=t.spec!==undefined?t.spec:-1, pi=t.dominantPath, tr=t.tier||0, pg=t.paragon?1:0;
   const ck='wide|'+key+'|'+lv+'|'+sp+'|'+pi+'|'+tr+'|'+pg;
   if(PORTRAIT_CACHE[ck])return PORTRAIT_CACHE[ck];
-  const c=document.createElement('canvas');c.width=120;c.height=84;const old=ctx;ctx=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=240;c.height=168;const old=ctx;ctx=c.getContext('2d');ctx.scale(2,2);
   const ac=pg?'#fbbf24':(tr>=2&&pi>=0&&PATH_SKIN_ACCENT[pi])?PATH_SKIN_ACCENT[pi]:(TOWER_ACCENT[key]||'#38bdf8');
   // Fundo tático da moldura do retrato estilo BTD6
   const bg=ctx.createLinearGradient(0,0,120,84);
@@ -6217,7 +4894,7 @@ function getTowerPortrait(t){
     }
   }
   const hasCompanion=(key==='dino'||key==='minefactory');
-  drawTowerSprite(key,hasCompanion?38:60,48,-.38,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr);
+  ctx.save();ctx.translate(hasCompanion?38:60,57);ctx.scale(1.45,1.45);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
   // No Domador Jurássico, desenha o Dinossauro Alfa gigante e esculpido ao lado da torre dentro do retrato
   if(key==='dino'){
     ctx.save();ctx.translate(82,62);
@@ -7353,6 +6030,7 @@ function fitCanvas(){
   const hSafe=isWide?(IS_MOBILE?532:576):H;
   const sc=Math.min(aw/W,ah/hSafe);
   VIEW.scale=sc>0?sc:1;
+  if(window.QZ_TOWER_ART)window.QZ_TOWER_ART.setScale(Math.ceil(VIEW.scale*dpr*2)/2);
   VIEW.ox=(aw-W*VIEW.scale)*0.5;
   const centerY=(isWide&&IS_MOBILE)?324:(H*0.5);
   VIEW.oy=(ah*0.5)-(centerY*VIEW.scale);
@@ -7391,7 +6069,7 @@ function initMenuScene(){
   let sd=19;const r=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
   // Céu noturno apocalíptico com horizonte em chamas e névoa tóxica
   const sky=g.createLinearGradient(0,0,0,720);
-  sky.addColorStop(0,'#03050a');sky.addColorStop(.42,'#0a1326');sky.addColorStop(.72,'#1e1930');sky.addColorStop(.92,'#381d24');sky.addColorStop(1,'#120b12');
+  sky.addColorStop(0,'#0b1740');sky.addColorStop(.34,'#27307a');sky.addColorStop(.6,'#7b3f8c');sky.addColorStop(.8,'#e0605a');sky.addColorStop(.92,'#f7a64e');sky.addColorStop(1,'#2a1420');
   g.fillStyle=sky;g.fillRect(0,0,1280,720);
   // Estrelas sutis no topo
   for(let i=0;i<160;i++){g.fillStyle='rgba(220,235,255,'+(.15+r()*.55)+')';const s=r()<.12?2:1;g.fillRect(r()*1280,r()*340,s,s);}
@@ -7404,9 +6082,9 @@ function initMenuScene(){
   g.fillStyle='rgba(210,140,100,.22)';g.beginPath();g.arc(mx-12,my-8,11,0,6.283);g.arc(mx+14,my+10,15,0,6.283);g.arc(mx+6,my-16,7,0,6.283);g.fill();
   // Camadas de prédios em ruínas no horizonte
   const layers=[
-    {col:'#0c1324',by:540,mn:100,mx:250,win:.08,wCol:'#5fb7d5'},
-    {col:'#080d1a',by:600,mn:130,mx:310,win:.14,wCol:'#ffb040'},
-    {col:'#050811',by:665,mn:75,mx:195,win:.10,wCol:'#ff7a2a'}
+    {col:'#3b2a5e',by:540,mn:100,mx:250,win:.08,wCol:'#5fb7d5'},
+    {col:'#241a45',by:600,mn:130,mx:310,win:.14,wCol:'#ffb040'},
+    {col:'#130f2b',by:665,mn:75,mx:195,win:.10,wCol:'#ff7a2a'}
   ];
   for(const L of layers){
     for(let x=-30;x<1310;){
@@ -7570,7 +6248,7 @@ function ensureMapThumb(id){
     try{
       selectMap(id);
       const cv=document.createElement('canvas');cv.width=360;cv.height=240;
-      cv.getContext('2d').drawImage(BG,BG_PAD_X,BG_PAD_Y,W,H,0,0,360,240);
+      cv.width=480;cv.height=320;cv.getContext('2d').drawImage(BG,BG_PAD_X*BG_SCALE,BG_PAD_Y*BG_SCALE,W*BG_SCALE,H*BG_SCALE,0,0,480,320);
       MAP_THUMB_CACHE[id]=cv.toDataURL('image/jpeg',.9);
     }catch(e){}
     selectMap(prev);

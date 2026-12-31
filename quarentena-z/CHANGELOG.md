@@ -1,5 +1,17 @@
 # Changelog
 
+## [v1.0.30] — 2026-12-31
+
+### Arte
+- Novo módulo `modules/tower-art.js`: as 26 torres em pseudo-3D (36 ângulos, sprites em cache), com plataforma, patente e brilho por nível.
+- Novo módulo `modules/map-art.js`: os 18 mapas com terreno por ruído, detalhes de solo, estrada em camadas, líquidos com profundidade, cenário 3D e obstáculos demolíveis.
+- Fundo pintado em resolução maior (2x no PC, 1,5x em telas pequenas).
+- Ícones da loja e retratos em resolução maior.
+- Novo módulo `modules/home-showcase.js`: vitrine animada na tela inicial (PC).
+- Céu, botões do menu e cartões de seleção de mapa redesenhados.
+
+A jogabilidade não mudou: caminhos, alcances, custos e zonas bloqueadas são os mesmos.
+
 ## [v1.0.29] — 2026-12-31
 
 ### Salas online

@@ -30,7 +30,13 @@
 
 ---
 
-## ✨ Novidades da v1.0.29
+## ✨ Novidades da v1.0.30
+
+- **26 torres redesenhadas** em estilo cartum 3D, com volume, contorno, sombra e evolução visível (acabamento, bandeira e tamanho por nível).
+- **18 mapas repintados**: terreno texturizado, estrada com relevo, água e lava com margem, cenário e construções em 3D.
+- **Tela inicial** com uma vitrine animada das torres e **seleção de mapas** com cartões novos.
+
+## Novidades da v1.0.29
 
 - **🤝 Salas online refeitas:** a partida agora segue o relógio de quem criou a sala, então todos veem o mesmo jogo, inclusive em velocidade 2x e 3x.
 - **🔗 Convite por link:** envie o link da sala pelo WhatsApp; quem abre já entra.

@@ -18,8 +18,8 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.svg">
 <title>Quarentena Z — Tower Defense de Zumbis</title>
-<link rel="stylesheet" href="style.css?v=19.41">
-<link rel="stylesheet" href="theme-v19.css?v=19.41">
+<link rel="stylesheet" href="style.css?v=19.42">
+<link rel="stylesheet" href="theme-v19.css?v=19.42">
 </head>
 <body class="menu-mode">
 <div id="app">
@@ -383,6 +383,7 @@
 
             <!-- Painel direito: Dossiê de Inteligência e Status -->
             <aside class="home-right-col" aria-label="Dossiê de Inteligência">
+              <canvas id="homeShowcase" class="home-showcase" width="880" height="500" aria-hidden="true"></canvas>
               <div class="intel-card">
                 <div class="intel-header">
                   <span class="intel-tag">☣ BRIEFING TÁTICO</span>
@@ -1190,14 +1191,17 @@
 </div>
 
 <script src="modules/peerjs.min.js"></script>
-<script src="modules/security-vault.js?v=19.41"></script>
-<script src="modules/cloud-db.js?v=19.41"></script>
-<script src="modules/network-multiplayer.js?v=19.41"></script>
-<script src="modules/coop-system.js?v=19.41"></script>
-<script src="modules/coop-lockstep.js?v=19.41"></script>
-<script src="modules/object-pool.js?v=19.41"></script>
-<script src="modules/btd6-towers.js?v=19.41"></script>
-<script src="modules/btd6-ui.js?v=19.41"></script>
-<script src="game.js?v=19.41"></script>
+<script src="modules/security-vault.js?v=19.42"></script>
+<script src="modules/cloud-db.js?v=19.42"></script>
+<script src="modules/network-multiplayer.js?v=19.42"></script>
+<script src="modules/coop-system.js?v=19.42"></script>
+<script src="modules/coop-lockstep.js?v=19.42"></script>
+<script src="modules/object-pool.js?v=19.42"></script>
+<script src="modules/btd6-towers.js?v=19.42"></script>
+<script src="modules/btd6-ui.js?v=19.42"></script>
+<script src="modules/tower-art.js?v=19.42"></script>
+<script src="modules/map-art.js?v=19.42"></script>
+<script src="game.js?v=19.42"></script>
+<script src="modules/home-showcase.js?v=19.42"></script>
 </body>
 </html>
