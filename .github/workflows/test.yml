@@ -29,3 +29,4 @@ jobs:
       - run: node tools/test-lockstep.js
       - run: node tools/test-v1028.js game.js
       - run: node tools/test-backend.js
+      - run: node tools/test-pages-files.js

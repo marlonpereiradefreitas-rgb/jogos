@@ -21,7 +21,7 @@ jobs:
       - name: Montar site estatico
         run: |
           mkdir site
-          cd quarentena-z && cp index.html game.js style.css theme-v19.css manifest.webmanifest sw.js ../site/
+          cd quarentena-z && cp index.html game.js ./*.css manifest.webmanifest sw.js ../site/
           cp -r assets ../site/assets
           cp -r modules ../site/modules
           touch ../site/.nojekyll
