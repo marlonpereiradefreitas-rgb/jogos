@@ -12,7 +12,7 @@
   const K = 0.74;            // achatamento do chão (perspectiva)
   const OUT = '#141b26';     // contorno
   const ANG_STEPS = 36;
-  const BOX = { w: 108, h: 112, ox: 54, oy: 72 }; // área do sprite em unidades do jogo
+  const BOX = { w: 112, h: 124, ox: 56, oy: 86 }; // área do sprite em unidades do jogo
   const cache = new Map();
   const MAX_CACHE = 420;
   let spriteScale = 3;
@@ -137,442 +137,631 @@
     return { g, ang, P, depth, prism, box, ngon, cyl, disc, ball, tube, quad, path, stroke };
   }
 
-  /* ---------- peças comuns ---------- */
-  function sandbags(S, r, color) {
-    const bags = [];
-    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .2; bags.push([Math.cos(a) * r, Math.sin(a) * r]); }
-    bags.sort((a, b) => a[1] - b[1]);
-    for (const [x, y] of bags) S.ball(x, y, 2.4, 4.6, color);
-  }
+  /* ---------- paleta cyberpunk ---------- */
+  const BLK = '#242d45', HULL = '#48557a', HULL2 = '#69779d', STEEL = '#a9b6d4', LITE = '#e3ebfc';
+  const NEON = {
+    gunner: '#c8ff4a', sniper: '#6ff0ff', antitank: '#ff8a2a', archer: '#ffcf4a', boomerang: '#2dffd0',
+    radar: '#4aa8ff', shotgun: '#ff6a3d', drone: '#4af2ff', railgun: '#d36bff', beacon: '#ffd84a',
+    portal: '#b06bff', dartgun: '#38e1ff', dino: '#ffa424', poison: '#8dff2a', acid: '#e6ff3a',
+    mortar: '#ffb02a', demolition: '#ff4a5e', tesla: '#4ac8ff', engineer: '#ffab2a', medstation: '#3dffa0',
+    nanomed: '#8fffe0', ice: '#a8ecff', cryogen: '#c58cff', flame: '#ff7a1a', minefactory: '#ffd23f',
+    supplydepot: '#ffd23f'
+  };
+  const PATH_NEON = ['#ff8a3d', '#3fd0ff', '#c46bff'];
+  const PINK = '#ff4fd8', CYAN = '#4af2ff';
 
-  // Sobrevivente atarracado visto de cima, segurando a própria arma
-  function survivor(S, o) {
-    S.g.save(); S.g.scale(1.14, 1.14); S.g.translate(0, .6);
-    drawSurvivor(S, o);
-    S.g.restore();
+  /* ---------- peças comuns ---------- */
+  function halo(S, x, y, z, r, col) {
+    const p = S.P(x, y, z), g = S.g, gr = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
+    gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00');
+    g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fill();
   }
-  function drawSurvivor(S, o) {
-    const x = o.x || 0, z = o.z || 9;
-    S.cyl(x - 1.5, 0, 5.6, z, 7, o.shirt);                       // tronco
-    S.box(x - 6, 0, 3.6, 8.4, z + 1, 6.6, o.pack || '#5b4a33');  // mochila
-    const hand = o.hand || [8, 2.4];
-    const armFar = () => S.tube([x - 1, -4.6, z + 5.4], [hand[0] - 2.5, -1.2, z + 5], 2, o.shirt);
-    const armNear = () => S.tube([x - 1, 4.6, z + 5.4], [hand[0], hand[1], z + 5], 2, o.shirt);
-    if (S.depth(0, 1) > 0) { armFar(); if (o.weapon) o.weapon(z + 5); armNear(); }
-    else { armNear(); if (o.weapon) o.weapon(z + 5); armFar(); }
-    S.ball(hand[0], hand[1], z + 5.2, 1.9, '#e8b48c');
-    S.ball(x - .5, 0, z + 11.8, 6.3, o.skin || '#e8b48c');       // cabeça
-    if (o.hat) o.hat(x - .5, z + 11.6);
-    // olhos (só quando o rosto aparece)
-    if (S.depth(1, 0) > -.35 && !o.noFace) {
-      for (const s of [-2.2, 2.2]) {
-        const p = S.P(x + 5.2, s, z + 11.6);
-        if (S.depth(5.2, s) > -.8) { S.g.fillStyle = OUT; S.g.beginPath(); S.g.arc(p[0], p[1], .3 * 1 + .85, 0, TAU); S.g.fill(); }
-      }
+  // filete de luz entre dois pontos
+  function neon(S, a, b, col, w) {
+    const p = S.P(a[0], a[1], a[2]), q = S.P(b[0], b[1], b[2]), g = S.g;
+    g.lineCap = 'round';
+    for (const [lw, c] of [[(w || 1.2) * 3, col + '40'], [w || 1.2, col], [(w || 1.2) * .4, '#ffffff']]) {
+      g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
     }
   }
-  const helmet = (S, color, band) => (x, z) => {
-    S.ball(x - .8, 0, z + 3, 5.9, color);
-    S.disc(x - .8, 0, 6.4, z + 1.8, null, shade(color, -.35));
-    if (band) S.ball(x + 1.4, 0, z + 6.6, 1.5, band);
+  function ringFlat(S, x, y, z, r, col, w) {
+    const p = S.P(x, y, z), g = S.g;
+    for (const [lw, c] of [[(w || 1.2) * 3, col + '38'], [w || 1.2, col]]) {
+      g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.ellipse(p[0], p[1], r, r * K, 0, 0, TAU); g.stroke();
+    }
+  }
+  function core(S, x, y, z, r, col) { halo(S, x, y, z, r * 2.6, col); S.ball(x, y, z, r, col); }
+
+  // Operador(a) cibernético: armadura escura, visor neon e implantes
+  function operative(S, o) {
+    S.g.save(); S.g.scale(1.14, 1.14); S.g.translate(0, .6);
+    const x = o.x || 0, z = 9, n = o.neon;
+    const coat = o.coat || HULL, hand = o.hand || [8, 2.4];
+    S.cyl(x - 1.5, 0, 5.6, z, 7.4, coat);
+    S.box(x - 6.2, 0, 4, 9, z + .6, 7.6, BLK);
+    neon(S, [x - 8.3, -2.6, z + 8.4], [x - 8.3, 2.6, z + 8.4], n, 1);
+    const far = () => S.tube([x - 1, -4.6, z + 5.6], [hand[0] - 2.5, -1.2, z + 5], 2.1, STEEL);
+    const near = () => S.tube([x - 1, 4.6, z + 5.6], [hand[0], hand[1], z + 5], 2.1, coat);
+    if (S.depth(0, 1) > 0) { far(); if (o.weapon) o.weapon(z + 5); near(); }
+    else { near(); if (o.weapon) o.weapon(z + 5); far(); }
+    for (const s of [-5.4, 5.4]) S.ball(x - 1.4, s, z + 7, 2.6, HULL2);          // ombreiras
+    S.ball(x - .5, 0, z + 12, 5.9, o.skin || '#c99a7c');
+    if (o.head) o.head(x - .5, z + 12);
+    if (S.depth(1, 0) > -.45) neon(S, [x + 4.9, -3.2, z + 12.4], [x + 4.9, 3.2, z + 12.4], n, 1.7); // visor
+    S.g.restore();
+  }
+  const helm = (S, col, n) => (x, z) => {
+    S.ball(x - 1, 0, z + 2.6, 6.2, col);
+    neon(S, [x - 5, 0, z + 7.4], [x + 3, 0, z + 8], n, 1);
+    S.tube([x - 3, -5.4, z + 1], [x - 5, -6, z + 9], .6, STEEL); core(S, x - 5, -6, z + 9.6, .9, n);
   };
-  const cap = (S, color) => (x, z) => {
-    S.ball(x - .6, 0, z + 3.4, 5.4, color);
-    S.quad([[x + 2, -3.4, z + 3], [x + 8, -2.6, z + 2.4], [x + 8, 2.6, z + 2.4], [x + 2, 3.4, z + 3]], shade(color, -.18));
+  const cowl = (S, col, n) => (x, z) => {
+    S.ball(x - 1.8, 0, z + 2, 6.6, col); S.ball(x - 5, 0, z + 5.4, 2.4, col);
+    neon(S, [x - 5.6, 0, z + 7.2], [x - 1, 0, z + 8.6], n, .8);
   };
-  const hood = (S, color) => (x, z) => {
-    S.ball(x - 1.6, 0, z + 2.2, 6.4, color);
-    S.ball(x - 4.6, 0, z + 5.6, 2.2, color);
+  const mohawk = (S, col) => (x, z) => {
+    S.ball(x - 1.4, 0, z + 2.6, 5.6, BLK);
+    for (let i = 0; i < 4; i++) S.tube([x + 2 - i * 2.4, 0, z + 6.4], [x + 1 - i * 2.8, 0, z + 11 - i * .8], 1, col);
   };
 
+  // arma-padrão: receptor escuro, cano e filete de energia
+  function blaster(S, c, z, y, len, r, n) {
+    S.box(2 - c.rc, y, 11, 5.6, z - 2.6, 5, BLK);
+    S.tube([6 - c.rc, y, z], [len - c.rc, y, z], r, STEEL, HULL);
+    neon(S, [-2 - c.rc, y, z + 2.6], [7 - c.rc, y, z + 2.6], n, 1);
+  }
+
   /* ---------- as 26 torres ----------
-   * base: estilo da plataforma; draw(S, c): corpo que gira; muzzle: [x, z] do clarão
+   * mods: peça de cada linha de upgrade [linha 1 (lados), linha 2 (traseira), linha 3 (topo)]
    */
   const DEFS = {
     gunner: {
-      base: 'bags', muzzle: [24, 14],
+      mods: ['cannons', 'antenna', 'halo'], muzzle: [24, 14],
       draw(S, c) {
-        survivor(S, {
-          shirt: '#5f7a3a', hand: [9 - c.rc, 2.6], hat: helmet(S, '#4b5f2c', c.band),
+        const n = c.neon;
+        operative(S, {
+          neon: n, coat: '#3a4a3a', hand: [9 - c.rc, 2.6], head: helm(S, '#465a3c', n),
           weapon(z) {
-            S.box(2 - c.rc, 1.4, 11, 6.4, z - 2.6, 5, '#3c4552');
-            const n = c.lvl >= 3 ? 3 : 2;
-            for (let i = 0; i < n; i++) S.tube([7 - c.rc, -.6 + i * 2.2, z + (i === 1 ? 1.6 : 0)], [20 + c.lvl - c.rc, -.6 + i * 2.2, z + (i === 1 ? 1.6 : 0)], 1.35, '#8793a3', '#56606d');
-            S.box(1 - c.rc, 6.2, 6, 4, z - 4, 5, '#c99a2e');
+            S.box(2 - c.rc, 1.6, 12, 7, z - 3, 6, BLK);
+            for (const [dy, dz] of [[-1.6, 0], [2.2, 0], [.3, 2.2]]) S.tube([7 - c.rc, dy + 1, z + dz], [21 + c.lvl - c.rc, dy + 1, z + dz], 1.25, STEEL, n);
+            S.box(0 - c.rc, 6.6, 6.4, 4.4, z - 4.4, 5.6, HULL2);
+            neon(S, [-2 - c.rc, 9, z - 1], [2 - c.rc, 9, z - 1], n, 1);
           }
         });
       }
     },
     sniper: {
-      base: 'camo', muzzle: [34, 13],
+      mods: ['blades', 'dish', 'holo'], muzzle: [34, 13],
       draw(S, c) {
-        survivor(S, {
-          shirt: '#3f5a3c', hand: [10 - c.rc, 2], hat: hood(S, '#4f6b45'),
+        const n = c.neon;
+        operative(S, {
+          neon: n, coat: '#232c46', hand: [10 - c.rc, 2], head: cowl(S, '#2e3a5c', n),
           weapon(z) {
-            S.box(1 - c.rc, 1.6, 13, 3.8, z - 2, 3.6, '#7a5636');
-            S.tube([6 - c.rc, 1.6, z], [29 + c.lvl - c.rc, 1.6, z], 1.25, '#59636f', '#2f3742');
-            S.tube([29 + c.lvl - c.rc, 1.6, z], [33 + c.lvl - c.rc, 1.6, z], 2, '#3b4450', '#222933');
-            S.tube([1 - c.rc, 1.6, z + 3.6], [11 - c.rc, 1.6, z + 3.6], 1.9, '#2d333d', '#4fd4ff');
-            S.tube([18 - c.rc, 1.6, z], [21 - c.rc, -3.4, z - 7], .8, '#59636f');
-            S.tube([18 - c.rc, 1.6, z], [21 - c.rc, 6.6, z - 7], .8, '#59636f');
+            S.box(1 - c.rc, 1.6, 13, 3.8, z - 2, 3.6, BLK);
+            S.tube([6 - c.rc, 1.6, z], [30 + c.lvl - c.rc, 1.6, z], 1.2, HULL2);
+            for (const x of [13, 18, 23]) S.tube([x - c.rc, 1.6, z], [x + 1.4 - c.rc, 1.6, z], 2.3, n);
+            S.tube([30 + c.lvl - c.rc, 1.6, z], [34 + c.lvl - c.rc, 1.6, z], 2.2, BLK, n);
+            S.tube([1 - c.rc, 1.6, z + 3.8], [11 - c.rc, 1.6, z + 3.8], 2, BLK, n);
           }
         });
       }
     },
     archer: {
-      base: 'wood', muzzle: [17, 14],
+      mods: ['tanks', 'wings', 'crown'], muzzle: [17, 14],
       draw(S, c) {
-        S.cyl(-9, 6, 3, 4, 11, '#7a4a22', '#3c2410');
-        for (const dy of [-1.2, 1, .2]) S.tube([-9, 6 + dy, 14], [-10, 6 + dy, 20], .6, '#e7d7b0', '#d94a3a');
-        survivor(S, {
-          shirt: '#2f6d52', pack: '#7a4a22', hand: [11, 1.6], hat: hood(S, '#2f7d4f'),
+        const n = c.neon;
+        S.cyl(-9, 6, 3, 4, 11, BLK, HULL2);
+        for (const dy of [-1.2, 1, .2]) { S.tube([-9, 6 + dy, 14], [-10, 6 + dy, 20], .5, LITE); core(S, -10, 6 + dy, 20.4, .9, n); }
+        operative(S, {
+          neon: n, coat: '#4a3326', hand: [11, 1.6], head: cowl(S, '#5a3f2a', n),
           weapon(z) {
-            const tip = 9 + c.lvl * .4;
-            S.tube([tip - 2, -11, z], [tip + 3, -5, z + 1], 1.3, '#b46a26');
-            S.tube([tip + 3, -5, z + 1], [tip + 2, 0, z + 1], 1.3, '#b46a26');
-            S.tube([tip + 2, 0, z + 1], [tip + 3, 5, z + 1], 1.3, '#b46a26');
-            S.tube([tip + 3, 5, z + 1], [tip - 2, 11, z], 1.3, '#b46a26');
-            S.tube([tip - 2, -11, z], [3 - c.rc, 0, z + 1], .3, '#e8eef5');
-            S.tube([tip - 2, 11, z], [3 - c.rc, 0, z + 1], .3, '#e8eef5');
-            S.tube([3 - c.rc, 0, z + 1], [18 - c.rc, 0, z + 1], .75, '#e7d7b0', c.ac);
+            const t = 9 + c.lvl * .4;
+            const arc = [[t - 3, -12, z - 1], [t + 3, -7, z + 1], [t + 1, -2, z + 1], [t + 1, 2, z + 1], [t + 3, 7, z + 1], [t - 3, 12, z - 1]];
+            for (let i = 0; i < 5; i++) S.tube(arc[i], arc[i + 1], 1.5, i === 2 ? HULL : STEEL);
+            for (const e of [arc[0], arc[5]]) { core(S, e[0], e[1], e[2], 1.5, n); neon(S, e, [3 - c.rc, 0, z + 1], n, .6); }
+            neon(S, [3 - c.rc, 0, z + 1], [19 - c.rc, 0, z + 1], '#ffffff', 1);
           }
         });
       }
     },
     shotgun: {
-      base: 'bags', muzzle: [21, 14],
+      mods: ['shields', 'exhaust', 'spikes'], muzzle: [21, 14],
       draw(S, c) {
-        survivor(S, {
-          shirt: '#8c4b2a', hand: [9 - c.rc, 2.6], hat: cap(S, '#b63b2e'),
+        const n = c.neon;
+        operative(S, {
+          neon: n, coat: '#5a2a2a', hand: [9 - c.rc, 2.6], head: mohawk(S, n),
           weapon(z) {
-            S.box(1 - c.rc, 1.4, 9, 5, z - 2.4, 4.6, '#8a5a30');
-            S.tube([5 - c.rc, -.4, z], [18 + c.lvl - c.rc, -.4, z], 1.8, '#77818e', '#c9d2dc');
-            S.tube([5 - c.rc, 3.2, z], [18 + c.lvl - c.rc, 3.2, z], 1.8, '#77818e', '#c9d2dc');
-            S.box(8 - c.rc, 1.4, 5, 5.6, z - 4, 2.6, '#5d3a1e');
+            S.box(1 - c.rc, 1.4, 10, 6, z - 2.8, 5.4, BLK);
+            for (const dy of [-1, 3.8]) { S.tube([5 - c.rc, dy, z], [18 + c.lvl - c.rc, dy, z], 2.3, HULL2, n); S.tube([9 - c.rc, dy, z], [11 - c.rc, dy, z], 3, STEEL); }
+            neon(S, [-3 - c.rc, 1.4, z + 2.8], [5 - c.rc, 1.4, z + 2.8], n, 1.2);
           }
         });
-        for (let i = 0; i < 3; i++) S.cyl(-7 + i * 3, -10, 1.4, 4, 4.5, '#d8402f', '#f2c14e');
+        for (let i = 0; i < 3; i++) S.cyl(-7 + i * 3, -10, 1.4, 4, 4.5, '#b0303c', n);
       }
     },
     boomerang: {
-      base: 'wood', muzzle: [14, 16],
+      mods: ['blades', 'wings', 'halo'], muzzle: [14, 16],
       draw(S, c) {
-        survivor(S, {
-          shirt: '#1f7a78', hand: [8, 3], hat: cap(S, '#e2a21c'),
+        const n = c.neon;
+        operative(S, {
+          neon: n, coat: '#1f4a52', hand: [8, 3], head: mohawk(S, PINK),
           weapon(z) {
-            S.tube([8, 3, z + 2], [16 - c.rc, -4, z + 3], 1.9, '#f2b632');
-            S.tube([8, 3, z + 2], [15 - c.rc, 10, z + 3], 1.9, '#f2b632');
+            for (const [x, y] of [[17, -5], [16, 11]]) { S.tube([8, 3, z + 2], [x - c.rc, y, z + 3], 1.8, STEEL); neon(S, [9, 3, z + 3.6], [x - c.rc, y, z + 4.6], n, 1.3); }
+            core(S, 8, 3, z + 2.4, 2, n);
           }
         });
       }
     },
     flame: {
-      base: 'metal', muzzle: [21, 13],
+      mods: ['tanks', 'exhaust', 'crown'], muzzle: [21, 13],
       draw(S, c) {
-        survivor(S, {
-          shirt: '#c25a21', pack: '#4a2a1c', hand: [10 - c.rc, 2.4], noFace: true,
-          hat: (x, z) => { S.ball(x, 0, z + 1.8, 6.3, '#4b535e'); if (S.depth(1, 0) > -.5) S.tube([x + 4.8, -2.4, z + 1], [x + 4.8, 2.4, z + 1], 1.5, '#ffb43a'); },
+        const n = c.neon;
+        operative(S, {
+          neon: n, coat: '#6a3018', hand: [10 - c.rc, 2.4],
+          head: (x, z) => { S.ball(x, 0, z + 1.6, 6.4, HULL); for (const s of [-4.6, 4.6]) S.tube([x + 2, s, z - 2], [x + 5, s * .5, z - 2], 1.6, STEEL); },
           weapon(z) {
-            S.box(2 - c.rc, 1.6, 8, 4.6, z - 2.4, 4.4, '#3c4552');
-            S.tube([6 - c.rc, 1.6, z], [17 + c.lvl - c.rc, 1.6, z], 2, '#8793a3');
-            S.tube([17 + c.lvl - c.rc, 1.6, z], [20 + c.lvl - c.rc, 1.6, z], 3, '#ef7b24', '#ffcf4d');
+            S.box(2 - c.rc, 1.6, 9, 5, z - 2.6, 4.8, BLK);
+            S.tube([6 - c.rc, 1.6, z], [17 + c.lvl - c.rc, 1.6, z], 2.1, STEEL);
+            for (const x of [9, 12.4]) S.tube([x - c.rc, 1.6, z], [x + 1.4 - c.rc, 1.6, z], 3, n);
+            S.tube([17 + c.lvl - c.rc, 1.6, z], [21 + c.lvl - c.rc, 1.6, z], 3.3, HULL, n);
           }
         });
-        for (const s of [-4.2, 4.2]) { S.cyl(-9.5, s, 3.6, 7, 12, '#d8402f', '#f08a6a'); S.cyl(-9.5, s, 3.8, 12, 2, '#f2c14e'); }
+        for (const s of [-4.4, 4.4]) { S.cyl(-10, s, 3.6, 6, 14, HULL2, n); S.cyl(-10, s, 3.9, 11, 2.4, n); halo(S, -10, s, 21, 5, n); }
       }
     },
     mortar: {
-      base: 'bags', muzzle: [14, 27],
+      mods: ['pods', 'antenna', 'coils'], muzzle: [14, 27],
       draw(S, c) {
-        S.box(-1, 0, 15, 13, 5, 3, '#4a5563');
-        for (const s of [-6.2, 6.2]) S.tube([-4, s, 8], [2, s * .7, 16], 1.6, '#8793a3');
-        S.tube([-5, 0, 8], [9 - c.rc, 0, 24 - c.rc * .6], 6, '#5b6b4a', '#7d8f66');
-        S.tube([0 - c.rc * .5, 0, 13.5], [2.4 - c.rc * .5, 0, 16.3], 6.6, '#f2b632');
-        S.tube([6 - c.rc, 0, 20.6], [8 - c.rc, 0, 23], 6.6, '#f2b632');
-        for (const s of [-1, 1]) S.tube([-9, s * 8 + 1, 6], [-9, s * 8 + 1, 12], 2, '#59636f', c.ac);
+        const n = c.neon;
+        S.ngon(-1, 0, 11, 6, 4, 5, HULL, { fixed: true });
+        for (const s of [-7, 7]) { S.tube([-5, s, 8], [2, s * .7, 17], 2, STEEL); core(S, -5, s, 8.6, 2.1, n); }
+        S.tube([-6, 0, 9], [9 - c.rc, 0, 25 - c.rc * .6], 6.4, HULL2, n);
+        for (const k of [.3, .55, .8]) { const x = -6 + (15 - c.rc) * k, z = 9 + 16 * k; S.tube([x, 0, z], [x + 1.3, 0, z + 1.4], 7.2, k > .7 ? n : BLK); }
+        halo(S, 9 - c.rc, 0, 25, 9, n);
       }
     },
     tesla: {
-      base: 'tech', static: true,
-      draw(S) {
-        S.cyl(0, 0, 9, 4, 4, '#394656');
-        S.cyl(0, 0, 3.4, 8, 20, '#c98a3c');
-        for (const [z, r] of [[11, 8.6], [16.5, 7.2], [22, 5.8]]) { S.cyl(0, 0, r, z, 2.4, '#9fb0c4'); S.disc(0, 0, r * .6, z + 2.4, '#38bdf8'); }
-        S.cyl(0, 0, 2.2, 24, 5, '#c98a3c');
-        S.ball(0, 0, 33, 6.4, '#4cc4f5');
-        for (const s of [-10, 10]) { S.cyl(s, 2, 2.6, 4, 9, '#1f86c9'); S.ball(s, 2, 14.4, 2.2, '#bfe9ff'); }
+      mods: ['coils', 'reactor', 'halo'], static: true,
+      draw(S, c) {
+        const n = c.neon;
+        S.ngon(0, 0, 11, 8, 4, 4, HULL, { fixed: true });
+        S.cyl(0, 0, 3.4, 8, 22, HULL2);
+        for (const [z, r] of [[11, 9], [17, 7.4], [23, 5.8]]) { S.cyl(0, 0, r, z, 2.2, BLK, HULL2); ringFlat(S, 0, 0, z + 2.6, r * .82, n, 1.1); }
+        for (const [x, y] of [[-11, -3], [11, -3], [-9, 8], [9, 8]].sort((a, b) => a[1] - b[1])) { S.tube([x, y, 5], [x * .8, y * .8, 19], 1.5, STEEL); core(S, x * .8, y * .8, 20, 2, n); }
+        core(S, 0, 0, 34, 6, n);
       }
     },
     ice: {
-      base: 'ice', static: true,
-      draw(S) {
-        const crystal = (x, y, r, h, color) => {
-          const t = S.P(x, y, h), l = S.P(x - r, y, h * .42), rr = S.P(x + r, y, h * .42), f = S.P(x, y + r * .8, h * .34), b = S.P(x, y, 3);
-          const face = (pts, col) => { S.path(pts); S.g.fillStyle = col; S.g.fill(); S.stroke(1, '#0e4a75'); };
-          face([t, l, b, rr], shade(color, -.2)); face([t, l, f], shade(color, .5)); face([t, f, rr], color); face([l, b, f], shade(color, .1)); face([f, b, rr], shade(color, -.28));
+      mods: ['crown', 'tanks', 'drones'], static: true,
+      draw(S, c) {
+        const n = c.neon;
+        const shard = (x, y, r, h, color) => {
+          const t = S.P(x, y, h), l = S.P(x - r, y, h * .42), rr = S.P(x + r, y, h * .42), f = S.P(x, y + r * .8, h * .34), b = S.P(x, y, 6);
+          const face = (pts, col) => { S.path(pts); S.g.fillStyle = col; S.g.fill(); S.stroke(.9, '#12335c'); };
+          face([t, l, b, rr], shade(color, -.2)); face([t, l, f], shade(color, .55)); face([t, f, rr], color); face([l, b, f], shade(color, .1)); face([f, b, rr], shade(color, -.28));
         };
-        crystal(-8, -5, 4.6, 19, '#6fc9f2'); crystal(8, -4, 4.2, 17, '#6fc9f2');
-        crystal(0, 0, 7.6, 34, '#8fdcff');
-        crystal(-8, 7, 3.8, 14, '#7ad1f7'); crystal(8, 7, 4.2, 16, '#7ad1f7');
+        S.ngon(0, 0, 12, 6, 4, 5, HULL, { fixed: true });
+        ringFlat(S, 0, 0, 9.4, 9, n, 1.3);
+        shard(-9, -4, 4.4, 21, '#5fb8ee'); shard(9, -3, 4, 19, '#5fb8ee');
+        halo(S, 0, 0, 22, 17, n); shard(0, 0, 7.6, 37, '#9fe4ff');
+        for (const [x, y] of [[-10, 7], [10, 7]]) { S.box(x, y, 5, 5, 6, 9, HULL2); neon(S, [x, y + 2.6, 7], [x, y + 2.6, 14], n, 1.2); }
+        shard(0, 9, 3.6, 15, '#7ad1f7');
       }
     },
     poison: {
-      base: 'metal', muzzle: [20, 13],
+      mods: ['tanks', 'exhaust', 'drones'], muzzle: [20, 13],
       draw(S, c) {
-        S.box(-1, 0, 13, 12, 5, 6, '#4a6b2a');
-        S.tube([5 - c.rc, -3, 11], [18 + c.lvl - c.rc, -3, 11], 2, '#6c7a58', '#a3e635');
-        S.tube([5 - c.rc, 3, 11], [18 + c.lvl - c.rc, 3, 11], 2, '#6c7a58', '#a3e635');
-        S.cyl(-3, 0, 6.4, 11, 9, '#7ccf2a', '#c6f56a');
-        S.cyl(-3, 0, 6.8, 20, 2.4, '#48525f');
-        S.ball(-3, 0, 24.4, 3, '#a3e635');
-        S.tube([-8, -5, 8], [-3, -7, 18], 1.2, '#a3e635');
-        S.tube([-8, 5, 8], [-3, 7, 18], 1.2, '#a3e635');
+        const n = c.neon;
+        S.box(-1, 0, 14, 13, 4, 6, BLK);
+        for (const s of [-3.4, 3.4]) { S.tube([5 - c.rc, s, 11], [18 + c.lvl - c.rc, s, 11], 2.2, HULL2, n); S.tube([9 - c.rc, s, 11], [11 - c.rc, s, 11], 3, STEEL); }
+        S.cyl(-3, 0, 6.6, 10, 3, HULL);
+        halo(S, -3, 0, 19, 14, n); S.cyl(-3, 0, 5.8, 13, 10, '#5fb41e', '#d6ff9a');
+        for (const [x, z] of [[-4.6, 16], [-1.6, 19.6]]) S.ball(x, 3.6, z, 1.3, '#eaffc8');
+        S.cyl(-3, 0, 6.6, 23, 2.6, HULL);
+        for (const s of [-6.6, 6.6]) S.tube([-8, s * .7, 8], [-3, s, 24], 1.1, n);
       }
     },
     acid: {
-      base: 'metal', muzzle: [23, 13],
+      mods: ['tanks', 'reactor', 'spikes'], muzzle: [23, 13],
       draw(S, c) {
-        S.box(0, 0, 15, 12, 5, 5, '#55702c');
-        S.tube([2 - c.rc, 0, 13], [18 + c.lvl - c.rc, 0, 13], 3.4, '#7f9446', '#d9f99d');
-        S.tube([18 + c.lvl - c.rc, 0, 13], [21 + c.lvl - c.rc, 0, 13], 4.8, '#bef264', '#ecfccb');
-        S.tube([-10, -2, 14], [1, -2, 14], 5.4, '#a3e635', '#e4fca0');
-        for (const x of [-9, -2]) S.tube([x, -2, 14], [x + 1.6, -2, 14], 6, '#4b5563');
-        S.ball(-4, -2, 21, 2.2, '#d9f99d');
+        const n = c.neon;
+        for (const s of [-8, 8]) S.box(0, s, 19, 4.4, 3, 5, BLK);
+        S.box(-1, 0, 15, 12, 6, 5, HULL);
+        S.tube([2 - c.rc, 0, 14], [18 + c.lvl - c.rc, 0, 14], 3.4, HULL2, n);
+        for (const x of [8, 12.5]) S.tube([x - c.rc, 0, 14], [x + 1.6 - c.rc, 0, 14], 4.4, BLK);
+        S.tube([18 + c.lvl - c.rc, 0, 14], [23 + c.lvl - c.rc, 0, 14], 4.6, STEEL, n);
+        halo(S, -6, -2, 16, 13, n); S.tube([-11, -2, 15], [1, -2, 15], 5.4, '#b4d021', '#f4ffa0');
+        for (const x of [-10, -2.6]) S.tube([x, -2, 15], [x + 1.8, -2, 15], 6.1, HULL);
+        core(S, -4, -2, 22, 2.2, n);
       }
     },
     antitank: {
-      base: 'armor', muzzle: [37, 13],
+      mods: ['pods', 'exhaust', 'holo'], muzzle: [37, 13],
       draw(S, c) {
-        for (const s of [-9.6, 9.6]) S.box(0, s, 22, 5, 3, 6, '#2e3540');
-        S.prism([[-11, -7.4], [6, -7], [11, -3], [11, 3], [6, 7], [-11, 7.4]], 8, 7, '#6b7446');
-        S.tube([8 - c.rc, 0, 12.6], [31 + c.lvl - c.rc, 0, 12.6], 2.8, '#7b8457');
-        S.tube([15 - c.rc, 0, 12.6], [20 - c.rc, 0, 12.6], 3.8, '#59613a');
-        S.tube([31 + c.lvl - c.rc, 0, 12.6], [36 + c.lvl - c.rc, 0, 12.6], 4.2, '#4a5130', '#8b945f');
-        S.cyl(-3, 0, 5, 15, 3.4, '#7b8457');
-        S.disc(-3, 0, 2.4, 18.6, c.band);
-        S.tube([-9, 5, 15], [-12, 6, 28], .5, '#cbd5e1');
+        const n = c.neon;
+        for (const s of [-10, 10]) { S.box(0, s, 23, 5.4, 2, 6, BLK); neon(S, [-10, s * 1.28, 5], [10, s * 1.28, 5], n, 1); }
+        S.prism([[-12, -7.4], [5, -7.4], [12, -3], [12, 3], [5, 7.4], [-12, 7.4]], 8, 7, HULL);
+        for (const s of [-3.4, 3.4]) S.tube([6 - c.rc, s, 13], [34 + c.lvl - c.rc, s * .55, 13], 1.9, STEEL, BLK);
+        neon(S, [8 - c.rc, 0, 13], [32 + c.lvl - c.rc, 0, 13], n, 2.2);
+        for (const x of [17, 27]) S.box(x - c.rc, 0, 2.6, 9, 11, 4, HULL2);
+        S.box(-4, 0, 11, 11, 15, 4, HULL2);
+        core(S, -4, 0, 20, 3, n);
       }
     },
     engineer: {
-      base: 'tech', muzzle: [21, 14],
+      mods: ['tanks', 'antenna', 'drones'], muzzle: [21, 14],
       draw(S, c) {
-        S.box(-2, 0, 14, 13, 5, 7, '#e09a1c');
-        S.box(-6, 0, 5, 15, 6, 4, '#2e3540');
-        for (const s of [-7.4, 7.4]) {
-          S.tube([-2, s, 12], [6 - c.rc, s * 1.15, 18], 2, '#f2b632');
-          S.tube([6 - c.rc, s * 1.15, 18], [16 + c.lvl - c.rc, s * .55, 14], 1.8, '#f2b632', '#4cc4f5');
-          S.ball(6 - c.rc, s * 1.15, 18, 2.4, '#48525f');
+        const n = c.neon;
+        S.box(-2, 0, 15, 14, 4, 7, '#7a5320');
+        S.box(-7, 0, 5.6, 16, 6, 5, BLK);
+        for (let i = -6; i <= 6; i += 3) neon(S, [-9.9, i, 11.2], [-4.4, i, 11.2], n, .6);
+        for (const s of [-7.6, 7.6]) {
+          S.tube([-2, s, 11], [6 - c.rc, s * 1.2, 20], 2.1, '#c8861e');
+          S.ball(6 - c.rc, s * 1.2, 20, 2.6, HULL);
+          S.tube([6 - c.rc, s * 1.2, 20], [17 + c.lvl - c.rc, s * .5, 14], 1.7, STEEL);
+          core(S, 17.6 + c.lvl - c.rc, s * .5, 13.8, 1.7, n);
         }
-        S.cyl(-1, 0, 5.4, 12, 3.4, '#8fa0b5');
-        S.ball(-1, 0, 19.4, 5, '#4cc4f5');
+        S.cyl(-1, 0, 5.6, 11, 4, HULL2); core(S, -1, 0, 20, 5, n);
+        ringFlat(S, -1, 0, 20, 8, n, .9);
       }
     },
     radar: {
-      base: 'tech', muzzle: [20, 11],
+      mods: ['pods', 'antenna', 'holo'], muzzle: [20, 11],
       draw(S, c) {
-        S.box(0, 0, 14, 13, 4, 6, '#44546a');
-        S.tube([5 - c.rc, -4, 8], [17 + c.lvl - c.rc, -4, 8], 1.6, '#8793a3', '#4cc4f5');
-        S.tube([5 - c.rc, 4, 8], [17 + c.lvl - c.rc, 4, 8], 1.6, '#8793a3', '#4cc4f5');
-        S.cyl(-2, 0, 3, 10, 9, '#8fa0b5');
+        const n = c.neon;
+        S.ngon(0, 0, 10, 6, 4, 6, HULL);
+        for (const s of [-4.6, 4.6]) { S.tube([5 - c.rc, s, 8], [18 + c.lvl - c.rc, s, 8], 1.7, STEEL, n); neon(S, [-6, s * 2, 8], [6, s * 2, 8], n, 1); }
+        S.cyl(-2, 0, 3.4, 10, 10, HULL2); ringFlat(S, -2, 0, 14, 4.6, n, 1);
       }
     },
     drone: {
-      base: 'pad', static: true,
-      draw(S) {
-        S.cyl(0, 0, 11, 4, 2, '#3a4658', '#2b3544');
-        S.disc(0, 0, 8, 6, null, '#4cc4f5');
-        for (const s of [-3, 3]) S.tube([-3, s, 6.2], [3, s, 6.2], .7, '#e8eef5');
-        S.tube([0, -3, 6.2], [0, 3, 6.2], .7, '#e8eef5');
-        for (const s of [-1, 1]) S.ball(s * 11, -7, 7, 1.8, '#4cc4f5');
+      mods: ['pods', 'antenna', 'drones'], static: true,
+      draw(S, c) {
+        const n = c.neon;
+        S.ngon(0, 0, 12, 8, 4, 2, BLK, { fixed: true });
+        ringFlat(S, 0, 0, 6.4, 8.6, n, 1.2);
+        neon(S, [-3, -3, 6.4], [-3, 3, 6.4], n, 1); neon(S, [3, -3, 6.4], [3, 3, 6.4], n, 1); neon(S, [-3, 0, 6.4], [3, 0, 6.4], n, 1);
+        for (const [x, y] of [[-11, -7], [11, -7], [-11, 7], [11, 7]]) { S.box(x, y, 3, 3, 4, 5, HULL2); core(S, x, y, 10, 1.3, n); }
       }
     },
     demolition: {
-      base: 'armor', muzzle: [19, 19],
+      mods: ['cannons', 'exhaust', 'shields'], muzzle: [19, 19],
       draw(S, c) {
-        S.cyl(-1, 0, 6, 5, 5, '#48525f');
-        for (const s of [-6.6, 6.6]) {
-          S.box(0 - c.rc, s, 18, 9, 10, 9, '#a8382c');
-          S.box(-5 - c.rc, s, 3, 9.6, 9.6, 9.8, '#f2b632');
-          for (const [dy, dz] of [[-2.2, 2.2], [2.2, 2.2], [-2.2, 6.6], [2.2, 6.6]]) {
-            S.tube([9 - c.rc, s + dy, 10 + dz], [11.5 - c.rc, s + dy, 10 + dz], 1.7, '#2e3540', '#e8eef5');
+        const n = c.neon;
+        S.cyl(-1, 0, 6.4, 4, 6, BLK);
+        for (const s of [-7, 7]) {
+          S.box(0 - c.rc, s, 18, 9.4, 10, 10, HULL);
+          S.box(-5 - c.rc, s, 3, 10, 9.6, 10.8, '#a82f3e');
+          neon(S, [-8 - c.rc, s + 4.8, 20.4], [8 - c.rc, s + 4.8, 20.4], n, 1);
+          for (const [dy, dz] of [[-2.3, 2.4], [2.3, 2.4], [-2.3, 7], [2.3, 7]]) {
+            S.tube([9 - c.rc, s + dy, 10 + dz], [11.6 - c.rc, s + dy, 10 + dz], 1.8, BLK, LITE);
+            core(S, 12.4 - c.rc, s + dy, 10 + dz, .8, n);
           }
         }
-        S.ball(-4, 0, 17, 3, '#8793a3');
+        core(S, -4, 0, 18, 3, n);
       }
     },
     railgun: {
-      base: 'tech', muzzle: [37, 15],
+      mods: ['coils', 'reactor', 'halo'], muzzle: [37, 15],
       draw(S, c) {
-        S.cyl(-3, 0, 7.6, 4, 6, '#3b3670');
-        S.box(-6, 0, 14, 13, 10, 9, '#4b46a0');
-        S.tube([0 - c.rc, 0, 14.6], [31 + c.lvl - c.rc, 0, 14.6], 1.7, '#e879f9');
-        for (const s of [-3.8, 3.8]) S.tube([0 - c.rc, s, 14], [33 + c.lvl - c.rc, s, 14], 1.8, '#8d86d8', '#c4b5fd');
-        for (const x of [8, 16, 24]) { S.box(x - c.rc, 0, 2.6, 12, 9.6, 3, '#2a2660'); S.tube([x - c.rc, -5.4, 16], [x - c.rc, 5.4, 16], .9, '#c084fc'); }
-        S.ball(-7, 0, 22, 4.2, '#c084fc');
+        const n = c.neon;
+        S.cyl(-3, 0, 8, 4, 6, BLK);
+        S.box(-6, 0, 14, 13, 10, 9, '#3a2a68');
+        neon(S, [0 - c.rc, 0, 15], [34 + c.lvl - c.rc, 0, 15], n, 2.4);
+        for (const s of [-4.2, 4.2]) { S.tube([0 - c.rc, s, 14], [35 + c.lvl - c.rc, s, 14], 1.9, STEEL, BLK); neon(S, [2 - c.rc, s, 16.6], [30 - c.rc, s, 16.6], n, .8); }
+        for (const x of [8, 17, 26]) { S.box(x - c.rc, 0, 2.8, 13, 9.4, 3, HULL); S.tube([x - c.rc, -5.6, 17], [x - c.rc, 5.6, 17], 1, HULL2); }
+        core(S, -7, 0, 23, 4.4, n);
       }
     },
     medstation: {
-      base: 'metal', static: true,
-      draw(S) {
-        S.box(0, 0, 19, 17, 4, 11, '#eef4f2');
-        S.box(0, 0, 21, 19, 15, 2.4, '#1fa97a');
-        S.box(0, 0, 11, 4, 17.4, 1.6, '#e5484d'); S.box(0, 0, 4, 11, 17.4, 1.7, '#e5484d');
-        S.quad([[-3, 8.6, 4], [3, 8.6, 4], [3, 8.6, 11], [-3, 8.6, 11]], '#2b6f8f');
-        S.tube([-8, -6, 17], [-8, -6, 28], .9, '#8793a3');
-        S.ball(-8, -6, 29.4, 2.4, '#34d399');
+      mods: ['tanks', 'antenna', 'drones'], static: true,
+      draw(S, c) {
+        const n = c.neon;
+        S.box(0, 0, 19, 17, 4, 11, '#dfe8f4');
+        neon(S, [-9.6, 8.7, 6], [9.6, 8.7, 6], n, 1.2);
+        S.box(0, 0, 21, 19, 15, 2.6, HULL);
+        S.box(0, 0, 14, 13, 17.6, 1, BLK);
+        neon(S, [-4.6, 0, 19], [4.6, 0, 19], n, 3); neon(S, [0, -4.6, 19], [0, 4.6, 19], n, 3);
+        S.quad([[-3.4, 8.6, 4], [3.4, 8.6, 4], [3.4, 8.6, 12], [-3.4, 8.6, 12]], '#123a44');
+        neon(S, [0, 8.7, 4.6], [0, 8.7, 11.4], n, .8);
+        S.tube([-8, -6, 17], [-8, -6, 29], .9, STEEL); core(S, -8, -6, 30, 2.4, n);
       }
     },
     nanomed: {
-      base: 'tech', static: true,
-      draw(S) {
-        S.cyl(0, 0, 10.5, 4, 6, '#e8f3ef');
-        S.cyl(0, 0, 11, 7, 1.8, '#2be3a1');
-        S.ball(0, 0, 15, 9, '#9ff0d2');
-        S.box(0, 0, 8.6, 3, 23.4, 1.4, '#ffffff'); S.box(0, 0, 3, 8.6, 23.4, 1.5, '#ffffff');
-        S.tube([0, 0, 24], [0, 0, 29], .7, '#2be3a1');
-        S.ball(0, 0, 30, 2.2, '#d1fae5');
+      mods: ['coils', 'reactor', 'drones'], static: true,
+      draw(S, c) {
+        const n = c.neon;
+        S.cyl(0, 0, 11, 4, 5, '#dfe8f4'); ringFlat(S, 0, 0, 9.4, 10, n, 1.2);
+        for (const s of [-11, 11]) { S.tube([s, 0, 6], [s * .7, 0, 22], 1.6, STEEL); core(S, s * .7, 0, 23, 1.8, n); }
+        halo(S, 0, 0, 18, 18, n); S.ball(0, 0, 17, 9, '#7ee8c4');
+        ringFlat(S, 0, 0, 17, 11.4, n, 1); ringFlat(S, 0, 0, 24, 6, '#ffffff', .8);
+        neon(S, [-3.6, 0, 27], [3.6, 0, 27], '#ffffff', 1.6); neon(S, [0, -3.6, 27], [0, 3.6, 27], '#ffffff', 1.6);
       }
     },
     beacon: {
-      base: 'stone', static: true,
+      mods: ['shields', 'dish', 'holo'], static: true,
       draw(S, c) {
-        S.cyl(0, 0, 8.4, 4, 9, '#e8e2d0');
-        S.cyl(0, 0, 7.4, 13, 8, '#d94a3a');
-        S.cyl(0, 0, 6.4, 21, 7, '#e8e2d0');
-        S.cyl(0, 0, 8.4, 28, 2, '#48525f');
-        S.cyl(0, 0, 4.4, 30, 6, '#ffd75e', '#fff0b0');
-        S.prism([[-6.4, -6.4], [6.4, -6.4], [6.4, 6.4], [-6.4, 6.4]], 36, 5, '#d94a3a', { taper: .12 });
-        S.quad([[-2.2, 8.2, 4], [2.2, 8.2, 4], [2.2, 8.2, 10], [-2.2, 8.2, 10]], '#4a2f1c');
-        void c;
+        const n = c.neon;
+        S.ngon(0, 0, 9.4, 6, 4, 9, HULL, { fixed: true });
+        S.ngon(0, 0, 7.6, 6, 13, 10, HULL2, { fixed: true });
+        S.ngon(0, 0, 6, 6, 23, 8, HULL, { fixed: true });
+        for (const [z, r] of [[13.4, 8.8], [23.4, 7]]) ringFlat(S, 0, 0, z, r, n, 1.3);
+        S.cyl(0, 0, 7.6, 31, 2, BLK); core(S, 0, 0, 37, 4.6, n);
+        for (const x of [-6, 6]) S.tube([x, 3, 33], [x * .2, 0, 45], .8, STEEL);
+        core(S, 0, 0, 45.6, 1.4, PINK);
+        S.quad([[-2.4, 8.2, 4], [2.4, 8.2, 4], [2.4, 8.2, 11], [-2.4, 8.2, 11]], BLK);
+        neon(S, [0, 8.4, 4.6], [0, 8.4, 10.4], n, 1);
       }
     },
     supplydepot: {
-      base: 'wood', static: true,
-      draw(S) {
+      mods: ['tanks', 'antenna', 'drones'], static: true,
+      draw(S, c) {
+        const n = c.neon;
         const crate = (x, y, s, z, col) => {
           S.box(x, y, s, s, z, s * .85, col);
-          S.tube([x - s / 2 + 1, y + s / 2, z + 1], [x + s / 2 - 1, y + s / 2, z + s * .85 - 1], .7, shade(col, -.35));
+          neon(S, [x - s / 2 + 1, y + s / 2 + .2, z + s * .45], [x + s / 2 - 1, y + s / 2 + .2, z + s * .45], n, .8);
         };
-        S.box(-3, -6, 17, 9, 4, 12, '#7c8a94');
-        S.box(-3, -6, 19, 11, 16, 2.6, '#c9822c');
-        crate(8, -3, 9, 4, '#b8823f'); crate(-7, 6, 10, 4, '#c9944c'); crate(5, 8, 8, 4, '#a8742f'); crate(-4, 5, 7, 12.5, '#d8a55a');
-        S.cyl(10, 7, 3.2, 4, 7, '#2f8f6a', '#8fe0bd');
-        S.tube([-10, -7, 18], [-10, -7, 30], .7, '#8793a3');
-        S.quad([[-10, -7, 30], [-2, -7, 28], [-10, -7, 25]], '#2be3a1');
+        S.box(-3, -6, 17, 9, 4, 14, HULL);
+        S.box(-3, -6, 19, 11, 18, 2.4, BLK);
+        for (const x of [-8, -3, 2]) neon(S, [x, -1.4, 9], [x, -1.4, 15], x === -3 ? PINK : CYAN, 1.3);
+        crate(8, -3, 9, 4, HULL2); crate(-7, 6, 10, 4, '#6a5a2c'); crate(5, 8, 8, 4, HULL2); crate(-4, 5, 7, 12.5, '#80692e');
+        S.cyl(10, 7, 3.2, 4, 7, BLK, n);
+        S.tube([-10, -7, 20], [-10, -7, 33], .7, STEEL);
+        S.quad([[-10, -7, 33], [0, -7, 30], [-10, -7, 27]], n);
       }
     },
     cryogen: {
-      base: 'ice', static: true,
-      draw(S) {
-        S.cyl(0, 0, 9.4, 4, 5, '#4338a0');
-        for (const [x, y] of [[-8, 0], [8, 0], [0, -8], [0, 8]].sort((a, b) => a[1] - b[1])) {
-          S.tube([x, y, 8], [x * .55, y * .55, 22], 1.7, '#8d86d8');
-          S.ball(x * .55, y * .55, 23, 2, '#c4b5fd');
+      mods: ['crown', 'reactor', 'halo'], static: true,
+      draw(S, c) {
+        const n = c.neon;
+        S.ngon(0, 0, 11, 8, 4, 5, '#2c2866', { fixed: true }); ringFlat(S, 0, 0, 9.4, 8.6, n, 1.2);
+        for (const [x, y] of [[-9, 0], [9, 0], [0, -9], [0, 9]].sort((a, b) => a[1] - b[1])) {
+          S.tube([x, y, 8], [x * .8, y * .8, 19], 2.2, HULL2); S.tube([x * .8, y * .8, 19], [x * .4, y * .4, 27], 1.4, STEEL);
+          core(S, x * .4, y * .4, 27.6, 1.7, n);
         }
-        S.ball(0, 0, 18, 5.6, '#c084fc');
+        core(S, 0, 0, 18, 6, n);
       }
     },
     dartgun: {
-      base: 'armor', muzzle: [27, 16],
+      mods: ['cannons', 'reactor', 'holo'], muzzle: [27, 16],
       draw(S, c) {
-        const energy = c.tier >= 4;
-        for (const [x, y] of [[-12, -9], [-12, 9], [12, 0]]) S.tube([0, 0, 12], [x, y, 4], 1.5, '#59636f');
-        S.cyl(0, 0, 4.6, 8, 5, '#48525f');
-        S.box(-3 - c.rc, 0, 13, 11, 13, 8, energy ? '#155e86' : '#4b5a6e');
-        for (const [dy, dz] of [[-2.6, 0], [2.6, 0], [0, 2.8]]) S.tube([3 - c.rc, dy, 15.4 + dz], [22 + c.lvl - c.rc, dy, 15.4 + dz], 1.3, energy ? '#7dd3fc' : '#9aa6b5', '#48525f');
-        for (const x of [10, 19]) S.tube([x - c.rc, 0, 16.4], [x + 2 - c.rc, 0, 16.4], 4.4, energy ? '#38bdf8' : c.ac);
-        S.box(-7 - c.rc, 0, 4, 9, 20, 3.4, '#22d3ee');
+        const n = c.neon;
+        for (const [x, y] of [[-13, -9], [-13, 9], [13, 0]]) { S.tube([0, 0, 12], [x, y, 4], 1.7, STEEL); core(S, x, y, 4.6, 1.3, n); }
+        S.cyl(0, 0, 4.8, 8, 5, BLK);
+        S.box(-3 - c.rc, 0, 14, 12, 13, 9, HULL);
+        for (const s of [-6.1, 6.1]) neon(S, [-9 - c.rc, s, 17], [3 - c.rc, s, 17], n, 1.2);
+        for (const [dy, dz] of [[-2.8, 0], [2.8, 0], [0, 3], [0, -2.4]]) S.tube([3 - c.rc, dy, 16 + dz], [24 + c.lvl - c.rc, dy, 16 + dz], 1.2, STEEL, BLK);
+        for (const x of [11, 21]) S.tube([x - c.rc, 0, 16.4], [x + 2 - c.rc, 0, 16.4], 4.6, HULL2);
+        core(S, -5 - c.rc, 0, 25, 2.6, n);
       }
     },
     dino: {
-      base: 'stone', muzzle: [20, 17],
+      mods: ['spikes', 'antenna', 'holo'], muzzle: [20, 17],
       draw(S, c) {
-        S.box(-3, 0, 14, 14, 5, 9, '#2f6b52');
-        S.box(-3, 0, 16, 16, 14, 2, '#1c3f33');
-        S.tube([0 - c.rc, 0, 17], [13 + c.lvl - c.rc, 0, 17], 2.6, '#5a6b76', c.ac);
-        S.tube([13 + c.lvl - c.rc, 0, 17], [17 + c.lvl - c.rc, 0, 17], 4.4, '#48525f', '#34d399');
-        S.ball(-6, 0, 21, 5, '#f59e0b');
-        for (const s of [-7, 7]) { S.tube([-9, s, 14], [-9, s, 25], .8, '#cbd5e1'); S.ball(-9, s, 26, 1.8, '#34d399'); }
+        const n = c.neon;
+        S.box(-3, 0, 14, 14, 4, 10, '#24463c');
+        S.box(-3, 0, 16, 16, 14, 2, BLK);
+        neon(S, [-10, 7.2, 8], [4, 7.2, 8], n, 1.2);
+        S.tube([0 - c.rc, 0, 18], [13 + c.lvl - c.rc, 0, 18], 2.8, HULL2);
+        S.tube([13 + c.lvl - c.rc, 0, 18], [18 + c.lvl - c.rc, 0, 18], 4.6, HULL, n);
+        core(S, -6, 0, 22, 5, n);
+        for (const s of [-7.4, 7.4]) { S.tube([-9, s, 14], [-9, s, 26], .9, LITE); core(S, -9, s, 27, 1.7, '#3dffa0'); }
       }
     },
     minefactory: {
-      base: 'armor', muzzle: null,
+      mods: ['cannons', 'exhaust', 'coils'], muzzle: null,
       draw(S, c) {
-        S.box(-4, 0, 16, 17, 4, 12, '#6b7280');
-        S.box(-4, 0, 18, 19, 16, 2.4, '#e0a41c');
-        S.box(9, 0, 10, 10, 4, 4, '#3a4350');
-        S.tube([4, 0, 9], [15, 0, 6], 3.4, '#48525f', '#1f2937');
-        S.cyl(12 + Math.max(0, .8 - c.rec) * 5, 0, 3.4, 8, 2.6, '#f2b632', '#ffd56b');
-        S.cyl(-8, -4, 2.8, 18, 9, '#8793a3', '#3a4350');
-        S.ball(0, 3, 20, 2.6, '#ef4444');
+        const n = c.neon;
+        S.box(-4, 0, 16, 17, 4, 12, HULL);
+        S.box(-4, 0, 18, 19, 16, 2.4, '#8a6a14');
+        for (let i = -7; i <= 7; i += 4.6) neon(S, [i - 4, 9.7, 17], [i - 2, 9.7, 18.6], n, 1.4);
+        S.box(9, 0, 10, 11, 4, 4, BLK);
+        S.tube([4, 0, 9], [15, 0, 6], 3.6, HULL2, BLK);
+        S.cyl(12 + Math.max(0, .8 - c.rec) * 5, 0, 3.4, 8, 2.6, STEEL, n);
+        S.cyl(-8, -4, 3, 18, 10, HULL2, BLK); neon(S, [-8, -1, 20], [-8, -1, 26], n, 1);
+        core(S, 0, 3, 21, 2.6, '#ff3b5c');
       }
     },
     portal: {
-      base: 'stone', muzzle: [16, 16],
+      mods: ['blades', 'reactor', 'crown'], muzzle: [16, 16],
       draw(S, c) {
+        const n = c.neon;
         const pts = [];
-        for (let i = 0; i <= 10; i++) { const a = Math.PI * (i / 10); pts.push([0, Math.cos(a) * 12, 6 + Math.sin(a) * 24]); }
-        for (let i = 0; i < 10; i++) S.tube(pts[i], pts[i + 1], 3, i % 2 ? '#6d5bd0' : '#8b7cf0');
-        for (const s of [-12, 12]) { S.box(0, s, 7, 7, 4, 7, '#4b46a0'); S.ball(0, s, 13.6, 2.2, '#4cc4f5'); }
-        void c;
+        for (let i = 0; i <= 10; i++) { const a = Math.PI * (i / 10); pts.push([0, Math.cos(a) * 13, 6 + Math.sin(a) * 26]); }
+        for (let i = 0; i < 10; i++) { S.tube(pts[i], pts[i + 1], 3.2, i % 2 ? HULL : HULL2); }
+        for (let i = 1; i < 10; i += 2) core(S, pts[i][0], pts[i][1], pts[i][2], 1.3, i % 4 === 1 ? CYAN : n);
+        for (const s of [-13, 13]) { S.box(0, s, 7.6, 7.6, 4, 8, BLK); core(S, 0, s, 14.4, 2.2, CYAN); }
+      }
+    }
+  };
+
+  /* ---------- peças das linhas de upgrade ----------
+   * n = nível comprado na linha (1..5). Cada nível acrescenta algo visível.
+   */
+  const trim = (n, col) => n >= 5 ? '#ffd23f' : col;
+  const MODS = {
+    // linha 1 — laterais
+    cannons(S, n, col) {
+      for (const s of [-1, 1]) {
+        const y = s * 12.5;
+        S.box(-1, y, 7 + n, 4.4, 9, 5, n >= 4 ? HULL2 : BLK);
+        for (let i = 0; i < (n >= 3 ? 2 : 1); i++) S.tube([2, y, 11 + i * 3.4], [12 + n * 2, y, 11 + i * 3.4], 1.3 + (n >= 4 ? .4 : 0), STEEL, trim(n, col));
+        if (n >= 2) neon(S, [-4, y + s * 2.3, 12], [3, y + s * 2.3, 12], col, 1);
+        if (n >= 5) core(S, -4, y, 17, 1.8, col);
+      }
+    },
+    pods(S, n, col) {
+      for (const s of [-1, 1]) {
+        const y = s * 13, h = 4 + (n >= 3 ? 4 : 0);
+        S.box(-3, y, 8 + n * .8, 5.6, 9, h, HULL);
+        const count = Math.min(4, n);
+        for (let i = 0; i < count; i++) core(S, 2 + n * .4, y - 1.4 + (i % 2) * 2.8, 11 + (i > 1 ? 4 : 0), 1.1, trim(n, col));
+        neon(S, [-6, y + s * 2.9, 10], [0, y + s * 2.9, 10], col, 1);
+        if (n >= 5) S.tube([-6, y, 9 + h], [-9, y, 16 + h], .9, '#ffd23f');
+      }
+    },
+    blades(S, n, col) {
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < Math.min(3, Math.ceil(n / 2) + (n >= 2 ? 1 : 0)); i++) {
+          const z = 8 + i * 4.4, len = 7 + n * 1.7 - i * 2;
+          S.quad([[1, s * 9, z], [-len, s * (12 + n), z + 3], [-4, s * 9, z + 3]], i === 0 ? HULL2 : HULL);
+          neon(S, [1, s * 9, z], [-len, s * (12 + n), z + 3], trim(n, col), n >= 4 ? 1.5 : 1);
+        }
+      }
+    },
+    shields(S, n, col) {
+      for (const s of [-1, 1]) {
+        const y = s * 13, w = 7 + n * 1.6, h = 7 + n * 1.5;
+        S.quad([[-w / 2, y, 5], [w / 2, y, 5], [w / 2 - 2, y, 5 + h], [-w / 2 + 2, y, 5 + h]], n >= 4 ? HULL2 : HULL);
+        neon(S, [-w / 2 + 2, y, 5 + h], [w / 2 - 2, y, 5 + h], trim(n, col), 1.3);
+        if (n >= 3) neon(S, [-w / 2 + 2, y, 8], [w / 2 - 2, y, 8], col, .8);
+        if (n >= 4) core(S, 0, y, 6 + h * .55, 1.8, col);
+      }
+    },
+    tanks(S, n, col) {
+      for (const s of [-1, 1]) {
+        const y = s * 12.4, h = 6 + n * 2;
+        S.cyl(-4, y, 2.6 + n * .25, 6, h, BLK, trim(n, col));
+        neon(S, [-4, y + s * (2.8 + n * .25), 8], [-4, y + s * (2.8 + n * .25), 4 + h], col, 1.4);
+        if (n >= 3) { S.cyl(3, y, 2.2, 6, h * .65, HULL, col); S.tube([-4, y, 6 + h], [1, s * 5, 10 + h * .6], .8, STEEL); }
+        if (n >= 5) core(S, -4, y, 9 + h, 2, col);
+      }
+    },
+    spikes(S, n, col) {
+      const count = 2 + n;
+      for (let i = 0; i < count; i++) {
+        const a = Math.PI * .45 + (i / (count - 1)) * Math.PI * 1.1;
+        const x = Math.cos(a) * 12, y = Math.sin(a) * 12, k = 1.35 + n * .07;
+        S.tube([x, y, 6], [x * k, y * k, 8 + n * 1.8], 1.5, STEEL);
+        core(S, x * k, y * k, 8 + n * 1.8, .9 + (n >= 4 ? .5 : 0), trim(n, col));
+      }
+    },
+    // linha 2 — traseira
+    antenna(S, n, col) {
+      const masts = n >= 4 ? [-6, 0, 6] : n >= 2 ? [-5, 5] : [0];
+      for (const y of masts) {
+        const h = 20 + n * 3.4 - Math.abs(y) * .6;
+        S.tube([-13, y, 6], [-15, y, h], .8, STEEL);
+        for (let i = 1; i <= Math.min(3, n); i++) neon(S, [-15, y - 2.4 + i * .3, h - i * 3.4], [-15, y + 2.4 - i * .3, h - i * 3.4], col, .7);
+        core(S, -15, y, h + 1, 1.4 + (n >= 5 ? .8 : 0), trim(n, col));
+      }
+    },
+    dish(S, n, col) {
+      const r = 4 + n * 1.1, z = 20 + n * 2;
+      S.tube([-12, -4, 6], [-14, -4, z], 1.2, HULL2);
+      const p = S.P(-14, -4, z), g = S.g;
+      g.beginPath(); g.ellipse(p[0], p[1], r, r * .62, -.5, 0, TAU); g.fillStyle = HULL; g.fill(); g.lineWidth = 2; g.strokeStyle = OUT; g.stroke();
+      g.beginPath(); g.ellipse(p[0], p[1], r * .72, r * .44, -.5, 0, TAU); g.lineWidth = 1.2; g.strokeStyle = col; g.stroke();
+      core(S, -14, -4, z + 2, 1.2 + n * .2, trim(n, col));
+      if (n >= 3) { S.tube([-12, 6, 6], [-13, 6, z - 6], .8, STEEL); core(S, -13, 6, z - 5, 1.6, col); }
+      if (n >= 4) ringFlat(S, -14, -4, z, r + 3, col, .8);
+    },
+    reactor(S, n, col) {
+      const h = 6 + n * 2.2;
+      S.box(-14, 0, 7, 8 + n * 1.2, 4, h, BLK);
+      for (let i = 0; i < Math.min(3, n); i++) neon(S, [-17.6, -3 - n * .4, 7 + i * 3.4], [-17.6, 3 + n * .4, 7 + i * 3.4], col, 1.3);
+      core(S, -14, 0, 6 + h, 2 + n * .45, trim(n, col));
+      if (n >= 3) for (const s of [-1, 1]) S.tube([-14, s * (5 + n * .5), 6], [-8, s * 6, 12 + n], 1.2, STEEL);
+      if (n >= 4) ringFlat(S, -14, 0, 8 + h, 4 + n, col, 1);
+    },
+    exhaust(S, n, col) {
+      const count = n >= 4 ? 4 : n >= 2 ? 3 : 2;
+      for (let i = 0; i < count; i++) {
+        const y = (i - (count - 1) / 2) * 5, h = 14 + n * 2.4;
+        S.tube([-10, y, 8], [-15, y, h], 1.6 + n * .12, i % 2 ? HULL : HULL2, BLK);
+        halo(S, -15.6, y, h + 1.5, 3 + n, col);
+        if (n >= 3) neon(S, [-12.5, y, 11], [-13.6, y, h * .8], col, .7);
+        if (n >= 5) core(S, -15.6, y, h + 3, 1.3, '#ffd23f');
+      }
+    },
+    wings(S, n, col) {
+      for (const s of [-1, 1]) {
+        const feathers = 1 + Math.min(3, n);
+        for (let i = 0; i < feathers; i++) {
+          const z = 14 + i * 3.6 + n, x = -10 - i * 1.6, y = s * (11 + n * 2.2 - i * 2.6);
+          S.tube([-7, s * 3, 11 + i], [x, y, z], 1.1, HULL2);
+          neon(S, [-8, s * 5, 12 + i], [x - 1, y, z + .6], trim(n, col), 1 + (n >= 4 ? .5 : 0));
+        }
+      }
+    },
+    // linha 3 — topo
+    halo(S, n, col) {
+      const z = 36 + n;
+      ringFlat(S, -4, 0, z, 7 + n, col, 1 + n * .18);
+      if (n >= 2) for (let i = 0; i < n + 1; i++) { const a = i / (n + 1) * TAU; core(S, -4 + Math.cos(a) * (7 + n), Math.sin(a) * (7 + n), z, .9, trim(n, '#ffffff')); }
+      if (n >= 3) ringFlat(S, -4, 0, z + 4, 3 + n * .6, trim(n, col), .9);
+      if (n >= 4) for (const s of [-1, 1]) neon(S, [-4, s * (7 + n), z], [-10, s * 6, 14], col, .6);
+    },
+    holo(S, n, col) {
+      const g = S.g, p = S.P(-6, 0, 37 + n), r = 3.4 + n * .9, sides = 2 + n;
+      halo(S, -6, 0, 37 + n, r * 2.2, col);
+      g.beginPath();
+      for (let i = 0; i <= Math.max(3, sides); i++) { const a = i / Math.max(3, sides) * TAU - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r); }
+      g.fillStyle = col + '40'; g.fill(); g.lineWidth = 1.3; g.strokeStyle = trim(n, col); g.stroke();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(p[0], p[1], 1 + n * .2, 0, TAU); g.fill();
+      if (n >= 3) { g.beginPath(); g.moveTo(p[0] - r - 4, p[1]); g.lineTo(p[0] - r, p[1]); g.moveTo(p[0] + r, p[1]); g.lineTo(p[0] + r + 4, p[1]); g.stroke(); }
+      if (n >= 4) { g.beginPath(); g.ellipse(p[0], p[1], r + 3, (r + 3) * .36, 0, 0, TAU); g.stroke(); }
+      neon(S, [-8, 0, 16], [-6.4, 0, 33], col, .5);
+    },
+    crown(S, n, col) {
+      const count = 1 + n;
+      for (let i = 0; i < count; i++) {
+        const y = (i - (count - 1) / 2) * 5, h = 34 + n * 1.6 - Math.abs(y) * .7;
+        const t = S.P(-9, y, h), l = S.P(-9, y - 2, h - 6), b = S.P(-9, y, h - 11), r = S.P(-9, y + 2, h - 6);
+        halo(S, -9, y, h - 5, 4 + n, col);
+        S.path([t, l, b, r]); S.g.fillStyle = trim(n, col); S.g.fill(); S.stroke(.8);
+        S.path([t, l, b]); S.g.fillStyle = 'rgba(255,255,255,.45)'; S.g.fill();
+      }
+    },
+    drones(S, n, col) {
+      const spots = [[-12, -13, 30], [-12, 13, 30], [2, -16, 34], [2, 16, 34], [-18, 0, 40]].slice(0, n);
+      for (const [x, y, z] of spots) {
+        S.ball(x, y, z, 3, HULL2); neon(S, [x, y - 5, z + 1], [x, y + 5, z + 1], STEEL, .8);
+        core(S, x, y, z - .4, 1.4, trim(n, col));
+        halo(S, x, y, z - 6, 4, col);
+      }
+    },
+    coils(S, n, col) {
+      const posts = n >= 3 ? [[-11, -10], [-11, 10], [11, -10], [11, 10]] : [[-11, -10], [-11, 10]];
+      for (const [x, y] of posts.sort((a, b) => S.depth(a[0], a[1]) - S.depth(b[0], b[1]))) {
+        const h = 10 + n * 2.6;
+        S.tube([x, y, 5], [x, y, h + 6], 1.1, STEEL);
+        for (let i = 0; i < Math.min(4, n); i++) ringFlat(S, x, y, 9 + i * 3, 2.8, col, .9);
+        core(S, x, y, h + 7, 1.5 + (n >= 4 ? .8 : 0), trim(n, col));
       }
     }
   };
 
   /* ---------- plataforma ---------- */
-  const BASES = {
-    bags: { top: '#9a8a66', side: '#6f6248' },
-    camo: { top: '#556b3f', side: '#3b4a2c' },
-    wood: { top: '#b07c45', side: '#7a5230' },
-    metal: { top: '#6f7f93', side: '#48566a' },
-    tech: { top: '#4d627d', side: '#2e3c52' },
-    armor: { top: '#66707c', side: '#3d4550' },
-    ice: { top: '#bfe3f7', side: '#6aa9cf' },
-    stone: { top: '#a9a49a', side: '#6f6a62' },
-    pad: { top: '#566273', side: '#343d4b' }
-  };
   function drawBase(g, o) {
     const S = pen(g, 0);
-    const st = BASES[(DEFS[o.key] || {}).base] || BASES.metal;
     const tier = o.paragon ? 5 : o.tier;
-    // sombra projetada (luz de cima e da esquerda)
-    g.fillStyle = 'rgba(8,12,20,.34)';
-    g.beginPath(); g.ellipse(4, 6, 20, 12.5, 0, 0, TAU); g.fill();
-    const trim = o.paragon ? '#f7c531' : tier >= 4 ? o.ac : tier >= 2 ? shade(st.top, .2) : null;
-    if (st === BASES.wood) {
-      S.cyl(0, 0, 17, -2, 6, st.side, st.top);
-      g.strokeStyle = shade(st.top, -.3); g.lineWidth = .8;
-      for (let y = -8; y <= 8; y += 4) { const w = Math.sqrt(1 - (y * y) / 100) * 15; g.beginPath(); g.moveTo(-w, y - 4); g.lineTo(w, y - 4); g.stroke(); }
-    } else if (st === BASES.bags) {
-      S.cyl(0, 0, 16, -2, 5, st.side, '#7c6f52');
-    } else {
-      S.ngon(0, 0, 17.5, st === BASES.armor ? 6 : 8, -2, 6, st.top);
-    }
-    if (st === BASES.armor || st === BASES.metal) for (const [x, y] of [[-11, -7], [11, -7], [-11, 7], [11, 7]]) S.disc(x, y, 1.5, 4.2, '#c5ced9');
-    if (st === BASES.tech) S.disc(0, 0, 12, 4.2, null, o.ac);
-    if (st === BASES.ice) S.disc(0, 0, 12, 4.2, '#e8f8ff', '#6aa9cf');
-    if (trim) { g.lineWidth = tier >= 4 || o.paragon ? 2.2 : 1.4; g.strokeStyle = trim; g.beginPath(); g.ellipse(0, -4, 14.6, 10.4, 0, 0, TAU); g.stroke(); }
-    if (st === BASES.bags) sandbags(S, 14.5, '#c2a878');
+    const col = o.paragon ? '#ffd23f' : (tier >= 2 && o.dom >= 0 ? PATH_NEON[o.dom] : o.neon);
+    g.fillStyle = 'rgba(4,6,14,.45)';
+    g.beginPath(); g.ellipse(4, 6, 21, 13, 0, 0, TAU); g.fill();
+    halo(S, 0, 0, -1, 26 + tier * 1.5, col);
+    S.ngon(0, 0, 18.5, 6, -3, 4, BLK);
+    S.ngon(0, 0, 16, 8, 1, 3.4, tier >= 4 ? HULL2 : HULL);
+    ringFlat(S, 0, 0, 4.6, 13, col, 1 + tier * .16);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; core(S, Math.cos(a) * 16.4, Math.sin(a) * 16.4, 1.4, .8, i % 2 ? col : PINK); }
+    if (tier >= 3) ringFlat(S, 0, 0, 4.8, 9, col, .7);
   }
-  function drawPips(g, o) {
-    const S = pen(g, 0);
-    const n = Math.min(4, o.lvl);
-    for (let i = 0; i < n; i++) {
-      const x = (i - (n - 1) / 2) * 5.6;
-      S.box(x, 15.5, 4, 2.6, -2, 4.4, i === 3 && o.spec >= 0 ? o.band : o.ac);
+  function drawPips(g, o) { // uma fileira de luzes por linha de upgrade
+    for (let p = 0; p < 3; p++) {
+      const n = Math.min(5, o.paths[p] || 0);
+      for (let i = 0; i < n; i++) {
+        g.fillStyle = OUT; g.fillRect(-14.2 + p * 10 + i * 1.8 - .5, 13.3, 2.4, 4);
+        g.fillStyle = i === 4 ? '#ffd23f' : PATH_NEON[p]; g.fillRect(-14.2 + p * 10 + i * 1.8, 13.8, 1.4, 3);
+      }
     }
   }
-  function drawCrown(g, o) {
-    if (o.tier < 3 && !o.paragon) return;
-    const col = o.paragon || o.tier >= 5 ? '#ffd23f' : o.tier >= 4 ? o.ac : '#d7dee8';
-    const S = pen(g, 0);
-    // estandarte de patente atrás da torre
-    S.tube([-13, -9, 3], [-13, -9, 23], .8, '#d7dee8');
-    S.quad([[-13, -9, 23], [-22, -9, 21], [-19, -9, 17], [-22, -9, 14], [-13, -9, 15]], o.ac);
-    S.ball(-13, -9, 24.6, o.paragon || o.tier >= 5 ? 2.6 : 1.8, col);
-    if (o.tier >= 5 || o.paragon) {
-      S.tube([13, -9, 3], [13, -9, 18], .8, '#d7dee8');
-      S.ball(13, -9, 20, 2.6, col);
+  function drawCrown(g, o) { // pilares de luz nas evoluções máximas
+    if (o.tier < 4 && !o.paragon) return;
+    const col = o.paragon || o.tier >= 5 ? '#ffd23f' : o.ac;
+    for (const x of [-17, 17]) {
+      const gr = g.createLinearGradient(0, -2, 0, -30);
+      gr.addColorStop(0, col + 'cc'); gr.addColorStop(1, col + '00');
+      g.fillStyle = gr; g.fillRect(x - 1.4, -30, 2.8, 28);
     }
   }
 
@@ -602,7 +791,8 @@
       const arms = [[-10, -10], [10, -10], [-10, 10], [10, 10]].sort((a, b) => S.depth(a[0], a[1]) - S.depth(b[0], b[1]));
       const arm = ([x, y]) => { S.tube([0, 0, 2], [x, y, 3], 1.4, '#48525f'); S.cyl(x, y, 2.4, 2, 4, '#2e3540'); };
       arm(arms[0]); arm(arms[1]);
-      S.prism([[-7, -5.4], [4, -5.4], [9, 0], [4, 5.4], [-7, 5.4]], 0, 6, o.tier >= 4 ? o.ac : '#8fa0b5');
+      S.prism([[-7, -5.4], [4, -5.4], [9, 0], [4, 5.4], [-7, 5.4]], 0, 6, o.tier >= 4 ? HULL2 : HULL);
+      neon(S, [-6, 0, 6.4], [5, 0, 6.4], o.neon, 1.4);
       S.ball(1, 0, 7, 3.6, '#4cc4f5');
       S.tube([4, 0, 0], [13 + o.lvl, 0, 0], 1.3, '#48525f', '#4cc4f5');
       arm(arms[2]); arm(arms[3]);
@@ -730,10 +920,14 @@
   function draw(g, o) {
     const def = DEFS[o.key] || DEFS.gunner;
     const tier = o.tier || 0, lvl = o.lvl || 1, rec = o.rec || 0;
-    const norm = Object.assign({}, o, { tier, lvl, rec });
+    const paths = o.paths || [0, 0, 0];
+    let dom = -1, best = 0;
+    for (let i = 0; i < 3; i++) if ((paths[i] || 0) > best) { best = paths[i]; dom = i; }
+    const neonCol = NEON[o.key] || CYAN;
+    const norm = Object.assign({}, o, { tier, lvl, rec, paths, dom, neon: neonCol });
     const step = def.static ? 0 : ((Math.round((o.ang || 0) / TAU * ANG_STEPS) % ANG_STEPS) + ANG_STEPS) % ANG_STEPS;
     const kick = rec > .55 ? 2 : rec > .2 ? 1 : 0;
-    const k = o.key + '|' + step + '|' + kick + '|' + lvl + '|' + o.spec + '|' + tier + '|' + o.ac + '|' + (o.paragon ? 1 : 0);
+    const k = o.key + '|' + step + '|' + kick + '|' + lvl + '|' + o.spec + '|' + tier + '|' + o.ac + '|' + (o.paragon ? 1 : 0) + '|' + paths.join('');
     const img = sprite(k, sg => {
       drawBase(sg, norm);
       drawCrown(sg, norm);
@@ -741,7 +935,15 @@
       const S = pen(sg, ang);
       const scale = o.paragon ? 1.16 : tier >= 4 ? 1.08 : 1;
       sg.save(); sg.translate(0, -2); sg.scale(scale, scale);
-      def.draw(S, { rc: kick * 2.2, rec: kick * .4, lvl, tier, ac: o.ac, band: o.band });
+      const c = { rc: kick * 2.2, rec: kick * .4, lvl, tier, ac: o.ac, band: o.band, neon: neonCol };
+      const mod = i => { const n = Math.min(5, paths[i] || 0); if (n > 0 && def.mods) MODS[def.mods[i]](S, n, PATH_NEON[i]); };
+      // peças traseiras/laterais mais distantes vão atrás do corpo; as próximas, na frente
+      const rearBehind = S.depth(-1, 0) <= 0.2;
+      if (rearBehind) mod(1);
+      mod(0);
+      def.draw(S, c);
+      if (!rearBehind) mod(1);
+      mod(2);
       sg.restore();
       drawPips(sg, norm);
     });
@@ -749,6 +951,17 @@
     const ang = def.static ? 0 : step / ANG_STEPS * TAU;
     g.save(); g.translate(0, -2);
     live(g, norm, o.key === 'drone' ? (o.ang || 0) : ang);
+    // evoluções altas: faíscas de energia orbitando na cor de cada linha
+    for (let i = 0; i < 3; i++) {
+      const n = paths[i] || 0;
+      if (n < 4) continue;
+      for (let j = 0; j < n - 3; j++) {
+        const a = (o.tm || 0) * (1.6 + i * .4) + j * Math.PI + i * 2.1;
+        const x = Math.cos(a) * (19 + i * 2), y = -12 - i * 7 + Math.sin(a) * 8;
+        g.fillStyle = PATH_NEON[i] + '55'; g.beginPath(); g.arc(x, y, 3.4, 0, TAU); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 1.2, 0, TAU); g.fill();
+      }
+    }
     if (rec > .25 && def.muzzle && o.key !== 'flame') {
       const S = pen(g, ang), p = S.P(def.muzzle[0], o.key === 'sniper' || o.key === 'shotgun' ? 1.4 : 0, def.muzzle[1]);
       const fr = (rec - .2) * 7;

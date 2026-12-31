@@ -701,7 +701,7 @@ async function handleApi(req, res, urlObj) {
     sendJson(req, res, 200, {
       status: 'ok',
       service: 'Quarentena Z Server',
-      version: '1.0.30',
+      version: '1.0.40',
       uptime: Math.floor(process.uptime()),
       roomsCount: Object.keys(DB.mpRooms || {}).length,
       port: PORT,
@@ -1995,6 +1995,7 @@ const ALLOWED_FILES = new Set([
   '/index.html',
   '/style.css',
   '/theme-v19.css',
+  '/theme-cyber.css',
   '/game.js',
   '/sw.js',
   '/manifest.webmanifest',

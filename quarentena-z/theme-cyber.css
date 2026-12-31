@@ -1,0 +1,141 @@
+/* Quarentena Z — interface cyberpunk (v1.0.40): barras, botões e painel da torre */
+:root{
+  --cy-bg:#0a0f1d; --cy-panel:#10172b; --cy-line:rgba(120,160,255,.22); --cy-text:#e8efff; --cy-dim:#8c9abc;
+  --cy-cyan:#4af2ff; --cy-pink:#ff4fd8; --cy-gold:#ffd23f; --cy-green:#3dffa0; --cy-red:#ff3b5c; --cy-violet:#b06bff; --cy-orange:#ff8a3d;
+  --cut:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  --cut-s:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+}
+
+/* ---------- barra superior ---------- */
+html body #topbar{background:linear-gradient(180deg,#131b33,#090e1c);border-bottom:1px solid rgba(74,242,255,.45);box-shadow:0 2px 18px rgba(74,242,255,.16);gap:8px}
+
+/* ---------- indicadores: vida, moedas, onda, zumbis ---------- */
+html body #topbar .life-svg,html body #topbar .hud-mod-svg{display:none}
+html body #topbar .life-hud,html body #topbar .hud-mod{
+  zoom:1;position:relative;display:flex;align-items:center;gap:8px;height:42px;flex:none;padding:0 12px 0 8px;
+  clip-path:var(--cut);color:var(--hc);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--hc) 24%,#0d1326),#0d1326 62%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hc) 55%,transparent),inset 0 -2px 0 var(--hc);
+}
+html body #topbar .life-hud{--hc:var(--cy-green);width:250px}
+html body #topbar .life-hud[data-lv=mid]{--hc:var(--cy-gold)}
+html body #topbar .life-hud[data-lv=low]{--hc:var(--cy-red);animation:cyAlarm .6s ease-in-out infinite alternate}
+html body #topbar .hud-coins{--hc:var(--cy-gold);width:146px}
+html body #topbar .hud-wave{--hc:var(--cy-cyan);width:150px}
+html body #topbar .hud-zombies{--hc:var(--cy-pink);width:150px}
+html body #topbar .hud-zombies[data-threat=high],html body #topbar .hud-zombies[data-threat=boss]{--hc:var(--cy-red);animation:cyAlarm .5s ease-in-out infinite alternate}
+@keyframes cyAlarm{to{filter:brightness(1.45)}}
+
+html body #topbar .life-num{position:static;width:auto;height:auto;gap:4px;display:flex;align-items:center}
+html body #topbar .life-num::before{content:'';width:22px;height:20px;background:var(--hc);
+  clip-path:polygon(50% 100%,4% 52%,0 28%,12% 6%,32% 0,50% 16%,68% 0,88% 6%,100% 28%,96% 52%)}
+html body #topbar .life-num b{font-size:18px;min-width:32px;text-align:left;color:#fff;text-shadow:0 0 10px var(--hc)}
+html body #topbar .life-bar{position:relative;left:auto;top:auto;flex:1;width:auto;height:20px;background:#050813;
+  clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+html body #topbar #lifeBar{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0) 45%),var(--hc)}
+html body #topbar #lifeBar::before{background:repeating-linear-gradient(90deg,transparent 0 9px,#050813 9px 11px)}
+html body #topbar .life-lbl{font-size:9px;letter-spacing:2px;left:12px}
+
+html body #topbar .hm-icon{position:static;width:28px;height:28px;display:grid;place-items:center;color:#0a0f1d;background:var(--hc);
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);filter:none}
+html body #topbar .hud-mod .hm-icon{color:#0a0f1d}
+html body #topbar .hm-icon svg{width:17px;height:17px}
+html body #topbar .hm-content{position:static;flex:1;min-width:0;height:auto;display:flex;flex-direction:column;gap:2px}
+html body #topbar .hm-content .hud-lbl{font-size:8px;letter-spacing:2px;color:var(--cy-dim);line-height:1}
+html body #topbar .hm-content .hud-val{font-size:18px;line-height:1;color:#fff;text-shadow:0 0 10px var(--hc)}
+html body #topbar .hm-sub{font-size:9px;color:var(--hc)}
+html body #topbar .hm-mini-bar{height:5px;clip-path:none;background:#050813}
+html body #topbar .hm-mini-bar i{background:repeating-linear-gradient(90deg,var(--hc) 0 6px,transparent 6px 8px);box-shadow:none}
+
+/* ---------- botões: uma cara para cada função ---------- */
+html body #topbar button,html body #bottombar button{
+  --bc:var(--cy-cyan);clip-path:var(--cut-s);border:0;border-radius:0;font-weight:800;letter-spacing:.6px;color:var(--cy-text);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--bc) 22%,#151d35),#0d1326);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bc) 55%,transparent),inset 0 -2px 0 color-mix(in srgb,var(--bc) 80%,transparent);
+  transition:filter .12s,transform .08s;
+}
+html body #topbar button:hover,html body #bottombar button:hover{filter:brightness(1.35)}
+html body #topbar button:active,html body #bottombar button:active{transform:translateY(1px)}
+html body #topbar .spd.active{color:#04121a;background:linear-gradient(180deg,#c9fbff,var(--cy-cyan));box-shadow:0 0 12px rgba(74,242,255,.6)}
+html body #topbar #btnPause,html body #bottombar #btnMobPause{--bc:var(--cy-gold)}
+html body #topbar #btnMute{--bc:var(--cy-violet)}
+html body #topbar #btnInGameSettings{--bc:var(--cy-violet)}
+html body #topbar #btnInGameHome{--bc:var(--cy-pink)}
+/* iniciar onda: o botão principal, com faixa de luz */
+html body #bottombar #btnNext{position:relative;overflow:hidden;color:#04150d;min-width:150px;font-size:14px;
+  background:linear-gradient(180deg,#b9ffd9,var(--cy-green) 55%,#18c877);box-shadow:0 0 16px rgba(61,255,160,.55)}
+html body #bottombar #btnNext::after{content:'';position:absolute;top:0;bottom:0;width:30px;left:-40px;transform:skewX(-20deg);
+  background:rgba(255,255,255,.55);animation:cySweep 2.4s linear infinite}
+@keyframes cySweep{to{left:120%}}
+html body #bottombar #btnNext:disabled{filter:grayscale(.7) brightness(.7)}
+html body #bottombar #btnRestart{--bc:var(--cy-red)}
+html body #bottombar #btnCancel{--bc:var(--cy-red);color:#fff}
+html body #bottombar #btnMobSpeed{--bc:var(--cy-cyan)}
+html body #bottombar #btnMobCallins{--bc:var(--cy-violet)}
+html body #bottombar{background:linear-gradient(0deg,#131b33,#090e1c);border-top:1px solid rgba(255,79,216,.4)}
+html body #bottombar #progress{clip-path:var(--cut-s);border:0;background:#050813;box-shadow:inset 0 0 0 1px rgba(74,242,255,.35)}
+html body #bottombar #progBar{background:repeating-linear-gradient(115deg,#2b7dff 0 8px,#4af2ff 8px 16px)}
+
+/* chamadas táticas */
+html body .callin-btn{clip-path:var(--cut-s);border:0;border-radius:0;background:linear-gradient(135deg,#1a2340,#0b1020);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 3px 0 0 var(--tc,var(--cy-orange))}
+html body #btnCallinOverclock{--tc:var(--cy-cyan)}
+html body #btnCallinBarricade{--tc:var(--cy-violet)}
+
+/* botões grandes e de telas */
+html body button.big,html body .box button.big,html body .screen button.big{
+  clip-path:var(--cut);border-radius:0;color:#fff!important;border:0!important;
+  background:linear-gradient(135deg,#ff4fd8,#7a3dff 55%,#1fb6ff)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)!important}
+html body button.big:hover{filter:brightness(1.2)}
+
+/* ---------- loja de torres ---------- */
+html body .tcard{clip-path:var(--cut-s);border-radius:0;border:0;background:linear-gradient(160deg,#1c2644,#0c1122);
+  box-shadow:inset 0 0 0 1px var(--cy-line)}
+html body .tcard:hover{transform:none;background:linear-gradient(160deg,#2a3a68,#111831);box-shadow:inset 0 0 0 1px var(--cy-cyan)}
+html body .tcard.active,html body .tcard.sel,html body .tcard.selected{box-shadow:inset 0 0 0 2px var(--cy-gold)}
+
+/* ---------- painel de status da torre ---------- */
+html body #towerPanel{background:linear-gradient(180deg,rgba(17,24,46,.97),rgba(8,12,24,.97));border:1px solid rgba(74,242,255,.45);border-radius:0;
+  box-shadow:0 0 26px rgba(74,242,255,.18),0 10px 30px rgba(0,0,0,.55)}
+html body #towerPanel .tp-portrait-wrap{clip-path:var(--cut);border-radius:0;
+  background:repeating-linear-gradient(0deg,rgba(74,242,255,.07) 0 1px,transparent 1px 6px),radial-gradient(circle at 50% 70%,#24356a,#0a0f1d 70%)}
+html body #towerPanel .nm{letter-spacing:1px;text-transform:uppercase;text-shadow:0 0 10px rgba(74,242,255,.6)}
+html body #towerPanel .tp-kills{color:var(--cy-pink)}
+html body #towerPanel .tp-stats{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+html body #towerPanel .tp-stat{--sc:var(--cy-cyan);padding:5px 7px;clip-path:var(--cut-s);background:linear-gradient(135deg,color-mix(in srgb,var(--sc) 16%,#0d1326),#0d1326);box-shadow:inset 2px 0 0 var(--sc)}
+html body #towerPanel .tp-stat small{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--cy-dim)}
+html body #towerPanel .tp-stat b{font-size:15px;color:#fff}
+html body #towerPanel .tp-stat i{display:block;height:3px;margin-top:3px;background:#050813}
+html body #towerPanel .tp-stat i::after{content:'';display:block;height:100%;width:var(--w,20%);background:var(--sc);box-shadow:0 0 6px var(--sc)}
+html body #towerPanel .tp-lbl{color:var(--cy-cyan);letter-spacing:1.6px}
+html body #towerPanel .tp-prio button{clip-path:var(--cut-s);border-radius:0;border:0;background:#141c34;box-shadow:inset 0 0 0 1px var(--cy-line)}
+html body #towerPanel .tp-prio button.active{background:var(--cy-cyan);color:#04121a}
+html body #towerPanel .btd6-path-row{--pc:var(--cy-orange);border-radius:0;clip-path:var(--cut);background:linear-gradient(160deg,color-mix(in srgb,var(--pc) 12%,#0e1429),#0b1021);box-shadow:inset 3px 0 0 var(--pc)}
+html body #towerPanel .btd6-path-row:nth-child(2){--pc:var(--cy-cyan)}
+html body #towerPanel .btd6-path-row:nth-child(3){--pc:var(--cy-violet)}
+html body #towerPanel .btd6-pip.on{background:var(--pc);box-shadow:0 0 6px var(--pc);border-color:var(--pc)}
+html body #towerPanel .tp-up{clip-path:var(--cut-s);border-radius:0;border:0;background:linear-gradient(135deg,#1d3f3a,#0e1d28);box-shadow:inset 0 0 0 1px rgba(61,255,160,.55)}
+html body #towerPanel .tp-up:hover{filter:brightness(1.3)}
+html body #towerPanel .tp-up.poor{background:#141a2e;box-shadow:inset 0 0 0 1px var(--cy-line);opacity:.75}
+html body #towerPanel .tp-sell{clip-path:var(--cut-s);border-radius:0;border:0;color:#ffd7de;background:linear-gradient(135deg,#451626,#1d0c16);box-shadow:inset 0 0 0 1px rgba(255,59,92,.65)}
+html body #towerPanel .tp-close{clip-path:var(--cut-s);border-radius:0}
+
+/* ---------- celular ---------- */
+html body.is-mobile #topbar .life-hud,html body.is-mobile #topbar .hud-mod{height:28px!important;width:auto;padding:0 8px 0 4px!important;gap:5px;clip-path:var(--cut-s)}
+html body.is-mobile #topbar .life-hud .life-bar{display:none}
+html body.is-mobile #topbar .life-num::before{width:15px;height:14px}
+html body.is-mobile #topbar .life-num b{font-size:13px;min-width:24px}
+html body.is-mobile #topbar .hm-icon{width:20px;height:20px}
+html body.is-mobile #topbar .hm-icon svg{width:12px;height:12px}
+html body.is-mobile #topbar .hm-content{flex-direction:row;align-items:center;flex:none}
+html body.is-mobile #topbar .hm-content .hud-lbl,html body.is-mobile #topbar .hm-mini-bar,html body.is-mobile #topbar .hm-sub{display:none}
+html body.is-mobile #topbar .hm-content .hud-val{font-size:13px}
+@media(max-width:1180px) and (min-width:701px){
+  html body:not(.is-mobile) #topbar .life-hud{width:190px}
+  html body:not(.is-mobile) #topbar .hud-coins,html body:not(.is-mobile) #topbar .hud-wave,html body:not(.is-mobile) #topbar .hud-zombies{width:122px}
+}
+
+/* no celular o ícone de coração já vem do tema compacto */
+html body.is-mobile #topbar .life-num::before,html body.is-mobile #topbar .life-num::after{display:none}
+
+html body #topbar .life-lbl{background:rgba(5,8,19,.72);padding:1px 5px}

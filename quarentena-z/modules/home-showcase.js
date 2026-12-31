@@ -49,19 +49,13 @@
   }
 
   function zombie(z) {
-    const s = z.big ? 1.3 : 1, y = roadY(z.x) + 6, bob = Math.sin(t * 7 + z.ph) * 1.4;
-    g.save(); g.translate(z.x, y); g.scale(s, s);
-    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(3, 1, 10, 4.5, 0, 0, TAU); g.fill();
-    g.strokeStyle = '#141b26'; g.lineWidth = 1.4;
-    const part = (x, py, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, py, rx, ry, 0, 0, TAU); g.fill(); g.stroke(); };
-    part(-3, -2 + bob * .4, 2.8, 3.4, '#3a4152'); part(4, -2 - bob * .4, 2.8, 3.4, '#3a4152');
-    part(0, -10 + bob * .5, 6.6, 7.4, z.big ? '#8a3f3a' : '#56627a');
-    part(-8, -11 + bob, 4.6, 2.3, '#8fbf5a');
-    part(-1, -21 + bob, 6.8, 6.4, z.hit > 0 ? '#ffffff' : '#9ccc62');
-    part(-6, -14 - bob * .6, 4.2, 2.2, '#8fbf5a');
-    g.fillStyle = '#fff27a'; g.beginPath(); g.arc(-5.4, -22 + bob, 1.9, 0, TAU); g.arc(-1, -22 + bob, 1.6, 0, TAU); g.fill();
-    g.fillStyle = '#141b26'; g.beginPath(); g.arc(-5.8, -22 + bob, .8, 0, TAU); g.arc(-1.3, -22 + bob, .7, 0, TAU); g.fill();
-    g.fillRect(-5.5, -18 + bob, 4.5, 1.6);
+    const s = z.big ? 1.25 : .95, y = roadY(z.x) + 6, step = Math.sin(t * 7 + z.ph);
+    const look = z.big ? { skin: '#7a4a6a', cloth: '#4a2a3a', pants: '#241a24' } : { skin: '#7fa05a', cloth: '#5b4a3b', pants: '#3b3f4a' };
+    g.save(); g.translate(z.x, y); g.scale(-s, s); // andam para a esquerda
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(0, 1, 9, 4, 0, 0, TAU); g.fill();
+    g.translate(0, -Math.abs(step) * 1.4);
+    if (z.hit > 0) g.filter = 'brightness(2.2)';
+    if (window.QZ_ZOMBIE_ART) window.QZ_ZOMBIE_ART.paint(g, z.big ? 'brute' : 'common', look, step * 2.4, step, 0);
     g.restore();
   }
 

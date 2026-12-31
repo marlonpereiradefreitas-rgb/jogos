@@ -30,11 +30,13 @@
 
 ---
 
-## ✨ Novidades da v1.0.30
-
-- **26 torres redesenhadas** em estilo cartum 3D, com volume, contorno, sombra e evolução visível (acabamento, bandeira e tamanho por nível).
-- **18 mapas repintados**: terreno texturizado, estrada com relevo, água e lava com margem, cenário e construções em 3D.
-- **Tela inicial** com uma vitrine animada das torres e **seleção de mapas** com cartões novos.
+## ✨ Novidades da v1.0.40
+- 🗼 **Torres cyberpunk:** as 26 redesenhadas, com uma peça nova visível a cada upgrade das três linhas.
+- ⚡ **Ataques próprios:** cada torre tem seu projétil, feixe ou pulso, que evolui com o nível.
+- 🧬 **Upgrades novos:** ricochete, leque de tiros, execução, explosão em cadeia, marca de alvo e outros no lugar dos repetidos.
+- 🧟 **Infectados redesenhados:** 22 zumbis e chefes cibernéticos.
+- 🏰 **18 bases temáticas** e árvores novas nos mapas.
+- 🎛️ **Interface nova:** indicadores, botões e painel da torre.
 
 ## Novidades da v1.0.29
 

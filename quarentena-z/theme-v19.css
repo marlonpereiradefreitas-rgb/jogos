@@ -4437,3 +4437,6 @@ body:has(#endScreen:not(.hidden)) #toast{display:none!important}
 #startScreen #btnPlay{border-radius:16px;border:2px solid #a7f3d0;background:linear-gradient(180deg,#3ee59a,#12a266);box-shadow:0 5px 0 #0b5c3a;text-shadow:0 2px 0 rgba(0,0,0,.35)}
 #startScreen #btnPlay:active{transform:translateY(4px);box-shadow:0 1px 0 #0b5c3a}
 .tcard .ticon{filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+
+/* v1.0.40: deixa a moldura do mapa (camada de fundo) aparecer atrás do jogo */
+body:not(.menu-mode) #stage #game{background:transparent!important}

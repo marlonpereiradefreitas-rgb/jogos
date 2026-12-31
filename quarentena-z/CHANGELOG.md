@@ -1,5 +1,21 @@
 # Changelog
 
+## [v1.0.40] — 2026-12-31
+
+### Jogabilidade
+- Upgrades que só repetiam cadência ou dano foram trocados por mecânicas: ricochete, tiros em leque, execução, explosão ao abater, marca de alvo, corrosão de armadura, empurrão, foco crescente, disparo carregado e bônus por abate.
+
+### Arte
+- Torres em estilo cyberpunk, com peças diferentes por linha de upgrade e por nível.
+- `modules/attack-art.js`: projéteis, feixes e pulsos próprios de cada torre.
+- `modules/zombie-art.js`: infectados e chefes redesenhados, em resolução maior.
+- Árvores e pinheiros novos, contornos mais suaves, granulação no terreno e uma base defendida própria para cada um dos 18 mapas.
+
+### Interface
+- `theme-cyber.css`: indicadores de vida, moedas, onda e zumbis, botões por função, loja e painel da torre.
+- Barras de vida dos infectados e da base redesenhadas.
+- O mapa aparece inteiro, com moldura, no lugar do terreno estendido nas bordas.
+
 ## [v1.0.30] — 2026-12-31
 
 ### Arte

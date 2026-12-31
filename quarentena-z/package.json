@@ -1,7 +1,7 @@
 {
   "name": "quarentena-z",
   "productName": "Quarentena Z",
-  "version": "1.0.30",
+  "version": "1.0.40",
   "author": "Quarentena Z Studio",
   "description": "Quarentena Z - tower defense de zumbis",
   "main": "electron/main.js",
@@ -34,6 +34,7 @@
       "game.js",
       "style.css",
       "theme-v19.css",
+      "theme-cyber.css",
       "manifest.webmanifest",
       "sw.js",
       "steam_appid.txt",
