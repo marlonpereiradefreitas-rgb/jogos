@@ -628,30 +628,30 @@ for (const [k, o] of Object.entries(BALANCE)) {
 // ============================================================
 const ASCENSION_BALANCE = {
   default:{dmg:2.2, rate:1.4, range:1.14, bigMult:1.45, dot:1.5, splash:1.14, aura:1.25, income:1.9},
-  gunner:{cost:3500, dmg:1.55, rate:2.1, title:'Tempestade de Aço', add:{pierce:2,multi:2}, set:{focus:.04},
+  gunner:{cost:3500, dmg:2.6, rate:2.3, title:'Tempestade de Aço', add:{pierce:3, multi:2}, set:{focus:0.04},
     perks:['Cadência mais que dobrada','Dispara em leque de 3 rajadas','Cada acerto no mesmo alvo dá +4% de dano']},
-  sniper:{cost:4300, dmg:3.1, rate:1.15, title:'Olho de Deus', set:{opener:1.2,execute:.18,crit:.35,critMult:3.2},
-    perks:['Dano triplicado','+120% de dano em alvos intactos','Executa quem estiver abaixo de 18% de vida','35% de crítico x3,2']},
+  sniper:{cost:4300, dmg:3.9, rate:1.3, title:'Olho de Deus', set:{opener:1.2, execute:0.18, crit:0.35, critMult:3.2},
+    perks:['Dano quase quadruplicado','+120% de dano em alvos intactos','Executa quem estiver abaixo de 18% de vida','35% de crítico x3,2']},
   archer:{cost:3600, dmg:2.0, rate:1.5, range:1.3, title:'Chuva de Flechas', add:{multi:4,pierce:3}, set:{longShot:.8},
     perks:['Salva de 5 flechas','+3 de perfuração','Até +80% de dano em alvos distantes']},
   shotgun:{cost:3800, dmg:2.2, rate:1.4, title:'Muralha de Chumbo', add:{multi:4}, set:{knock:16,shred:.04},
     perks:['5 rajadas por disparo','Empurra os infectados para trás','Arranca a blindagem a cada acerto']},
-  boomerang:{cost:4400, dmg:2.0, rate:1.6, title:'Vórtice de Lâminas', add:{pierce:14,multi:2}, set:{ricochet:4},
+  boomerang:{cost:4400, dmg:2.8, rate:1.7, title:'Vórtice de Lâminas', add:{pierce:14, multi:2}, set:{ricochet:4},
     perks:['3 lâminas por lançamento','Atravessam dezenas de alvos','Ricocheteiam 4 vezes']},
   flame:{cost:3800, dmg:1.9, rate:1.45, dot:3.0, range:1.3, title:'Inferno Vivo', set:{shred:.012,deathBlast:52},
     perks:['Queimadura triplicada','Derrete a blindagem','Quem morre queimando explode']},
-  poison:{cost:3900, dmg:1.9, rate:1.4, dot:2.8, title:'Praga Mãe', add:{multi:2}, set:{mark:.3},
-    perks:['3 frascos por disparo','Veneno quase triplicado','Envenenados recebem +30% de dano']},
-  acid:{cost:4500, dmg:2.1, rate:1.4, dot:2.0, title:'Dissolvedor', add:{multi:1}, set:{shred:.14,mark:.22,giant:.015},
-    perks:['Corrói a blindagem até zero','Corrói 1,5% da vida atual por acerto','+22% de dano recebido pelo alvo']},
+  poison:{cost:3900, dmg:30, rate:2.4, dot:11.0, title:'Praga Mãe', add:{multi:4}, set:{mark:0.3, spreadR:170, giant:0.02},
+    perks:['Salva de 5 frascos','Contágio alcança até 14 vizinhos','Envenenados recebem +30% de dano','Arranca 2% da vida atual por acerto']},
+  acid:{cost:4500, dmg:12, rate:2.0, dot:9.0, title:'Dissolvedor', add:{multi:3}, set:{shred:0.14, mark:0.22, giant:0.04, spreadR:90},
+    perks:['Corrói a blindagem até zero','Corrói 4% da vida atual por acerto','4 jatos; +22% de dano recebido pelo alvo']},
   mortar:{cost:4500, dmg:2.1, rate:1.25, splash:1.6, title:'Apocalipse Orbital', add:{multi:3}, set:{stun:.6,burnDps:45,burnT:4},
     perks:['4 obuses por salva','Raio de explosão +60%','Atordoa e incendeia a área']},
   antitank:{cost:5800, dmg:2.7, rate:1.2, bigMult:1.8, title:'Quebra-Colossos', set:{giant:.06,armorPen:1,stun:.4},
     perks:['+80% contra pesados','Arranca 6% da vida atual por acerto','Ignora toda blindagem e atordoa']},
-  tesla:{cost:4100, dmg:2.0, rate:1.55, title:'Coração da Tempestade', add:{chain:8}, set:{stun:.22,shatter:.7,chainR:110},
-    perks:['O raio salta em 8 alvos a mais','Cada choque atordoa','+70% em alvos lentos ou congelados']},
-  ice:{cost:3900, dmg:2.4, rate:1.25, range:1.3, title:'Zero Absoluto', set:{slow:.72,freezeChance:.4,freezeT:1.6,shatter:1.2},
-    perks:['Lentidão de 72%','40% de chance de congelar','+120% de dano em congelados']},
+  tesla:{cost:4100, dmg:2.4, rate:1.55, bigMult:2.4, title:'Coração da Tempestade', add:{chain:8}, set:{stun:0.22, shatter:0.7, chainR:110, giant:0.02},
+    perks:['O raio salta em 8 alvos a mais','Cada choque atordoa','+70% em alvos lentos ou congelados','Arranca 2% da vida atual']},
+  ice:{cost:3900, dmg:2.6, rate:1.3, range:1.3, bigMult:2.6, title:'Zero Absoluto', set:{slow:0.72, freezeChance:0.4, freezeT:1.6, shatter:1.2, giant:0.03},
+    perks:['Lentidão de 72%','40% de chance de congelar','+120% de dano em congelados','Arranca 3% da vida atual']},
   radar:{cost:4000, dmg:2.3, rate:1.5, range:1.35, title:'Matriz Onisciente', add:{multi:1}, set:{mark:.45},
     perks:['Alcance de vigilância +35%','Alvos marcados recebem +45% de dano','Disparo duplo']},
   drone:{cost:4400, dmg:1.7, rate:2.3, title:'Enxame Infinito', add:{multi:3,pierce:2}, set:{focus:.05,bounty:3},
@@ -660,23 +660,23 @@ const ASCENSION_BALANCE = {
     perks:['Atravessa a pista inteira','Arranca 3,5% da vida atual','Executa abaixo de 12%']},
   demolition:{cost:4600, dmg:2.4, rate:1.3, splash:1.5, title:'Demolidor Supremo', set:{deathBlast:80,knock:14,stun:.5},
     perks:['Explosões em cadeia ao abater','Onda de choque empurra','Atordoa a área']},
-  engineer:{cost:4400, dmg:2.2, rate:1.6, aura:1.6, title:'Arquiteto de Guerra', add:{chain:2}, set:{bounty:6,shred:.05,auraRate:.2},
+  engineer:{cost:4400, dmg:3.6, rate:1.8, aura:1.6, title:'Arquiteto de Guerra', add:{chain:4}, set:{bounty:6, shred:0.05, auraRate:0.2, giant:0.01},
     perks:['+6 moedas por abate','Desmonta a blindagem','Torres vizinhas +20% de cadência']},
-  beacon:{cost:4300, dmg:2.0, rate:1.4, range:1.3, aura:1.55, title:'Estrela do Comando', set:{auraDmg:.3,auraRange:.25,auraRate:.15,mark:.25},
-    perks:['Aura: +30% dano, +25% alcance e +15% cadência','Marca alvos (+25% de dano)']},
+  beacon:{cost:4300, dmg:6, rate:1.8, range:1.3, aura:1.55, title:'Estrela do Comando', add:{multi:2, pierce:4}, set:{auraDmg:0.55, auraRange:0.35, auraRate:0.4, mark:0.35, giant:0.012},
+    perks:['Aura: +55% dano, +35% alcance e +40% cadência','Marca alvos (+35% de dano)']},
   supplydepot:{cost:4400, income:3.2, aura:1.6, title:'Império Logístico', set:{auraRate:.28,auraDmg:.12},
     perks:['Renda mais que triplicada','Torres vizinhas +28% cadência e +12% dano']},
-  medstation:{cost:4700, dmg:2.0, rate:1.5, aura:1.3, title:'Santuário', add:{healBase:6}, set:{auraRate:.3,purify:1},
-    perks:['Repara muito mais a base','Torres vizinhas +30% de cadência','Imunidade a enfraquecimento']},
-  nanomed:{cost:4600, dmg:2.3, rate:1.4, title:'Colmeia Nanita', add:{chain:5,healBase:3}, set:{vuln:.2,mark:.2,auraDmg:.2},
-    perks:['Nanitas saltam em 5 alvos a mais','Aura: +20% de dano','Infectados atingidos ficam vulneráveis']},
-  cryogen:{cost:4200, dmg:2.4, rate:1.35, range:1.3, aura:1.3, title:'Horizonte Congelado', set:{vuln:.55,slow:.7,freezeChance:.3,freezeT:1.5},
+  medstation:{cost:4700, dmg:9, rate:1.8, aura:1.3, title:'Santuário', add:{healBase:6, chain:6}, set:{auraRate:0.4, purify:1, giant:0.012},
+    perks:['Repara muito mais a base','Torres vizinhas +40% de cadência','Arco salta em 6 alvos a mais','Imunidade a enfraquecimento']},
+  nanomed:{cost:4600, dmg:6, rate:1.8, title:'Colmeia Nanita', add:{chain:8, healBase:3}, set:{vuln:0.2, mark:0.2, auraDmg:0.35, giant:0.012},
+    perks:['Nanitas saltam em 8 alvos a mais','Aura: +35% de dano','Infectados atingidos ficam vulneráveis']},
+  cryogen:{cost:4200, dmg:1.2, rate:1.0, range:1.3, aura:1.3, bigMult:2.6, title:'Horizonte Congelado', set:{vuln:0.55, slow:0.7, freezeChance:0.3, freezeT:1.5, giant:0.008},
     perks:['Vulnerabilidade de 55%','Lentidão de 70%','30% de chance de parar o tempo do alvo']},
   dartgun:{cost:4200, dmg:2.0, rate:1.9, title:'Furacão Direcional', add:{multi:4,pierce:3}, set:{ricochet:1},
     perks:['5 linhas de tiro','Cadência quase dobrada','Projéteis ricocheteiam']},
-  dino:{cost:4700, dmg:2.2, rate:1.35, bigMult:1.7, title:'Rex Apocalíptico', set:{stun:1.1,burnDps:80,burnT:4,execute:.2,knock:22},
+  dino:{cost:4700, dmg:2.7, rate:1.5, bigMult:1.9, title:'Rex Apocalíptico', set:{stun:1.1, burnDps:80, burnT:4, execute:0.2, knock:22},
     perks:['Mordida devora quem tem menos de 20% de vida','Rugido atordoa e empurra a horda','Mandíbulas em chamas']},
-  minefactory:{cost:4400, dmg:2.5, rate:1.35, splash:1.5, title:'Campo do Juízo', add:{maxStacks:8}, set:{stun:1.6,burnDps:60,burnT:4},
+  minefactory:{cost:4400, dmg:2.9, rate:1.5, splash:1.5, title:'Campo do Juízo', add:{maxStacks:8}, set:{stun:1.6, burnDps:60, burnT:4, giant:0.012},
     perks:['Superminas empilham muito mais','Explosões gigantes','Atordoam e incendeiam']},
   portal:{cost:4900, dmg:2.4, rate:1.45, aura:1.3, title:'Fenda Primordial', add:{warpBack:260,pierce:6,multi:1}, set:{slow:.6,execute:.1},
     perks:['Recua a horda muito mais longe','2 fendas por disparo','Engole quem tem menos de 10% de vida']}
@@ -1718,7 +1718,7 @@ class Proj {
       if(!z.dead){
         poisonZ(z,this.poisonDps,this.poisonT);
         if(this.spreadR>0){ let n=0;
-          for(const o of zombies){ if(n>=4)break; if(o===z||o.dead||o.reached)continue;
+          for(const o of zombies){ if(n>=(this.owner&&this.owner.paragon?14:4))break; if(o===z||o.dead||o.reached)continue;
             if(dist(o.x,o.y,z.x,z.y)<=this.spreadR){poisonZ(o,this.poisonDps*.8,this.poisonT*.8);FX.spark(o.x,o.y-6,'#7fe03a',3);n++;} } }
       }
       FX.spark(z.x,z.y-6,'#7fe03a',5); return;
@@ -3606,11 +3606,11 @@ function stepReplay(){const R=G.replay,t0=performance.now();
   if(G.tick>=R.target||G.mode!=='play'){while(R.i<R.log.length&&R.log[R.i].tick<=G.tick)dispatch(R.log[R.i++]);G.replay=null;G.paused=true;SecurityGuard.syncVault();toast(IS_MOBILE?'Partida carregada. Toque em ▶ para continuar.':'Partida carregada. Pressione Espaço para continuar.','good');}}
 function updateSupportAuras(){
   let hasSup=false;
-  for(let i=0;i<towers.length;i++){if(towers[i].def.role==='support'){hasSup=true;break;}}
+  for(let i=0;i<towers.length;i++){if(towers[i].def.role==='support'||(towers[i].paragon&&towers[i].s.auraRate)){hasSup=true;break;}}
   if(!hasSup)return;
   for(const t of towers){t._auraDmg=0;t._auraRate=0;t._auraRange=0;t._auraCamo=false;t._purify=false;}
   for(const sup of towers){
-    if(sup.def.role!=='support')continue;
+    if(sup.def.role!=='support'&&!sup.paragon)continue;
     const s=sup.s,r=s.range;
     if(!s.auraDmg&&!s.auraRate&&!s.auraRange&&!s.auraCamo&&!s.purify)continue;
     const maxD=sup.paragon?.60:.45, maxRt=sup.paragon?.55:.40, maxRg=sup.paragon?.45:.30;

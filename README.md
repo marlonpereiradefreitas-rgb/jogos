@@ -30,7 +30,8 @@
 
 ---
 
-## ✨ Novidades da v1.0.52
+## ✨ Novidades da v1.0.53
+- ⚖️ **Ascensões equilibradas:** as fracas ficaram úteis e a Estase deixou de dominar.
 - ☣️ **Bestiário ilustrado:** retrato de cada infectado e como derrotá-lo.
 - 💣 **Itens de campo novos:** minas, portais, barricadas e bombardeio.
 - 🗼 **Torres cyberpunk:** operadores e máquinas neon, com peças que aparecem a cada upgrade.

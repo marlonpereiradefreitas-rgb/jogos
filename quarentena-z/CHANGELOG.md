@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.0.53] — 2026-12-31
+
+### Equilíbrio das ascensões (medido em simulação)
+- Mais fortes: Atirador, Bumerangue, Tesla, Gelo, Veneno, Ácido, Engenheiro, Nano-Médica, Apoio, Farol e, de leve, Sniper, Dinossauro e Usina de Minas.
+- Mais fraca: Torre de Estase.
+- O veneno ascendido contagia até 14 vizinhos (antes 4).
+- Correção: o bônus de cadência nas vizinhas das ascensões do Engenheiro e da Estação de Apoio não era aplicado.
+
 ## [v1.0.52] — 2026-12-31
 
 ### Interface
