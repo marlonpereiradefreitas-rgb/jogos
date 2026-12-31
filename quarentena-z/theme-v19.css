@@ -4268,3 +4268,97 @@ body.is-mobile:not(.menu-mode) #toast {
   line-height: 1.3 !important;
   z-index: 44 !important;
 }
+
+/* =====================================================================
+   SALAS ONLINE — layout único para PC, celular deitado e em pé
+   ===================================================================== */
+#coopModal{padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-sizing:border-box;z-index:100020}
+#coopModal .coop-modal-card{width:min(980px,100%);max-width:980px;max-height:100%;display:flex;flex-direction:column;gap:12px;padding:20px 22px;overflow:hidden;text-align:left;box-sizing:border-box;border-radius:18px;
+  background:linear-gradient(165deg,#0f1a2b 0%,#090f1a 100%);border:1px solid rgba(80,190,255,.28);box-shadow:0 24px 70px rgba(0,0,0,.6)}
+#coopModal *{box-sizing:border-box}
+#coopModal .coop-modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0}
+#coopModal h2{margin:0;font-size:1.5rem;letter-spacing:.3px;color:#fff}
+#coopModal .coop-desc-sub{margin:2px 0 0;font-size:.85rem;color:#8fa6c4}
+#coopModal .coop-net-pill{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:#0a1322;border:1px solid rgba(255,255,255,.1);font-size:.78rem;color:#cfe0f5}
+#coopModal .coop-ping-badge{font-size:.72rem}
+#coopModal .coop-tabs-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0;padding:5px;background:#0a1322;border-radius:12px;border:0}
+#coopModal .coop-tab-btn{min-height:42px;border-radius:9px;border:0;background:transparent;color:#8fa6c4;font-weight:800;font-size:.9rem;margin:0}
+#coopModal .coop-tab-btn.active{background:linear-gradient(180deg,#1590d8,#0b6aa8);color:#fff;box-shadow:0 3px 12px rgba(21,144,216,.35)}
+#coopModal .coop-tab-panel{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1 1 auto;margin:0}
+#coopModal .coop-tab-panel.hidden,#coopModal .hidden{display:none!important}
+#coopModal .coop-scroll{overflow-y:auto;min-height:0;flex:1 1 auto;padding-right:2px;-webkit-overflow-scrolling:touch}
+#coopModal .coop-host-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+#coopModal .coop-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+#coopModal .coop-code-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px;border-radius:14px;margin:0;background:radial-gradient(120% 140% at 50% 0%,#12304c 0%,#0a1626 70%);border:1px solid rgba(70,200,255,.35)}
+#coopModal .coop-code-box small{color:#7fa3c6;letter-spacing:1.5px;font-size:.68rem;font-weight:700}
+#coopModal #coopRoomCodeDisplay{font:800 2.1rem/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:4px;color:#59d6ff;user-select:all;-webkit-user-select:all}
+#coopModal .coop-code-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#coopModal .coop-sm-btn{min-height:38px;margin:0}
+#coopModal .coop-roster-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0;font-size:.76rem;font-weight:800;letter-spacing:.8px;color:#9fb6d4}
+#coopModal .coop-slots-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+#coopModal .coop-ready-toggle-btn{min-height:40px;width:100%;margin:0}
+#coopModal .coop-hint-line{margin:0;font-size:.75rem;color:#6f87a6}
+#coopModal .coop-mission-box{display:flex;flex-direction:column;gap:10px;margin:0;padding:12px;border-radius:14px}
+#coopModal .coop-mission-preview-col{display:flex;gap:10px;align-items:center;width:100%;max-width:none}
+#coopModal .coop-map-thumb-wrap{width:140px;flex:0 0 140px;aspect-ratio:3/2;height:auto}
+#coopModal .coop-config-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+#coopModal .coop-config-grid label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:.72rem;font-weight:700;color:#8fa6c4}
+#coopModal .coop-config-grid label.wide{grid-column:1/-1}
+#coopModal .coop-config-grid select{width:100%;min-width:0;min-height:40px;font-size:16px}
+#coopModal .coop-join-card{margin:0 auto 12px;max-width:560px;display:flex;flex-direction:column;gap:10px;text-align:center;padding:18px}
+#coopModal .coop-join-card label{font-weight:800;color:#cfe0f5}
+#coopModal .coop-input-group{display:flex;gap:8px;margin:0;flex-wrap:wrap}
+#coopModal #coopJoinInput{flex:1 1 200px;min-width:0;min-height:52px;font:800 1.5rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px;text-align:center;text-transform:uppercase}
+#coopModal .coop-action-launch{flex:1 1 180px;min-height:52px;animation:none}
+#coopModal .coop-joined-card{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+#coopModal .hc-actions{display:flex;gap:10px;justify-content:space-between;margin:0;padding:0;flex:0 0 auto}
+#coopModal .hc-actions .hc-btn{min-height:46px;margin:0;flex:0 1 auto}
+#coopModal .hc-actions .coop-btn-launch{flex:1 1 auto;max-width:420px;margin-left:auto;animation:none}
+#coopModal .coop-link-btn{align-self:flex-end;font-size:.7rem;opacity:.65;margin:-6px 0 -8px;padding:4px}
+#coopModal .coop-server-drawer{margin:0;max-height:38vh;overflow:auto;flex:0 0 auto}
+
+@media (max-width:700px){
+  #coopModal .coop-host-grid{grid-template-columns:minmax(0,1fr)}
+  #coopModal .coop-modal-card{padding:14px;gap:10px}
+  #coopModal .coop-desc-sub{display:none}
+  #coopModal h2{font-size:1.2rem}
+  #coopModal #coopRoomCodeDisplay{font-size:1.8rem}
+}
+@media (max-height:520px){
+  #coopModal .coop-modal-card{padding:8px 12px;gap:6px;border-radius:12px}
+  #coopModal .coop-desc-sub,#coopModal .coop-hint-line,#coopModal .coop-link-btn,#coopModal .coop-mission-meta small{display:none}
+  #coopModal h2{font-size:1.05rem}
+  #coopModal .coop-net-pill{padding:3px 10px;font-size:.7rem}
+  #coopModal .coop-tab-btn{min-height:34px;font-size:.8rem}
+  #coopModal .coop-tab-panel{gap:6px}
+  #coopModal .coop-code-box{padding:8px;gap:4px}
+  #coopModal #coopRoomCodeDisplay{font-size:1.5rem}
+  #coopModal .coop-map-thumb-wrap{width:96px;flex-basis:96px}
+  #coopModal .coop-config-grid select{min-height:34px}
+  #coopModal .coop-join-card{padding:10px;gap:6px}
+  #coopModal #coopJoinInput,#coopModal .coop-action-launch{min-height:44px}
+  #coopModal .hc-actions .hc-btn{min-height:40px;padding-top:6px;padding-bottom:6px}
+}
+#coopModal .coop-modal-card{width:min(960px,100%)!important;max-width:960px!important}
+#coopModal .coop-tabs-bar{grid-template-columns:1fr 1fr!important}
+#coopModal .coop-input-group{flex-direction:row!important}
+#coopModal #coopJoinInput,#coopModal .coop-action-launch{height:52px;width:auto}
+#coopModal .coop-mission-preview-col{flex-direction:row!important;text-align:left}
+#coopModal .coop-roster-card{display:flex;flex-direction:row!important;text-align:left;align-items:center;gap:8px;padding:8px;min-width:0;min-height:0}
+#coopModal .coop-roster-avatar{flex:0 0 34px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px;margin:0;padding:0}
+#coopModal .coop-roster-info{display:flex;flex-direction:column;min-width:0;gap:1px}
+#coopModal .coop-roster-nick{font-size:.88rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#coopModal .coop-roster-nick em{font-style:normal;font-weight:500;color:#7fa3c6;font-size:.75rem}
+#coopModal .coop-roster-role{font-size:.72rem;color:#b9cbe4}
+#coopModal .coop-roster-sec{font-size:.68rem;color:#6f87a6;margin:0}
+@media (max-height:520px){
+  #coopModal #coopJoinInput,#coopModal .coop-action-launch{height:44px}
+  #coopModal .coop-code-actions{flex-wrap:nowrap}
+  #coopModal .coop-code-actions .coop-sm-btn{min-height:32px;padding:4px 8px;font-size:.72rem}
+  #coopModal .coop-code-box small{display:none}
+  #coopModal .coop-roster-card{padding:4px 6px}
+  #coopModal .coop-roster-sec{display:none}
+}
+
+/* A sala funciona em pé; o pedido para girar o aparelho aparece só quando a partida começa. */
+body:has(#coopModal:not(.hidden)) #rotateDeviceOverlay{display:none!important}

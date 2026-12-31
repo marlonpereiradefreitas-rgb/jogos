@@ -7289,7 +7289,7 @@ function syncOrientationState(){
   document.body.classList.toggle('is-portrait',blocked);
   const ov=$('rotateDeviceOverlay');
   if(ov)ov.classList.toggle('active-lock',blocked);
-  if(blocked&&G.mode==='play'&&!G.paused){
+  if(blocked&&G.mode==='play'&&!G.paused&&!(COOP.active&&COOP.isMultiplayer)){
     G.paused=true;
     G._pausedByRotate=true;
   } else if(!blocked&&G._pausedByRotate){
@@ -7904,52 +7904,55 @@ function detectCoopServer(){
     if($('coopServerInput'))$('coopServerInput').value=currentUrl;
   }
 
-  const tag=$('coopServerAddressTag');
-  const dot=$('coopServerDot');
-  const lbl=$('coopServerStatusLabel');
-  const notice=$('coopColdStartNotice');
-  const noticeTitle=$('coopColdStartTitle');
-  const noticeText=$('coopColdStartText');
+  startCoopNetStatus();
+}
 
-  if(window.QZ_NET_MP&&typeof window.QZ_NET_MP.wakeServer==='function'){
-    window.QZ_NET_MP.wakeServer(progress=>{
-      if(progress.status==='waking'){
-        if(notice)notice.classList.remove('hidden');
-        if(noticeTitle)noticeTitle.textContent='ACORDANDO SERVIDOR DE OPERAÇÕES...';
-        if(noticeText)noticeText.textContent=progress.message||'Aguarde enquanto a instância na nuvem é inicializada.';
-        if(dot)dot.className='coop-status-dot offline';
-        if(lbl)lbl.textContent='ACORDANDO SERVIDOR...';
-        if(tag)tag.textContent='ENLACE: '+progress.serverUrl;
-      }else if(progress.status==='ready'){
-        if(notice)notice.classList.add('hidden');
-        if(dot)dot.className='coop-status-dot online';
-        if(lbl)lbl.textContent='SERVIDOR DE JOGO ONLINE';
-        const d=progress.data||{};
-        const primaryLan=(d.localIps&&d.localIps[0])?d.localIps[0]:(d.primaryLanIp||'localhost');
-        const lanUrl='http://'+primaryLan+':'+(d.port||3000);
-        if(tag){
-          tag.textContent=progress.serverUrl.includes('localhost')||progress.serverUrl.includes('192.168.')
-            ?('REDE LOCAL (LAN): '+lanUrl)
-            :('NUVEM: '+progress.serverUrl);
-          tag.title='Endereço de conexão ativo';
-        }
-      }else if(progress.status==='timeout'){
-        if(notice)notice.classList.add('hidden');
-        if(dot)dot.className='coop-status-dot online';
-        if(lbl)lbl.textContent='REDE MULTIPLAYER GLOBAL ATIVA';
-        if(tag){
-          tag.textContent='ENLACE: CLOUD RELAY WSS + P2P';
-          tag.title='Conexão remota direta entre redes diferentes ativa';
-        }
-        const fb=$('coopHostFeedback');
-        if(fb&&!COOP.guestOf&&(!fb.textContent||fb.classList.contains('bad'))){
-          fb.className='coop-feedback-text good';
-          fb.classList.remove('hidden');
-          fb.innerHTML='🟢 <b>Rede Remota Ativa:</b> Envie o código <b>'+escHtml(COOP.roomCode)+'</b> ao seu amigo — conecta à distância em qualquer Wi-Fi ou 4G/5G!';
-        }
-      }
-    });
+// Situação REAL da rede: só diz "online" quando algum canal está de fato aberto.
+let coopNetTimer=0, coopNetSince=0;
+function renderCoopNetStatus(){
+  const net=window.QZ_NET_MP, dot=$('coopServerDot'), lbl=$('coopServerStatusLabel');
+  if(!net||!dot||!lbl)return;
+  const h=net.getTransportHealth?net.getTransportHealth():{};
+  const online=h.relaysOpen>0||h.p2pReady||h.server;
+  const room=net.getActiveRoom&&net.getActiveRoom();
+  if(online){coopNetSince=Date.now();dot.className='coop-status-dot online';lbl.textContent=h.relaysOpen>0?'Online ('+h.relaysOpen+' de '+h.relaysTotal+' servidores)':'Online';}
+  else if(!room){dot.className='coop-status-dot local';lbl.textContent='Pronto para conectar';coopNetSince=Date.now();}
+  else if(Date.now()-coopNetSince<6000){dot.className='coop-status-dot local';lbl.textContent='Conectando…';}
+  else{dot.className='coop-status-dot offline';lbl.textContent='Sem conexão: verifique a internet';}
+  const fb=$('coopHostFeedback');
+  if(fb&&!COOP.guestOf){
+    const bad=!online&&!!room&&Date.now()-coopNetSince>=6000;
+    fb.classList.toggle('hidden',!bad);
+    if(bad){fb.className='coop-feedback-text bad';fb.textContent='Não consegui abrir a sala na internet. Troque entre Wi-Fi e 4G ou desligue VPN/bloqueador; continuo tentando.';}
   }
+}
+function startCoopNetStatus(){
+  coopNetSince=Date.now();
+  clearInterval(coopNetTimer);
+  renderCoopNetStatus();
+  coopNetTimer=setInterval(()=>{
+    if($('coopModal')&&$('coopModal').classList.contains('hidden')){clearInterval(coopNetTimer);return;}
+    renderCoopNetStatus();
+  },700);
+}
+
+/** Link de convite: abre o jogo já na tela de entrar, com o código preenchido. */
+function coopInviteLink(){
+  const u=new URL(location.href);
+  u.search='';u.hash='';
+  if(!/^https?:$/.test(u.protocol))return 'https://marlonpereiradefreitas-rgb.github.io/jogos/?sala='+COOP.roomCode;
+  u.searchParams.set('sala',COOP.roomCode);
+  return u.toString();
+}
+function openCoopInviteFromUrl(){
+  let code='';
+  try{code=extractNormalizedCoopCode(new URL(location.href).searchParams.get('sala')||'');}catch(_){}
+  if(!code)return;
+  try{const u=new URL(location.href);u.searchParams.delete('sala');history.replaceState(null,'',u.toString());}catch(_){}
+  if($('tabCoopJoin'))$('tabCoopJoin').click();
+  openCoopModal();
+  if($('coopJoinInput'))$('coopJoinInput').value=code;
+  joinCoopRoom();
 }
 
 function renderCoopModalSlots(){
@@ -7976,8 +7979,8 @@ function renderCoopModalSlots(){
     const allReady=hasGuest&&COOP.players.slice(0,n).filter(online).every(p=>p.ready);
     $('coopSquadStatusBadge').className='coop-squad-badge '+(allReady?'ready':'waiting');
     $('coopSquadStatusBadge').textContent=hasGuest
-      ?(allReady?'🟢 ESQUADRÃO 100% PRONTO PARA COMBATE':'🟡 AGUARDANDO CONFIRMAÇÃO DE PRONTO...')
-      :'📡 AGUARDANDO ALIADO (2º PC)...';
+      ?(allReady?'🟢 Todos prontos':'🟡 Aguardando confirmação')
+      :'📡 Aguardando amigo…';
   }
 
   box.innerHTML=COOP.players.map((p,i)=>{
@@ -7987,27 +7990,23 @@ function renderCoopModalSlots(){
     const pCol=(window.QZ_COOP&&typeof window.QZ_COOP.getSectorColor==='function')?window.QZ_COOP.getSectorColor(i):p.color;
     const isOnline=p.isLocal||p.connected;
     const isReady=!!p.ready;
-    const roleTag=i===0?'👑 HOST (LÍDER)':'⚡ CONVIDADO (ALIADO)';
+    const role=i===0?'👑 Criou a sala':(p.isAi?'🤖 IA':'⚡ Convidado');
 
     if(isOnline){
       return '<div class="coop-roster-card connected" style="border-left:4px solid '+pCol+'">'
         +'<div class="coop-roster-avatar" style="background:'+pCol+'22;color:'+pCol+'"><b>P'+(i+1)+'</b></div>'
         +'<div class="coop-roster-info">'
-        +'<div class="coop-roster-name"><strong>'+escHtml(p.name)+'</strong>'
-        +'<span class="coop-tag-host">'+roleTag+'</span>'
-        +'<span class="coop-ping-badge">📡 '+pingStr+'</span>'
-        +'<span class="coop-squad-badge '+(isReady?'ready':'waiting')+'">'+(isReady?'🟢 PRONTO':'⏳ PREPARANDO')+'</span>'
-        +'</div>'
+        +'<strong class="coop-roster-nick">'+escHtml(p.name)+(p.isLocal?' <em>(você)</em>':'')+'</strong>'
+        +'<span class="coop-roster-role">'+role+' · '+(isReady?'✅ pronto':'⏳ preparando')+'</span>'
         +'<small class="coop-roster-sec">'+secLbl+'</small>'
         +'</div></div>';
-    }else{
-      return '<div class="coop-roster-card waiting">'
-        +'<div class="coop-radar-circle"></div>'
-        +'<div class="coop-roster-info">'
-        +'<div class="coop-roster-name"><span class="coop-waiting-text">Aguardando Aliado P'+(i+1)+'...</span></div>'
-        +'<small class="coop-roster-sec">Compartilhe o código <b>'+escHtml(COOP.roomCode)+'</b> com o 2º PC</small>'
-        +'</div></div>';
     }
+    return '<div class="coop-roster-card waiting">'
+      +'<div class="coop-radar-circle"></div>'
+      +'<div class="coop-roster-info">'
+      +'<span class="coop-waiting-text">Vaga P'+(i+1)+' livre</span>'
+      +'<small class="coop-roster-sec">Convide um amigo ou deixe para a IA</small>'
+      +'</div></div>';
   }).join('');
 }
 
@@ -8175,15 +8174,8 @@ function voteCoopAction(voteType,speedVal,remote){
   return true;
 }
 
-function setCoopLobbyStatus(kind,text){
-  const dot=$('coopServerDot'),lbl=$('coopServerStatusLabel');
-  if(dot){
-    if(kind==='ok')dot.className='coop-status-dot online';
-    else if(kind==='local')dot.className='coop-status-dot local';
-    else dot.className='coop-status-dot offline';
-  }
-  if(lbl)lbl.textContent=text;
-}
+// O selo de rede mostra sempre o estado real dos canais.
+function setCoopLobbyStatus(){renderCoopNetStatus();}
 
 // Registra a sala do Host no servidor UMA vez por código. O código mostrado na tela
 // passa a ser exatamente o do servidor (o convidado digita o mesmo código).
@@ -8216,34 +8208,10 @@ async function ensureCoopHostRoom(force){
       COOP.mySlot=0;
       if($('coopRoomCodeDisplay'))$('coopRoomCodeDisplay').textContent=COOP.roomCode;
       if($('coopHudRoomCode'))$('coopHudRoomCode').textContent=COOP.roomCode;
-      if(res.localMode){
-        setCoopLobbyStatus('ok','SALA ABERTA (REDE GLOBAL)');
-        const fb=$('coopHostFeedback');
-        if(fb){
-          fb.className='coop-feedback-text good';
-          fb.classList.remove('hidden');
-          fb.innerHTML='🟢 <b>Sala Aberta com Sucesso!</b> Compartilhe o código <b>'+escHtml(COOP.roomCode)+'</b> com seu aliado (funciona à distância em qualquer Wi-Fi ou 4G/5G).';
-        }
-      }else{
-        setCoopLobbyStatus('ok','SALA ABERTA NO SERVIDOR');
-        const fb=$('coopHostFeedback');
-        if(fb){
-          fb.className='coop-feedback-text good';
-          fb.classList.remove('hidden');
-          fb.textContent='🟢 Sala sincronizada com sucesso! Compartilhe o código com seu aliado.';
-        }
-      }
       renderCoopModalSlots();
     }else{
       COOP.roomId='local_'+COOP.roomCode;
       COOP.hostRegisteredCode=COOP.roomCode;
-      setCoopLobbyStatus('ok','SALA ABERTA (REDE GLOBAL)');
-      const fb=$('coopHostFeedback');
-      if(fb){
-        fb.className='coop-feedback-text good';
-        fb.classList.remove('hidden');
-        fb.innerHTML='🟢 <b>Sala Aberta com Sucesso!</b> Compartilhe o código <b>'+escHtml(COOP.roomCode)+'</b> com seu aliado (funciona à distância em qualquer Wi-Fi ou 4G/5G).';
-      }
       renderCoopModalSlots();
     }
   }finally{
@@ -8758,7 +8726,18 @@ function bindEvents(){
     Snd.play('ui');
   });
   $('btnHomePlay').addEventListener('click',()=>{leaveCoopSessionIfActive();Snd.init();showScreen('startScreen');renderMapPagination(true);buildMapThumbs();});
-  if($('btnHomeCoop'))$('btnHomeCoop').addEventListener('click',()=>{Snd.init();generateCoopRoomCode();openCoopModal();});
+  if($('btnHomeCoop'))$('btnHomeCoop').addEventListener('click',()=>{
+    Snd.init();generateCoopRoomCode();
+    if($('tabCoopHost')&&!$('tabCoopHost').classList.contains('active'))$('tabCoopHost').click();
+    openCoopModal();
+  });
+  if($('btnCoopShare'))$('btnCoopShare').addEventListener('click',()=>{
+    const link=coopInviteLink(), text='Bora jogar Quarentena Z comigo! Sala '+COOP.roomCode;
+    Snd.play('ui');
+    if(navigator.share&&IS_MOBILE){navigator.share({title:'Quarentena Z',text,url:link}).catch(()=>{});return;}
+    copyCoopText(link);
+    toast('Link de convite copiado! Cole no WhatsApp do seu amigo.','good');
+  });
   if($('btnOpenCoopModal'))$('btnOpenCoopModal').addEventListener('click',()=>{Snd.init();openCoopModal();});
   if($('btnCoopClose'))$('btnCoopClose').addEventListener('click',exitCoopLobby);
   if($('btnCoopJoinBack'))$('btnCoopJoinBack').addEventListener('click',exitCoopLobby);
@@ -8973,6 +8952,7 @@ function bindEvents(){
   }
   if($('btnCoopStartMatch'))$('btnCoopStartMatch').addEventListener('click',launchCoopHostMatch);
   initCoopNetworkListeners();
+  setTimeout(openCoopInviteFromUrl,60);
   if($('btnCoopHudToggle'))$('btnCoopHudToggle').addEventListener('click',()=>{
     const w=$('coopHudWidget');
     if(w){

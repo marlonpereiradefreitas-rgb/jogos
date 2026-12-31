@@ -1860,6 +1860,7 @@
     const open = relayClients.filter(c => !c.closed && c.ready && c.sock && c.sock.readyState === WebSocket.OPEN).length;
     return {
       relaysOpen: open,
+      relays: relayClients.map(c => ({ age: Date.now() - c.lastRx, buf: c.rxBuf.length, ready: c.ready })),
       relaysTotal: relayClients.length,
       p2pReady: !!(webrtcPeer && webrtcPeer.open),
       server: !!(ws && wsConnected)

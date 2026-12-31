@@ -893,164 +893,150 @@
 <div id="coopModal" class="confirm-modal-overlay home-confirm-modal hidden" role="dialog" aria-modal="true" aria-labelledby="coopModalTitle">
   <div class="home-confirm-card coop-modal-card">
     <div class="coop-modal-header">
-      <span class="hc-badge coop-head-badge">🤝 REDE MULTIPLAYER ONLINE · SALAS PRIVADAS (2 A 4 JOGADORES)</span>
-      <h2 id="coopModalTitle">CENTRAL DE OPERAÇÕES DO ESQUADRÃO</h2>
-      <p class="coop-desc-sub">Conecte dois computadores usando o código exclusivo da sala para defender Vale Cinzento em equipe com Vida Compartilhada, Doação Percentual de Moedas (25/50/100%) e Protocolo de Ascensão!</p>
-    </div>
-
-    <!-- Feedback Tático de Inicialização e Cold Start (Render / Nuvem) -->
-    <div id="coopColdStartNotice" class="coop-coldstart-notice hidden">
-      <div class="coop-radar-circle sm"></div>
-      <div class="coop-coldstart-info">
-        <strong id="coopColdStartTitle">CONECTANDO AO SERVIDOR TÁTICO...</strong>
-        <p id="coopColdStartText">Estabelecendo enlace de rede seguro com o backend de operações.</p>
+      <div class="coop-head-text">
+        <h2 id="coopModalTitle">Jogar com amigos</h2>
+        <p class="coop-desc-sub">2 a 4 jogadores, cada um no seu celular ou PC, defendendo a mesma base.</p>
+      </div>
+      <div class="coop-net-pill" role="status" aria-live="polite">
+        <span class="coop-status-dot local" id="coopServerDot"></span>
+        <span id="coopServerStatusLabel">Conectando…</span>
+        <span id="coopPingBadge" class="coop-ping-badge" title="Tempo de resposta entre os jogadores">📡 --ms</span>
       </div>
     </div>
 
-    <!-- Indicador de Status do Servidor e Conexão LAN/Online -->
-    <div class="coop-server-bar">
-      <div class="coop-server-left">
-        <span class="coop-status-dot online" id="coopServerDot"></span>
-        <span id="coopServerStatusLabel">SERVIDOR DE JOGO ONLINE</span>
-        <span id="coopServerAddressTag" class="coop-ip-tag" title="Endereço de rede do servidor">DETECTANDO IP...</span>
-        <span id="coopPingBadge" class="coop-ping-badge" title="Latência da conexão em tempo real">📡 --ms</span>
-      </div>
-      <button type="button" id="btnToggleServerConfig" class="coop-link-btn" title="Configurar IP ou endereço do servidor para conexão entre dois computadores">⚙ CONFIGURAR SERVIDOR</button>
-    </div>
-    <div id="coopServerConfigDrawer" class="coop-server-drawer hidden">
-      <div class="coop-server-input-row">
-        <label for="coopServerInput">ENDEREÇO DO SERVIDOR (HOST / NUVEM):</label>
-        <input id="coopServerInput" type="text" placeholder="https://quarentena-z-online.onrender.com ou http://192.168.0.100:3000" autocomplete="off" spellcheck="false">
-        <button type="button" id="btnSaveServerUrl" class="coop-sm-btn primary">SALVAR</button>
-        <button type="button" id="btnResetServerUrl" class="coop-sm-btn">PADRÃO</button>
-      </div>
-      <div class="coop-server-quick-presets">
-        <span>PRESETS RÁPIDOS:</span>
-        <button type="button" class="coop-preset-btn" id="btnPresetRender">🌐 Servidor Online (Render)</button>
-        <button type="button" class="coop-preset-btn" id="btnPresetLan">🤝 Rede Local (LAN / 2º PC)</button>
-        <button type="button" class="coop-preset-btn" id="btnPresetLocalhost">🏠 Localhost (Porta 3000)</button>
-        <button type="button" class="coop-preset-btn" id="btnPresetStandalone">⚡ Modo Standalone (Sem Servidor)</button>
-        <button type="button" class="coop-preset-btn" id="btnTestServerNow">↻ Testar Conexão</button>
-      </div>
-      <small class="coop-hint">💡 <b>Enlace Global Direto (P2P + Cloud Relay WSS):</b> Conecte jogadores em <b>qualquer internet (Wi-Fi ou 4G/5G em casas diferentes, PC e Celular)</b> usando apenas o código de 6 caracteres da sala — sem precisar abrir portas ou configurar servidor!</small>
-    </div>
-
-    <!-- Abas Táticas: Criar Sala (Host) vs Entrar com Código (Aliado) -->
     <div class="coop-tabs-bar" role="tablist">
-      <button type="button" id="tabCoopHost" class="coop-tab-btn active" role="tab" aria-selected="true">👑 CRIAR SALA (HOST)</button>
-      <button type="button" id="tabCoopJoin" class="coop-tab-btn" role="tab" aria-selected="false">⚡ ENTRAR COM CÓDIGO (ALIADO / 2º PC)</button>
+      <button type="button" id="tabCoopHost" class="coop-tab-btn active" role="tab" aria-selected="true">👑 Criar sala</button>
+      <button type="button" id="tabCoopJoin" class="coop-tab-btn" role="tab" aria-selected="false">⚡ Entrar com código</button>
     </div>
 
     <!-- Painel 1: Criar Sala (Host) -->
     <div id="coopHostPanel" class="coop-tab-panel">
-      <div class="coop-code-box">
-        <div class="coop-code-left">
-          <small>CÓDIGO DE ACESSO DA SUA SALA (COMPARTILHE COM O 2º PC)</small>
-          <strong id="coopRoomCodeDisplay">QZ-8K4M9X</strong>
-        </div>
-        <div class="coop-code-actions">
-          <button type="button" id="btnCoopRegenCode" class="coop-sm-btn" title="Gerar novo código aleatório único">↻ NOVO CÓDIGO</button>
-          <button type="button" id="btnCoopCopyCode" class="coop-sm-btn primary" title="Copiar código da sala">📋 COPIAR CÓDIGO</button>
-        </div>
-      </div>
-      <p id="coopHostFeedback" class="coop-feedback-text hidden"></p>
+      <div class="coop-scroll coop-host-grid">
+        <div class="coop-col">
+          <div class="coop-code-box">
+            <small>CÓDIGO DA SUA SALA</small>
+            <strong id="coopRoomCodeDisplay">QZ-······</strong>
+            <div class="coop-code-actions">
+              <button type="button" id="btnCoopShare" class="coop-sm-btn primary">📨 Convidar amigo</button>
+              <button type="button" id="btnCoopCopyCode" class="coop-sm-btn">📋 Copiar código</button>
+              <button type="button" id="btnCoopRegenCode" class="coop-sm-btn" title="Gerar outro código" aria-label="Gerar outro código">↻</button>
+            </div>
+          </div>
+          <p id="coopHostFeedback" class="coop-feedback-text hidden"></p>
 
-      <div class="coop-roster-header">
-        <span>ESQUADRÃO EM TEMPO REAL (<span id="coopPlayersCountLabel">1/2</span>)</span>
-        <div class="coop-roster-controls">
+          <div class="coop-roster-header">
+            <span>ESQUADRÃO (<span id="coopPlayersCountLabel">1/2</span>)</span>
+            <span id="coopSquadStatusBadge" class="coop-squad-badge waiting">📡 AGUARDANDO ALIADO...</span>
+          </div>
+          <div id="coopSlotsPreview" class="coop-slots-preview"></div>
           <button type="button" id="btnCoopToggleReadyHost" class="coop-ready-toggle-btn ready">✓ VOCÊ ESTÁ PRONTO</button>
-          <span id="coopSquadStatusBadge" class="coop-squad-badge waiting">📡 AGUARDANDO ALIADO...</span>
-        </div>
-      </div>
-      <div id="coopSlotsPreview" class="coop-slots-preview"></div>
-
-      <!-- Pré-visualização e Configuração da Operação (Mapa, Ameaça, Território) -->
-      <div class="coop-mission-box">
-        <div class="coop-mission-preview-col">
-          <div class="coop-map-thumb-wrap">
-            <img id="coopMapThumbImg" class="coop-map-thumb-img" alt="Miniatura da Zona de Operação" src="assets/icon.svg">
-            <div id="coopMapThumbPlaceholder" class="coop-thumb-placeholder">MAPA SELECIONADO</div>
-            <span id="coopMapDiffBadge" class="map-diff-badge diff-normal">NORMAL</span>
-          </div>
-          <div class="coop-mission-meta">
-            <strong id="coopMissionName">ZONA METRÔ SUBTERRÂNEO</strong>
-            <small id="coopMissionDesc">Túneis escuros e trilhos abandonados com pontos estratégicos de defesa.</small>
-          </div>
+          <p class="coop-hint-line">Vagas vazias são ocupadas por comandantes da IA.</p>
         </div>
 
-        <div class="coop-config-grid">
-          <label>TAMANHO DO ESQUADRÃO
-            <select id="coopPlayersSelect">
-              <option value="2" selected>2 Jogadores (Dupla Tática)</option>
-              <option value="3">3 Jogadores (Trio de Contenção)</option>
-              <option value="4">4 Jogadores (Esquadrão Completo)</option>
-            </select>
-          </label>
-          <label>MAPA DA OPERAÇÃO (18 ZONAS)
-            <select id="coopMapSelect"></select>
-          </label>
-          <label>NÍVEL DE AMEAÇA
-            <select id="coopDiffSelect">
-              <option value="easy">Fácil (Sobrevivência Inicial)</option>
-              <option value="normal" selected>Normal (Padrão de Vale Cinzento)</option>
-              <option value="hard">Difícil (Horda Implacável)</option>
-              <option value="apocalypse">Apocalipse (Contaminação Máxima)</option>
-            </select>
-          </label>
-          <label>DIVISÃO DE TERRITÓRIO
-            <select id="coopDivisionSelect">
-              <option value="sectors" selected>Setores Adaptativos (Varia por players: 2P=50%, 3P=33%, 4P=25%)</option>
-              <option value="vertical">Faixas Verticais (Colunas de defesa por jogador)</option>
-              <option value="horizontal">Faixas Horizontais (Linhas de defesa por jogador)</option>
-              <option value="free">Construção Livre (Todo o mapa compartilhado)</option>
-            </select>
-          </label>
+        <div class="coop-col">
+          <div class="coop-mission-box">
+            <div class="coop-mission-preview-col">
+              <div class="coop-map-thumb-wrap">
+                <img id="coopMapThumbImg" class="coop-map-thumb-img" alt="Miniatura do mapa escolhido" src="assets/icon.svg">
+                <div id="coopMapThumbPlaceholder" class="coop-thumb-placeholder">MAPA SELECIONADO</div>
+                <span id="coopMapDiffBadge" class="map-diff-badge diff-normal">NORMAL</span>
+              </div>
+              <div class="coop-mission-meta">
+                <strong id="coopMissionName">ZONA METRÔ SUBTERRÂNEO</strong>
+                <small id="coopMissionDesc">Túneis escuros e trilhos abandonados.</small>
+              </div>
+            </div>
+
+            <div class="coop-config-grid">
+              <label>Jogadores
+                <select id="coopPlayersSelect">
+                  <option value="2" selected>2 jogadores</option>
+                  <option value="3">3 jogadores</option>
+                  <option value="4">4 jogadores</option>
+                </select>
+              </label>
+              <label>Dificuldade
+                <select id="coopDiffSelect">
+                  <option value="easy">Fácil</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="hard">Difícil</option>
+                  <option value="apocalypse">Apocalipse</option>
+                </select>
+              </label>
+              <label class="wide">Mapa
+                <select id="coopMapSelect"></select>
+              </label>
+              <label class="wide">Onde cada um constrói
+                <select id="coopDivisionSelect">
+                  <option value="sectors" selected>Um setor para cada jogador</option>
+                  <option value="vertical">Faixas verticais</option>
+                  <option value="horizontal">Faixas horizontais</option>
+                  <option value="free">Livre: mapa todo compartilhado</option>
+                </select>
+              </label>
+            </div>
+          </div>
         </div>
       </div>
 
       <div class="hc-actions">
-        <button type="button" id="btnCoopClose" class="hc-btn hc-btn-stay">← VOLTAR</button>
-        <button type="button" id="btnCoopStartMatch" class="hc-btn coop-btn-launch">🚀 INICIAR OPERAÇÃO CO-OP ▶</button>
+        <button type="button" id="btnCoopClose" class="hc-btn hc-btn-stay">← Voltar</button>
+        <button type="button" id="btnCoopStartMatch" class="hc-btn coop-btn-launch">🚀 Iniciar partida</button>
       </div>
     </div>
 
-    <!-- Painel 2: Entrar com Código (Aliado / 2º PC) -->
+    <!-- Painel 2: Entrar com Código (Aliado) -->
     <div id="coopJoinPanel" class="coop-tab-panel hidden">
-      <div class="coop-join-section">
+      <div class="coop-scroll">
         <div class="coop-join-card">
-          <span class="coop-sub-kicker">CONEXÃO AO ESQUADRÃO</span>
-          <h3>INSIRA O CÓDIGO DA SALA DO HOST</h3>
+          <label for="coopJoinInput">Código da sala</label>
           <div class="coop-input-group">
-            <input id="coopJoinInput" type="text" maxlength="24" placeholder="QZ-8K4M9X" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" enterkeyhint="go">
-            <button type="button" id="btnCoopJoinRoom" class="coop-action-launch">CONECTAR AO ESQUADRÃO ⚡</button>
+            <input id="coopJoinInput" type="text" maxlength="200" placeholder="QZ-8K4M9X" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" enterkeyhint="go">
+            <button type="button" id="btnCoopJoinRoom" class="coop-action-launch">Entrar na sala ⚡</button>
           </div>
-          <p id="coopJoinFeedback" class="coop-feedback-text">Digite ou cole o código de 6 caracteres exibido no Host (funciona à distância em qualquer Wi-Fi ou 4G/5G).</p>
+          <p id="coopJoinFeedback" class="coop-feedback-text">Digite o código que aparece na tela de quem criou a sala.</p>
         </div>
 
         <div id="coopJoinedLobbyCard" class="coop-joined-card hidden">
           <div class="coop-joined-header">
             <span class="coop-status-dot online"></span>
-            <strong id="coopJoinedRoomTitle">SALA TÁTICA CONECTADA</strong>
+            <strong id="coopJoinedRoomTitle">SALA CONECTADA</strong>
             <span id="coopJoinedCodeTag" class="coop-tag">QZ-000000</span>
-            <button type="button" id="btnCoopToggleReadyGuest" class="coop-ready-toggle-btn ready">✓ MARCAR COMO PRONTO</button>
           </div>
-
           <div class="coop-joined-mission-summary">
             <div class="coop-joined-map-wrap">
               <img id="coopGuestMapThumb" class="coop-map-thumb-img" alt="Mapa" src="assets/icon.svg">
             </div>
             <div id="coopJoinedDetails" class="coop-joined-details"></div>
           </div>
-
+          <button type="button" id="btnCoopToggleReadyGuest" class="coop-ready-toggle-btn ready">✓ MARCAR COMO PRONTO</button>
           <div class="coop-waiting-pulse">
             <div class="coop-radar-circle"></div>
-            <span>Aguardando o Líder da Sala (Host) clicar em <b>Iniciar Operação</b>...</span>
+            <span>Aguardando quem criou a sala iniciar a partida…</span>
           </div>
         </div>
       </div>
 
       <div class="hc-actions">
-        <button type="button" id="btnCoopJoinBack" class="hc-btn hc-btn-stay">← VOLTAR</button>
+        <button type="button" id="btnCoopJoinBack" class="hc-btn hc-btn-stay">← Voltar</button>
+      </div>
+    </div>
+
+    <!-- Opções avançadas (servidor próprio). Não é preciso mexer para jogar. -->
+    <button type="button" id="btnToggleServerConfig" class="coop-link-btn">⚙ Opções avançadas</button>
+    <div id="coopServerConfigDrawer" class="coop-server-drawer hidden">
+      <div class="coop-server-input-row">
+        <label for="coopServerInput">Servidor próprio (opcional)</label>
+        <input id="coopServerInput" type="text" placeholder="http://192.168.0.100:3000" autocomplete="off" spellcheck="false">
+        <button type="button" id="btnSaveServerUrl" class="coop-sm-btn primary">Salvar</button>
+        <button type="button" id="btnResetServerUrl" class="coop-sm-btn">Padrão</button>
+      </div>
+      <div class="coop-server-quick-presets">
+        <button type="button" class="coop-preset-btn" id="btnPresetLan">Rede local</button>
+        <button type="button" class="coop-preset-btn" id="btnPresetLocalhost">Este computador</button>
+        <button type="button" class="coop-preset-btn" id="btnPresetStandalone">Sem servidor próprio</button>
+        <button type="button" class="coop-preset-btn" id="btnTestServerNow">↻ Testar</button>
+        <span id="coopServerAddressTag" class="coop-ip-tag"></span>
       </div>
     </div>
   </div>
