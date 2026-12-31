@@ -145,3 +145,18 @@ html body #topbar .life-lbl{background:rgba(5,8,19,.72);padding:1px 5px}
 .tp-asc b{display:block;color:#ffd23f;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .tp-asc ul{margin:4px 0 0;padding-left:15px}
 .tp-asc.on{box-shadow:0 0 16px rgba(255,210,63,.25)}
+
+/* Bestiário com retratos */
+#bestiaryModal .bst-art{width:56px;height:56px;flex:0 0 56px;border-radius:10px;background:radial-gradient(circle at 50% 38%,#3b2438,#0b0e18 72%);border:1px solid rgba(255,255,255,.14)}
+#bestiaryModal .bst-head{align-items:center;gap:10px}
+#bestiaryModal .bst-tip{margin:6px 0 0;font-size:.68rem;line-height:1.35;color:#b9c6da}
+/* celular deitado: mais lista, menos moldura */
+@media (max-height:500px){
+  #bestiaryModal .bestiary-modal-card{width:min(960px,calc(100vw - 16px))!important;max-width:none!important;height:calc(100dvh - 12px)}
+  #bestiaryModal h2{display:none}
+  #bestiaryModal .bst-art{width:44px;height:44px;flex-basis:44px}
+}
+@media (max-height:500px){
+  #bestiaryModal .coop-tab-panel:not(.hidden) .bestiary-grid{max-height:none!important;height:auto!important;overflow:visible!important}
+  #bestiaryModal .coop-tab-panel:not(.hidden){flex:1 1 0!important;height:auto!important}
+}

@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.0.52] — 2026-12-31
+
+### Interface
+- Bestiário com o retrato de cada infectado e uma dica de como derrotá-lo; lista maior no celular deitado.
+
+### Arte
+- `modules/field-art.js`: minas, portais, barricadas e bombardeio redesenhados.
+
 ## [v1.0.51] — 2026-12-31
 
 ### Arte

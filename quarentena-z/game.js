@@ -4013,14 +4013,8 @@ function drawFX(){
   for(const a of areas){ctx.strokeStyle='rgba(255,60,40,'+(.4+.3*Math.sin(G.simT*8))+')';ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(a.x,a.y,a.r,0,6.283);ctx.stroke();ctx.setLineDash([]);}
   // Portais táticos ativos na pista
   for(const pt of portals){
-    ctx.save();
-    const al=Math.min(1,pt.life*2);
-    ctx.globalAlpha=al;
-    for(const [px,py,col] of [[pt.inX,pt.inY,'#c084fc'],[pt.outX,pt.outY,'#38bdf8']]){
-      ctx.strokeStyle=col;ctx.lineWidth=3;
-      ctx.beginPath();ctx.ellipse(px,py,18,11,G.simT*3,0,6.283);ctx.stroke();
-      ctx.fillStyle=col+'44';ctx.fill();
-    }
+    ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,pt.life*2));
+    if(window.QZ_FIELD_ART)window.QZ_FIELD_ART.portal(ctx,pt,G.simT);
     ctx.restore();
   }
   // Minas terrestres metálicas táticas com luzes piscantes de alerta (vermelho/amarelo) e animação de ejeção
@@ -4034,36 +4028,10 @@ function drawFX(){
     }
     ctx.save();
     ctx.translate(Math.round(mx),Math.round(my));
-    // Sombra no ladrilho da pista
-    ctx.fillStyle='rgba(0,0,0,.42)';
-    ctx.beginPath();ctx.ellipse(0,2,8.5,4.2,0,0,6.283);ctx.fill();
-    // Base metálica octogonal/circular com garras de fixação
-    R(-7,-2,14,4,'#0f172a');
-    R(-2,-5,4,10,'#0f172a');
-    ctx.fillStyle='#1e293b';ctx.strokeStyle='#64748b';ctx.lineWidth=1;
-    ctx.beginPath();ctx.ellipse(0,0,7.2,4.6,0,0,6.283);ctx.fill();ctx.stroke();
-    // Placa de pressão superior de titânio
-    ctx.fillStyle='#475569';
-    ctx.beginPath();ctx.ellipse(0,-1.2,5,3,0,0,6.283);ctx.fill();
-    // Luz de alerta piscante (vermelho / amarelo) + halo luminoso
-    const blink=(((G.simT*6)+m.x*0.1)|0)%2===0;
-    const ledCol=blink?'#ef4444':'#facc15';
-    ctx.fillStyle=blink?'rgba(239,68,68,.35)':'rgba(250,204,21,.35)';
-    ctx.beginPath();ctx.arc(0,-1.8,4.2,0,6.283);ctx.fill();
-    ctx.fillStyle=ledCol;
-    ctx.beginPath();ctx.arc(0,-1.8,2,0,6.283);ctx.fill();
-    if(st>1){
-      ctx.fillStyle='rgba(15,23,42,.88)';ctx.fillRect(-7,4,14,9);
-      ctx.fillStyle='#facc15';ctx.font='bold 8.5px monospace';ctx.textAlign='center';
-      ctx.fillText('x'+st,0,11);ctx.textAlign='left';
-    }
+    if(window.QZ_FIELD_ART)window.QZ_FIELD_ART.mine(ctx,G.simT,m.x,st);
     ctx.restore();
   }
-  for(const b of bombs){
-    const f=b.wait>0?0:b.fall/.55;
-    ctx.strokeStyle='rgba(255,70,40,.8)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(b.x,b.y,8+(b.wait>0?0:f*40),0,6.283);ctx.stroke();
-    if(b.wait<=0){const by=b.y-(1-f)*320;R(b.x-3,by-8,6,10,'#222');R(b.x-3,by-12,6,4,'#c33');R(b.x-1,by-16,2,4,'#ff9');}
-  }
+  if(window.QZ_FIELD_ART)for(const b of bombs)window.QZ_FIELD_ART.bomb(ctx,b);
 }
 function drawEffects(){
   for(const r of rings){const k=1-r.life/r.max;ctx.globalAlpha=Math.max(0,r.life/r.max);ctx.strokeStyle=r.c;ctx.lineWidth=r.lw;ctx.beginPath();ctx.arc(r.x,r.y,r.r0+(r.r1-r.r0)*k,0,6.283);ctx.stroke();}
@@ -4301,20 +4269,7 @@ function render(){
     drawBaseBar(f);
   }
   drawFX();
-  if(callinState.barricades.length>0){
-    ctx.save();
-    for(const b of callinState.barricades){
-      const a=Math.min(1,b.duration/1.5);
-      ctx.globalAlpha=a*0.35;
-      ctx.fillStyle='#38bdf8';
-      ctx.beginPath();ctx.arc(b.x,b.y,55,0,6.283);ctx.fill();
-      ctx.globalAlpha=a*0.9;
-      ctx.lineWidth=2;
-      ctx.strokeStyle=(Math.floor(G.simT*12)%2===0)?'#38bdf8':'#c084fc';
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
+  if(window.QZ_FIELD_ART)for(const b of callinState.barricades)window.QZ_FIELD_ART.barricade(ctx,b,G.simT);
   if(callinState.activeOverclock>0){
     ctx.save();
     ctx.lineWidth=1.5;
@@ -7293,6 +7248,21 @@ function bindEvents(){
     if($('authModal'))$('authModal').classList.add('hidden');
   }
 
+  // Dica tirada das próprias regras: quem enxerga, quem acerta voador, armadura e cura.
+  function zombieTip(z){
+    const who=flag=>Object.keys(TOWERS).filter(k=>TOWERS[k][flag]).map(k=>TOWERS[k].name).slice(0,3).join(', ');
+    const tips=[];
+    if(z.camo)tips.push('Invisível para a maioria: use '+who('detectCamo')+'.');
+    if(z.flying)tips.push('Voa: só o acertam torres antiaéreas, como '+who('canAir')+'.');
+    if((z.armor||0)>=.2)tips.push('Blindado: explosivos enfrentam só metade da armadura.');
+    if(z.regen)tips.push('Regenera: concentre o dano ou atordoe.');
+    if(z.healer)tips.push('Cura os vizinhos: mire nele primeiro (alvo "Forte").');
+    if(z.boss)tips.push('Chefe: guarde habilidades e ascensões.');
+    else if(z.speed>=70)tips.push('Muito rápido: gelo e estase seguram.');
+    if(!tips.length)tips.push(z.hp>=300?'Muita vida: alvo "Forte" ajuda.':'Fraco sozinho: dano em área limpa o grupo.');
+    return tips.join(' ');
+  }
+
   function renderBestiaryModal(){
     const zGrid=$('bestiaryGrid');
     if(zGrid){
@@ -7310,7 +7280,7 @@ function bindEvents(){
         if(z.healer)tags.push('➕ CURANDEIRO');
         if(z.speed>=70)tags.push('⚡ ALTA VELOCIDADE');
         return '<div class="bst-card'+(z.boss?' bst-boss':'')+'">'
-          +'<div class="bst-head"><span class="bst-dot" style="background:'+(z.skin||'#4ade80')+'"></span><div><b>'+escHtml(z.name||k)+'</b><small>Surge na Onda '+unl+'</small></div></div>'
+          +'<div class="bst-head"><canvas class="bst-art" data-z="'+k+'" width="144" height="144" aria-hidden="true"></canvas><div><b>'+escHtml(z.name||k)+'</b><small>Surge na Onda '+unl+'</small></div></div>'
           +'<div class="bst-stats">'
           +'<span>❤️ HP: <b>'+z.hp+'</b></span>'
           +'<span>⚡ Vel: <b>'+z.speed+'</b></span>'
@@ -7318,8 +7288,13 @@ function bindEvents(){
           +'<span>💰 Rec: <b>$'+z.reward+'</b></span>'
           +'</div>'
           +(tags.length?'<div class="bst-tags">'+tags.map(t=>'<span>'+t+'</span>').join('')+'</div>':'')
+          +'<p class="bst-tip">'+escHtml(zombieTip(z))+'</p>'
           +'</div>';
       }).join('');
+      if(window.QZ_ZOMBIE_ART)for(const c of zGrid.querySelectorAll('canvas.bst-art')){
+        const g=c.getContext('2d');g.setTransform(3.5,0,0,3.5,66,128);
+        window.QZ_ZOMBIE_ART.paint(g,c.dataset.z,ZOMBIES[c.dataset.z],1.6,.6,0);
+      }
     }
     if($('bestiaryCommanderGrid'))$('bestiaryCommanderGrid').innerHTML=renderCommanderCardsHtml();
   }

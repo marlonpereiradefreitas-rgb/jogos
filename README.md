@@ -30,7 +30,9 @@
 
 ---
 
-## ✨ Novidades da v1.0.51
+## ✨ Novidades da v1.0.52
+- ☣️ **Bestiário ilustrado:** retrato de cada infectado e como derrotá-lo.
+- 💣 **Itens de campo novos:** minas, portais, barricadas e bombardeio.
 - 🗼 **Torres cyberpunk:** operadores e máquinas neon, com peças que aparecem a cada upgrade.
 - ◆ **Ascensões únicas:** 26 nomes, bônus e poderes diferentes, mostrados no painel da torre.
 - 🦖 **T-Rex de guerra:** novo dinossauro, maior e mais imponente, sem filhotes.
