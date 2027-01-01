@@ -30,7 +30,11 @@
 
 ---
 
-## ✨ Novidades da v1.0.60
+## ✨ Novidades da v1.0.61
+
+- **Instalar no celular pelo site:** um toque no Android, passo a passo no iPhone.
+
+## v1.0.60
 
 - **Site oficial novo:** abertura animada, arsenal com as 26 torres, arquivo dos 22 infectados, os 18 mapas e guia de instalação. O jogo fica a um clique, em [jogar.html](https://marlonpereiradefreitas-rgb.github.io/jogos/jogar.html).
 - **Primeira visita sem recarregar sozinho:** o jogo só se recarrega quando há atualização.

@@ -153,6 +153,17 @@ dialog img{width:100%;max-height:78svh;object-fit:contain}
 dialog p{text-align:center;font-weight:700;padding-top:6px}
 #lbClose{position:absolute;right:14px;top:14px;width:42px;height:42px;border-radius:10px;border:1px solid #556;background:rgba(0,0,0,.75);z-index:2}
 
+/* instalar no celular */
+.only-touch{display:none}
+@media (pointer:coarse){.only-pc{display:none}.only-touch{display:inline-flex}}
+.nav nav button{background:none;border:0;padding:12px 0;font-weight:700;font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--fire1);text-align:left}
+#installBox{width:min(440px,92vw);padding:26px 22px;text-align:center;background:linear-gradient(180deg,#172038,#0b101d)}
+#installBox[open]{overflow:auto}
+#installBox h3{font-family:Ops,sans-serif;font-weight:400;font-size:24px;margin:0 40px 14px}
+#installBox ol{text-align:left;margin:0 0 20px 22px;color:#cfd8ea}
+#installBox li{margin-bottom:10px}#installBox li b{color:#fff}
+.dlg-x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:10px;border:1px solid #556;background:rgba(0,0,0,.6)}
+
 .js .reveal{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s}
 .js .reveal.in{opacity:1;transform:none}
 

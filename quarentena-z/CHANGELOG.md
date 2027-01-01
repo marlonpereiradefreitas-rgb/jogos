@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.61]
+
+- Site: botão "Instalar no celular" na abertura, no menu e na seção de downloads.
+
 ## [1.0.60]
 
 - Site oficial novo em `site/`, publicado na raiz do Pages; o jogo passa a ser `jogar.html`. Convites antigos (`?sala=`) e o app instalado continuam abrindo o jogo.

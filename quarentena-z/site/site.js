@@ -37,6 +37,37 @@
     shot.src = t.dataset.shot; shot.alt = t.dataset.alt;
   }));
 
+  /* ---------- instalar no celular (app na tela de início) ---------- */
+  const installBox = $('installBox');
+  let offer = null, installed = false;
+  if ('serviceWorker' in navigator && /^(https:|http:\/\/(localhost|127\.))/.test(location.href)) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; });
+  addEventListener('appinstalled', () => { installed = true; offer = null; });
+  function installSteps() {
+    const ua = navigator.userAgent;
+    const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (installed) return ['O <b>Quarentena Z</b> já foi instalado. Procure o ícone na tela do celular.'];
+    if (/FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)/.test(ua)) return ['Este navegador de dentro do aplicativo não instala jogos.', 'Abra o menu <b>⋮</b> ou <b>⋯</b> e escolha <b>Abrir no ' + (ios ? 'Safari' : 'Chrome') + '</b>.', 'Depois toque em <b>Instalar no celular</b> de novo.'];
+    if (ios) return ['No <b>Safari</b>, toque em <b>Compartilhar</b> (o quadrado com a seta para cima).', 'Escolha <b>Adicionar à Tela de Início</b>.', 'Toque em <b>Adicionar</b> e abra o jogo pelo ícone novo.'];
+    if (/Android/.test(ua)) return ['No <b>Chrome</b>, toque no menu <b>⋮</b>.', 'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.', 'Confirme e abra o jogo pelo ícone novo.'];
+    return ['Abra este site <b>no seu celular</b>.', 'Toque em <b>Instalar no celular</b>.'];
+  }
+  async function install() {
+    closeMenu();
+    if (offer) {   // Android e Chrome: o próprio navegador pergunta
+      const o = offer; offer = null;
+      o.prompt();
+      const choice = await o.userChoice.catch(() => null);
+      if (choice && choice.outcome === 'accepted') installed = true;
+      return;
+    }
+    $('installSteps').innerHTML = installSteps().map(s => '<li>' + s + '</li>').join('');   // textos fixos daqui
+    if (installBox.showModal) installBox.showModal(); else installBox.setAttribute('open', '');
+  }
+  document.querySelectorAll('[data-install]').forEach(b => b.addEventListener('click', install));
+  $('installClose').addEventListener('click', () => installBox.close());
+  installBox.addEventListener('click', e => { if (e.target === installBox) installBox.close(); });
+
   /* ---------- versão do instalador publicada no GitHub ---------- */
   fetch('https://api.github.com/repos/marlonpereiradefreitas-rgb/jogos/releases/latest')
     .then(r => (r.ok ? r.json() : null))

@@ -21,6 +21,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<meta name="apple-mobile-web-app-title" content="Quarentena Z">
 <link rel="preload" href="fonts/black-ops-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
@@ -37,6 +39,7 @@
     <a href="#coop">Co-op</a>
     <a href="#instalar">Baixar</a>
     <a href="#novidades">Novidades</a>
+    <button type="button" class="only-touch" data-install>📲 Instalar no celular</button>
   </nav>
   <a class="btn btn-fire btn-sm" href="jogar.html">▶ Jogar</a>
 </header>
@@ -50,7 +53,8 @@
     <p class="lead">A cidade caiu. <strong>Sua base não.</strong><br>Erga as defesas, segure a horda e chame os sobreviventes.</p>
     <div class="cta">
       <a class="btn btn-fire" href="jogar.html">▶ Jogar agora</a>
-      <a class="btn btn-ghost" href="#instalar">⬇ Baixar para Windows</a>
+      <a class="btn btn-ghost only-pc" href="#instalar">⬇ Baixar para Windows</a>
+      <button type="button" class="btn btn-ghost only-touch" data-install>📲 Instalar no celular</button>
     </div>
     <p class="small">Grátis · sem cadastro · direto no navegador</p>
   </div>
@@ -162,9 +166,9 @@
     </article>
     <article class="plat reveal">
       <h3>Celular</h3>
-      <p><b>Android:</b> abra o jogo, toque em <em>Instalar</em> no menu.<br><b>iPhone:</b> no Safari, <em>Compartilhar → Adicionar à Tela de Início</em>.</p>
+      <p>Instale e abra pelo ícone, em tela cheia e sem a barra do navegador. Serve para Android e iPhone.</p>
       <p class="small">Jogue com o aparelho na horizontal.</p>
-      <a class="btn btn-ghost" href="jogar.html">Abrir no celular</a>
+      <button type="button" class="btn btn-fire" data-install>📲 Instalar no celular</button>
     </article>
     <article class="plat reveal">
       <h3>Windows</h3>
@@ -181,6 +185,7 @@
     <h2>Novidades</h2>
   </header>
   <ol class="log">
+    <li class="reveal"><span>v1.0.61</span><p>Botão para instalar o jogo no celular direto pelo site.</p></li>
     <li class="reveal"><span>v1.0.60</span><p>Site oficial novo.</p></li>
     <li class="reveal"><span>v1.0.59</span><p>Menos lag e engasgos no celular.</p></li>
     <li class="reveal"><span>v1.0.58</span><p>Instalador próprio do Quarentena Z para Windows.</p></li>
@@ -211,6 +216,13 @@
   <button id="lbClose" aria-label="Fechar">✕</button>
   <img id="lbImg" src="img/batalha.jpg" alt="">
   <p id="lbCap"></p>
+</dialog>
+
+<dialog id="installBox" aria-labelledby="installTitle">
+  <button type="button" class="dlg-x" id="installClose" aria-label="Fechar">✕</button>
+  <h3 id="installTitle">Instalar no celular</h3>
+  <ol id="installSteps"></ol>
+  <a class="btn btn-fire" href="jogar.html">▶ Jogar agora</a>
 </dialog>
 
 <noscript><p class="center">Ative o JavaScript para ver o arsenal e jogar.</p></noscript>
