@@ -77,5 +77,5 @@ const makensis = [process.env.MAKENSIS, 'C:\\Program Files (x86)\\NSIS\\makensis
 const D = process.platform === 'win32' ? '/D' : '-D';
 const V = process.platform === 'win32' ? '/V2' : '-V2';
 const INPUT = process.platform === 'win32' ? ['/INPUTCHARSET', 'UTF8'] : ['-INPUTCHARSET', 'UTF8'];
-execFileSync(makensis, [V, ...INPUT, `${D}ROOT=${ROOT}`, `${D}BUILD_NSH=${nsh}`, `${D}OUTFILE=${out}`, path.join(__dirname, 'quarentena.nsi')], { stdio: 'inherit' });
+execFileSync(makensis, [V, ...INPUT, `${D}ROOT=${ROOT}`, `${D}SEP=${path.sep}`, `${D}BUILD_NSH=${nsh}`, `${D}OUTFILE=${out}`, path.join(__dirname, 'quarentena.nsi')], { stdio: 'inherit' });
 console.log(`Instalador pronto: ${out} (${(fs.statSync(out).size / 1048576).toFixed(1)} MB, ${files.length} arquivos)`);

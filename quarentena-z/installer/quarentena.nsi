@@ -25,8 +25,8 @@ Caption "${APP} - Instalador"
 UninstallCaption "${APP} - Desinstalar"
 OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\${APP}"
-Icon "${ROOT}/assets/icon.ico"
-UninstallIcon "${ROOT}/assets/icon.ico"
+Icon "${ROOT}${SEP}assets${SEP}icon.ico"
+UninstallIcon "${ROOT}${SEP}assets${SEP}icon.ico"
 BrandingText " "
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
@@ -117,13 +117,13 @@ Function ${un}PickScale
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   ${If} $Scale = 200
-    File "${ROOT}/installer/art/200/*.jpg"
+    File "${ROOT}${SEP}installer${SEP}art${SEP}200${SEP}*.jpg"
   ${ElseIf} $Scale = 150
-    File "${ROOT}/installer/art/150/*.jpg"
+    File "${ROOT}${SEP}installer${SEP}art${SEP}150${SEP}*.jpg"
   ${ElseIf} $Scale = 125
-    File "${ROOT}/installer/art/125/*.jpg"
+    File "${ROOT}${SEP}installer${SEP}art${SEP}125${SEP}*.jpg"
   ${Else}
-    File "${ROOT}/installer/art/100/*.jpg"
+    File "${ROOT}${SEP}installer${SEP}art${SEP}100${SEP}*.jpg"
   ${EndIf}
   CreateFont $Font "Segoe UI" 9 600
 FunctionEnd
