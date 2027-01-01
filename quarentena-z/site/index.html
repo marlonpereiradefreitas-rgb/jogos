@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* convite de sala (?sala=) e jogo instalado abrem direto o jogo, sem passar pelo site */
+(function () {
+  var q = location.search, app = navigator.standalone === true ||
+    ['standalone', 'fullscreen'].some(function (m) { return matchMedia('(display-mode: ' + m + ')').matches && !document.fullscreenElement; });
+  if (/[?&](sala|jogar)\b/.test(q) || app) location.replace('jogar.html' + q + location.hash);
+})();
+</script>
+<title>Quarentena Z — Tower defense de zumbis</title>
+<meta name="description" content="A cidade caiu. Sua base não. 26 torres, 18 mapas, 22 infectados e co-op online. Jogue no navegador, no celular ou no Windows.">
+<meta name="theme-color" content="#06080f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Quarentena Z — A cidade caiu. Sua base não.">
+<meta property="og:description" content="Tower defense de sobrevivência com co-op online. Grátis no navegador.">
+<meta property="og:image" content="https://marlonpereiradefreitas-rgb.github.io/jogos/img/compartilhar.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/black-ops-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#topo">QUARENTENA <b>Z</b></a>
+  <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+  <nav id="menu" aria-label="Seções">
+    <a href="#arsenal">Torres</a>
+    <a href="#horda">Infectados</a>
+    <a href="#setores">Mapas</a>
+    <a href="#coop">Co-op</a>
+    <a href="#instalar">Baixar</a>
+    <a href="#novidades">Novidades</a>
+  </nav>
+  <a class="btn btn-fire btn-sm" href="jogar.html">▶ Jogar</a>
+</header>
+
+<main id="conteudo">
+<section class="hero" id="topo">
+  <canvas id="heroScene" aria-hidden="true"></canvas>
+  <div class="hero-copy">
+    <p class="kicker">Tower defense de sobrevivência</p>
+    <h1><span>QUARENTENA</span><em>Z</em></h1>
+    <p class="lead">A cidade caiu. <strong>Sua base não.</strong><br>Erga as defesas, segure a horda e chame os sobreviventes.</p>
+    <div class="cta">
+      <a class="btn btn-fire" href="jogar.html">▶ Jogar agora</a>
+      <a class="btn btn-ghost" href="#instalar">⬇ Baixar para Windows</a>
+    </div>
+    <p class="small">Grátis · sem cadastro · direto no navegador</p>
+  </div>
+</section>
+  <ul class="stats reveal" aria-label="O jogo em números">
+    <li><b>26</b><span>torres</span></li>
+    <li><b>22</b><span>infectados</span></li>
+    <li><b>18</b><span>mapas</span></li>
+    <li><b>4</b><span>jogadores por sala</span></li>
+  </ul>
+
+<section class="sec" id="campo">
+  <header class="sec-head reveal">
+    <p class="kicker">Em campo</p>
+    <h2>Cada metro da pista é uma decisão</h2>
+    <p>Posicione, evolua em três caminhos, dispare habilidades e leve suas torres à ascensão.</p>
+  </header>
+  <div class="frame reveal">
+    <div class="tabs" role="tablist" aria-label="Capturas do jogo">
+      <button role="tab" aria-selected="true" data-shot="img/batalha.jpg" data-alt="Batalha no mapa Clareira dos Corvos">Clareira</button>
+      <button role="tab" aria-selected="false" data-shot="img/batalha-2.jpg" data-alt="Batalha na Cratera Vulcânica">Cratera</button>
+      <button role="tab" aria-selected="false" data-shot="img/celular.jpg" data-alt="O jogo no celular, em tela cheia">No celular</button>
+      <button role="tab" aria-selected="false" data-shot="img/setores.jpg" data-alt="Tela de seleção de mapas">Missões</button>
+    </div>
+    <button class="shot" id="shotBtn" aria-label="Ampliar a captura"><img id="shot" src="img/batalha.jpg" alt="Batalha no mapa Clareira dos Corvos" width="1600" height="900"></button>
+  </div>
+  <ul class="features">
+    <li class="reveal"><i>⚙</i><h3>3 linhas de evolução</h3><p>Cada compra muda os atributos e o visual da torre.</p></li>
+    <li class="reveal"><i>◆</i><h3>Ascensões</h3><p>Vinte e seis formas finais, cada uma com poderes próprios.</p></li>
+    <li class="reveal"><i>⚡</i><h3>Poderes táticos</h3><p>Napalm, overclock, barricada, suprimentos e contenção.</p></li>
+    <li class="reveal"><i>☣</i><h3>Chefes colossais</h3><p>Colossos, predadores velozes e o Devastador.</p></li>
+  </ul>
+</section>
+
+<section class="sec dark" id="arsenal">
+  <header class="sec-head reveal">
+    <p class="kicker">Arsenal</p>
+    <h2>26 torres. Nenhuma igual.</h2>
+    <p>Toque em uma torre para vê-la em ação e troque a forma para comparar a evolução.</p>
+  </header>
+  <div class="arsenal">
+    <article class="spot reveal" aria-live="polite">
+      <div class="spot-stage"><canvas id="towerStage" aria-hidden="true"></canvas></div>
+      <div class="forms" role="group" aria-label="Forma da torre">
+        <button data-form="base" aria-pressed="false">Inicial</button>
+        <button data-form="max" aria-pressed="false">Evoluída</button>
+        <button data-form="asc" aria-pressed="true">Ascendida</button>
+      </div>
+      <p class="spot-tag" id="tType"></p>
+      <h3 id="tName"></h3>
+      <p class="spot-cost" id="tCost"></p>
+      <p id="tText"></p>
+      <div class="asc" id="tAsc"><b id="tAscName"></b><ul id="tPerks"></ul></div>
+    </article>
+    <div>
+      <div class="filters" role="group" aria-label="Filtrar torres">
+        <button data-role="all" aria-pressed="true">Todas</button>
+        <button data-role="combat" aria-pressed="false">Combate</button>
+        <button data-role="support" aria-pressed="false">Suporte</button>
+      </div>
+      <div class="towers" id="towerGrid"></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="horda">
+  <header class="sec-head reveal">
+    <p class="kicker red">Arquivo de ameaças</p>
+    <h2>Conheça a horda</h2>
+    <p>Vinte e dois infectados. Cada um pede uma resposta diferente.</p>
+  </header>
+  <div class="horde" id="hordeGrid"></div>
+  <p class="center"><button class="btn btn-ghost" id="hordeMore" aria-expanded="false">Ver todos os infectados</button></p>
+</section>
+
+<section class="sec dark" id="setores">
+  <header class="sec-head reveal">
+    <p class="kicker">Zonas de operação</p>
+    <h2>18 setores para defender</h2>
+    <p>Do metrô subterrâneo à cratera vulcânica, cada um com sua base e sua estratégia.</p>
+  </header>
+  <div class="maps" id="mapGrid"></div>
+</section>
+
+<section class="sec coop" id="coop">
+  <header class="sec-head reveal">
+    <p class="kicker">Co-op online · 2 a 4 jogadores</p>
+    <h2>Ninguém sobrevive sozinho</h2>
+    <p>A mesma partida, a mesma base, em PC ou celular.</p>
+  </header>
+  <ol class="steps">
+    <li class="reveal"><b>1</b><h3>Crie a sala</h3><p>No jogo, abra o <em>Modo Cooperativo</em> e escolha o mapa.</p></li>
+    <li class="reveal"><b>2</b><h3>Convide</h3><p>Toque em <em>Convidar amigo</em> e mande o link. Ele já entra na sua sala.</p></li>
+    <li class="reveal"><b>3</b><h3>Defendam juntos</h3><p>Cada um cuida das próprias torres, doa moedas e marca perigos.</p></li>
+  </ol>
+  <p class="center reveal"><a class="btn btn-fire" href="jogar.html">Montar um esquadrão</a></p>
+</section>
+
+<section class="sec dark" id="instalar">
+  <header class="sec-head reveal">
+    <p class="kicker">Jogue onde quiser</p>
+    <h2>Escolha sua trincheira</h2>
+  </header>
+  <div class="plats">
+    <article class="plat reveal">
+      <h3>Navegador</h3>
+      <p>Abra e jogue. Sem baixar nada, sempre na versão mais nova.</p>
+      <a class="btn btn-fire" href="jogar.html">▶ Jogar agora</a>
+    </article>
+    <article class="plat reveal">
+      <h3>Celular</h3>
+      <p><b>Android:</b> abra o jogo, toque em <em>Instalar</em> no menu.<br><b>iPhone:</b> no Safari, <em>Compartilhar → Adicionar à Tela de Início</em>.</p>
+      <p class="small">Jogue com o aparelho na horizontal.</p>
+      <a class="btn btn-ghost" href="jogar.html">Abrir no celular</a>
+    </article>
+    <article class="plat reveal">
+      <h3>Windows</h3>
+      <p>Instalador do Quarentena Z ou versão portátil.</p>
+      <p class="small" id="winInfo">Última versão publicada na página de downloads.</p>
+      <a class="btn btn-ghost" href="https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest" rel="noopener">⬇ Baixar</a>
+    </article>
+  </div>
+</section>
+
+<section class="sec" id="novidades">
+  <header class="sec-head reveal">
+    <p class="kicker">Diário da quarentena</p>
+    <h2>Novidades</h2>
+  </header>
+  <ol class="log">
+    <li class="reveal"><span>v1.0.60</span><p>Site oficial novo.</p></li>
+    <li class="reveal"><span>v1.0.59</span><p>Menos lag e engasgos no celular.</p></li>
+    <li class="reveal"><span>v1.0.58</span><p>Instalador próprio do Quarentena Z para Windows.</p></li>
+    <li class="reveal"><span>v1.0.57</span><p>26 ascensões novas, mapas ornamentados e loja em duas colunas.</p></li>
+    <li class="reveal"><span>v1.0.55</span><p>Mapa em tela cheia no celular e torres maiores.</p></li>
+  </ol>
+  <div class="faq">
+    <details class="reveal"><summary>É de graça?</summary><p>Sim. O jogo roda no navegador, sem cadastro obrigatório.</p></details>
+    <details class="reveal"><summary>Meu progresso fica salvo?</summary><p>Fica salvo no próprio aparelho e continua lá quando o jogo atualiza.</p></details>
+    <details class="reveal"><summary>Funciona sem internet?</summary><p>Depois da primeira visita ao jogo, sim. As salas online precisam de conexão.</p></details>
+    <details class="reveal"><summary>As salas não conectam. O que faço?</summary><p>Todos precisam estar na mesma versão: recarreguem a página duas vezes e criem uma sala nova.</p></details>
+  </div>
+</section>
+
+<section class="final reveal">
+  <h2>A primeira onda está chegando</h2>
+  <a class="btn btn-fire btn-big" href="jogar.html">▶ Assumir o comando</a>
+</section>
+</main>
+
+<footer class="foot">
+  <a class="brand" href="#topo">QUARENTENA <b>Z</b></a>
+  <p>Um jogo de defesa de base contra infectados. Arte e sons gerados por código.</p>
+  <p><a href="https://github.com/marlonpereiradefreitas-rgb/jogos" rel="noopener">Código no GitHub</a> · Fontes Black Ops One e Rajdhani (SIL OFL)</p>
+</footer>
+
+<dialog id="lightbox" aria-label="Imagem ampliada">
+  <button id="lbClose" aria-label="Fechar">✕</button>
+  <img id="lbImg" src="img/batalha.jpg" alt="">
+  <p id="lbCap"></p>
+</dialog>
+
+<noscript><p class="center">Ative o JavaScript para ver o arsenal e jogar.</p></noscript>
+<script src="modules/ascension-art.js"></script>
+<script src="modules/tower-art.js"></script>
+<script src="modules/zombie-art.js"></script>
+<script src="modules/dino-art.js"></script>
+<script src="data.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

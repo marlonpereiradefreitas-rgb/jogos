@@ -1,37 +1,37 @@
 /* Cache offline para o Apocalipse. Atualize CACHE_VERSION ao publicar novas versões. */
-const CACHE_VERSION = 'quarentena-z-v19-59';
+const CACHE_VERSION = 'quarentena-z-v19-60';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=19.59',
-  './theme-v19.css?v=19.59',
+  './style.css?v=19.60',
+  './theme-v19.css?v=19.60',
   './modules/peerjs.min.js',
-  './modules/security-vault.js?v=19.59',
-  './modules/cloud-db.js?v=19.59',
-  './modules/network-multiplayer.js?v=19.59',
-  './modules/coop-system.js?v=19.59',
-  './modules/coop-lockstep.js?v=19.59',
-  './modules/object-pool.js?v=19.59',
-  './modules/btd6-towers.js?v=19.59',
-  './modules/btd6-ui.js?v=19.59',
-  './modules/ascension-art.js?v=19.59',
-  './modules/tower-art.js?v=19.59',
-  './modules/map-art.js?v=19.59',
-  './modules/panel-art.js?v=19.59',
-  './modules/field-art.js?v=19.59',
-  './modules/attack-art.js?v=19.59',
-  './modules/zombie-art.js?v=19.59',
-  './theme-cyber.css?v=19.59',
-  './home.css?v=19.59',
-  './modules/dino-art.js?v=19.59',
-  './game.js?v=19.59',
-  './modules/home-showcase.js?v=19.59',
+  './modules/security-vault.js?v=19.60',
+  './modules/cloud-db.js?v=19.60',
+  './modules/network-multiplayer.js?v=19.60',
+  './modules/coop-system.js?v=19.60',
+  './modules/coop-lockstep.js?v=19.60',
+  './modules/object-pool.js?v=19.60',
+  './modules/btd6-towers.js?v=19.60',
+  './modules/btd6-ui.js?v=19.60',
+  './modules/ascension-art.js?v=19.60',
+  './modules/tower-art.js?v=19.60',
+  './modules/map-art.js?v=19.60',
+  './modules/panel-art.js?v=19.60',
+  './modules/field-art.js?v=19.60',
+  './modules/attack-art.js?v=19.60',
+  './modules/zombie-art.js?v=19.60',
+  './theme-cyber.css?v=19.60',
+  './home.css?v=19.60',
+  './modules/dino-art.js?v=19.60',
+  './game.js?v=19.60',
+  './modules/home-showcase.js?v=19.60',
   './manifest.webmanifest',
   './assets/icon.svg',
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_VERSION).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE_VERSION).then(cache => cache.addAll(APP_SHELL).then(() => cache.add('./jogar.html').catch(() => {}))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -51,9 +51,10 @@ self.addEventListener('fetch', event => {
       }
       return response;
     }).catch(() => {
+      // sem internet, abrir uma página leva direto ao jogo (jogar.html no site publicado, index.html no resto)
+      if (request.mode === 'navigate') return caches.match('./jogar.html').then(page => page || caches.match('./index.html'));
       return caches.match(request).then(cached => {
         if (cached) return cached;
-        if (request.mode === 'navigate') return caches.match('./index.html');
         throw new Error('Recurso indisponível offline');
       });
     })

@@ -4324,6 +4324,7 @@ function render(){
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.strokeStyle='rgba(39,201,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,G.selected.s.range,0,6.283);ctx.fill();ctx.stroke();
   }
   for(const t of towers.length>1?towers.slice().sort((a,b)=>a.y-b.y):towers)drawTower(t);   // a de baixo cobre a de cima
+  if(window.QZ_TOWER_ART&&window.QZ_TOWER_ART.frame)window.QZ_TOWER_ART.frame(1e9); // o limite vale só para o campo (menu e retratos ficam livres)
   if(G.selected){ctx.strokeStyle='#27c9ff';ctx.shadowColor='#27c9ff';ctx.shadowBlur=IS_MOBILE?0:10;ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,19,0,6.283);ctx.stroke();ctx.shadowBlur=0;}
   _renderZombies.length=zombies.length;
   for(let i=0;i<zombies.length;i++)_renderZombies[i]=zombies[i];
@@ -7895,7 +7896,8 @@ function init(){
   try{
     if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
       let refreshing=false;
-      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload();}});
+      const tinhaVersao=!!navigator.serviceWorker.controller; // 1ª visita não recarrega: só uma atualização
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinhaVersao&&!refreshing){refreshing=true;location.reload();}});
       navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{try{reg.update();}catch(_){}}).catch(()=>{});
     }
   }catch(_){}

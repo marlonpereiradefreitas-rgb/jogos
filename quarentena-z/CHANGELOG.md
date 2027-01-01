@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.60]
+
+- Site oficial novo em `site/`, publicado na raiz do Pages; o jogo passa a ser `jogar.html`. Convites antigos (`?sala=`) e o app instalado continuam abrindo o jogo.
+- `tools/build-pages.js` monta o Pages; `site/build-assets.js` gera textos e imagens a partir do jogo.
+- O jogo não se recarrega mais na primeira visita; sem internet, abre direto.
+- Retratos de torre fora do campo não ficam mais sujeitos ao limite de imagens por quadro.
+
 ## [1.0.59]
 
 - Celular: obstáculos pré-desenhados; orçamento de imagens novas por quadro (torres e zumbis); cache de torres menor e na resolução da tela; 12 ângulos de mira.

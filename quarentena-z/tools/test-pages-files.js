@@ -1,16 +1,16 @@
-// Tudo que a página carrega precisa ir para o GitHub Pages (já faltou um CSS no site).
+// Tudo que o site e o jogo carregam precisa ir para o GitHub Pages (já faltou um CSS no site).
 'use strict';
-const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..');
-const wf = fs.readFileSync(path.join(root, '..', '.github/workflows/pages.yml'), 'utf8');
-const copied = wf.split('\n').filter(l => /\bcp\b/.test(l)).join('\n');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8') + fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-const missing = [...new Set([...html.matchAll(/["'](?:\.\/)?((?:[\w-]+\/)*[\w.-]+\.(?:js|css|webmanifest))(?:\?[^"']*)?["']/g)].map(m => m[1]))]
-  .filter(f => fs.existsSync(path.join(root, f)))
-  .filter(f => {
-    const dir = f.split('/')[0];
-    if (f.includes('/')) return !copied.includes('cp -r ' + dir);
-    return !(copied.includes(f) || (f.endsWith('.css') && copied.includes('*.css')));
-  });
+const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
+const out = fs.mkdtempSync(path.join(os.tmpdir(), 'qz-pages-'));
+execFileSync(process.execPath, [path.join(__dirname, 'build-pages.js'), out], { stdio: 'ignore' });
+const read = f => fs.readFileSync(path.join(out, f), 'utf8');
+const refs = new Set();
+for (const f of ['index.html', 'jogar.html', 'sw.js', 'site.css', 'site.js'])
+  for (const m of read(f).matchAll(/["'(](?:\.\/)?((?:[\w-]+\/)*[\w.-]+\.(?:js|css|webmanifest|html|woff2|jpg|png|svg))(?:\?[^"')]*)?["')]/g)) refs.add(m[1]);
+const data = JSON.parse(read('data.js').match(/window\.QZ_SITE = (.*);/)[1]);
+for (const m of data.maps) refs.add('img/mapa-' + m.key + '.jpg');
+const source = path.join(__dirname, '..');
+const missing = [...refs].filter(f => !fs.existsSync(path.join(out, f)) && (f.includes('/') || fs.existsSync(path.join(source, f))));
+fs.rmSync(out, { recursive: true, force: true });
 if (missing.length) { console.error('Fora do Pages:', missing.join(', ')); process.exit(1); }
-console.log('OK: todos os arquivos da página vão para o Pages');
+console.log('OK: todos os arquivos do site e do jogo vão para o Pages (' + refs.size + ' referências)');

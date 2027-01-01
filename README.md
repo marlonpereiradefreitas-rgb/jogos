@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://marlonpereiradefreitas-rgb.github.io/jogos/"><b>▶ JOGAR AGORA NO NAVEGADOR</b></a>
+  <a href="https://marlonpereiradefreitas-rgb.github.io/jogos/jogar.html"><b>▶ JOGAR AGORA NO NAVEGADOR</b></a> · <a href="https://marlonpereiradefreitas-rgb.github.io/jogos/"><b>Site oficial</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest"><b>⬇ BAIXAR PARA WINDOWS</b></a>
 </p>
@@ -30,7 +30,12 @@
 
 ---
 
-## ✨ Novidades da v1.0.59
+## ✨ Novidades da v1.0.60
+
+- **Site oficial novo:** abertura animada, arsenal com as 26 torres, arquivo dos 22 infectados, os 18 mapas e guia de instalação. O jogo fica a um clique, em [jogar.html](https://marlonpereiradefreitas-rgb.github.io/jogos/jogar.html).
+- **Primeira visita sem recarregar sozinho:** o jogo só se recarrega quando há atualização.
+
+## v1.0.59
 
 - **Menos lag no celular:** imagens de torres, zumbis e obstáculos são reaproveitadas e criadas aos poucos, a interface atualiza menos vezes e a resolução se ajusta sozinha em aparelhos mais fracos.
 
