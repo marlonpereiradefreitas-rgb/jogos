@@ -3892,7 +3892,7 @@ function drawTowerSprite(key,x,y,ang,rec,lvl,spec,tm,tw,pathIdx,tier,paragon,pat
   const band=spec>=0?SPEC_COL[spec]:(pCol||LVL_COL[Math.min(3,(lvl||1)-1)]);
   if(!window.QZ_TOWER_ART)return;
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
-  ctx.scale(towerZoom(),towerZoom());
+  ctx.scale(towerZoom()*(paragon?.86:1),towerZoom()*(paragon?.86:1));
   window.QZ_TOWER_ART.draw(ctx,{key,ang,rec,lvl,spec,tm,tw,tier:tr,ac,band,paragon:!!paragon,paths:paths||[0,1,2].map(i=>i===pathIdx?Math.min(5,tr):0)});
   ctx.restore();
 }
@@ -4304,7 +4304,7 @@ function render(){
     drawLoSShadows(G.selected.x,G.selected.y,G.selected.s.range,G.selected);
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.strokeStyle='rgba(39,201,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,G.selected.s.range,0,6.283);ctx.fill();ctx.stroke();
   }
-  for(const t of towers)drawTower(t);
+  for(const t of towers.length>1?towers.slice().sort((a,b)=>a.y-b.y):towers)drawTower(t);   // a de baixo cobre a de cima
   if(G.selected){ctx.strokeStyle='#27c9ff';ctx.shadowColor='#27c9ff';ctx.shadowBlur=IS_MOBILE?0:10;ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,19,0,6.283);ctx.stroke();ctx.shadowBlur=0;}
   _renderZombies.length=zombies.length;
   for(let i=0;i<zombies.length;i++)_renderZombies[i]=zombies[i];
@@ -4372,7 +4372,7 @@ function getTowerPortrait(t){
     }
   }
   const hasCompanion=(key==='dino'||key==='minefactory');
-  ctx.save();ctx.translate(hasCompanion?38:60,64);ctx.scale(1.2/towerZoom(),1.2/towerZoom());drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
+  ctx.save();ctx.translate(hasCompanion?38:60,64);const pz=(pg?.82:1.2)/towerZoom();ctx.scale(pz,pz);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
   // No Domador Jurássico, o T-Rex aparece ao lado da torre dentro do retrato
   if(key==='dino'&&window.QZ_DINO_ART){
     ctx.save();ctx.translate(84,66);ctx.scale(.72,.72);ctx.imageSmoothingEnabled=true;
@@ -5444,6 +5444,16 @@ function syncOrientationState(){
   return blocked;
 }
 
+// poderes e habilidades lado a lado no rodapé (no celular, numa faixa própria entre os trilhos)
+function dockPowers(){
+  const qab=$('quickAbilityBar'),pw=$('powerList'),bb=$('bottombar');
+  const dock=$('mobDock');
+  if(!qab||!pw||!bb||!dock||!dock.appendChild)return;
+  const h=pw.previousElementSibling;if(h&&h.tagName==='H3')h.remove();   // título "Poderes" sobrava na lateral
+  dock.appendChild(pw);
+  if(IS_MOBILE)dock.appendChild(qab);
+  else if(bb.insertBefore)bb.insertBefore(qab,$('progress'));
+}
 function applyPlatformMode(pref){
   const mode=(pref==='pc'||pref==='mobile'||pref==='auto')?pref:getPlatformPref();
   try{localStorage.setItem(PLATFORM_KEY,mode);}catch(e){}
@@ -5452,6 +5462,7 @@ function applyPlatformMode(pref){
   window.IS_MOBILE=IS_MOBILE;
   document.body.classList.toggle('is-mobile',IS_MOBILE);
   document.body.classList.toggle('is-desktop',!IS_MOBILE);
+  dockPowers();
 
   if($('settingsPlatform'))$('settingsPlatform').value=mode;
   document.querySelectorAll('.platform-opt').forEach(btn=>{
@@ -5495,15 +5506,22 @@ function fitCanvas(){
   const sr=box('stage'),tb=box('topbar'),bb=box('bottombar'),sb=box('sidebar'),mobile=IS_MOBILE&&aw>ah;
   if(mobile){ // trilhos laterais no celular deitado
     L=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-l'))||66;
-    R0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-r'))||74;
+    R0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-r'))||132;
+    B=34;
   }else if(sr&&tb&&bb){
     T=Math.max(0,Math.min(70,tb.bottom-sr.top));B=Math.max(0,Math.min(80,sr.bottom-bb.top));
     if(sb&&sb.left>sr.left+sr.width/2)R0=Math.max(0,sr.right-sb.left);
+    B+=42; // faixa dos poderes, acima da barra de baixo
+  }
+  const dock=$('mobDock');
+  if(dock&&dock.style){
+    dock.style.right=!mobile&&sb&&bb?Math.max(8,Math.round(window.innerWidth-sb.left+8))+'px':'';
+    dock.style.bottom=!mobile&&bb?Math.max(8,Math.round(window.innerHeight-bb.top+5))+'px':'';
   }
   let x0=W,x1=0,y0=H,y1=0;
   for(let d=0;d<=PATH_LEN;d+=12){const q=pathPos(d);if(q.x<0||q.x>W)continue;x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);}
   if(!(x1>x0&&y1>y0)){x0=0;x1=W;y0=0;y1=H;}
-  x0=Math.max(0,x0-30);x1=Math.min(W,Math.max(x1+30,912));y0=Math.max(0,y0-34);y1=Math.min(H,y1+34);
+  x0=Math.max(0,x0-30);x1=Math.min(W+10,Math.max(x1+30,968));y0=Math.max(0,y0-34);y1=Math.min(H,y1+34);
   const fw=Math.max(100,aw-L-R0),fh=Math.max(100,ah-T-B);
   const sc=Math.min(fw/(x1-x0),fh/(y1-y0));
   VIEW.scale=sc>0?sc:1;

@@ -352,3 +352,38 @@ html body.is-mobile #towerPanel .tp-title-col .nm::after{display:none}
 html body #towerPanel{background-image:var(--tm-tex),linear-gradient(180deg,color-mix(in srgb,var(--tm-dark) 46%,#090d15),color-mix(in srgb,var(--tm-dark) 20%,#090d15) 340px)!important}
 body[data-map-style="arctic"]{--tm-tex:radial-gradient(circle,rgba(255,255,255,.16) 0 1.4px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.1) 0 1px,transparent 1.6px)}
 html body.is-mobile #towerPanel:not(.collapsed)::before{height:56px;background-position:0 100%,0 0,0 0,center 72%!important}
+
+/* ===== 1.0.57: loja em duas colunas e poderes no rodapé ===== */
+:root{--rail-r:134px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* PC: os três poderes lado a lado, logo acima da barra de baixo */
+body:not(.is-mobile) #mobDock{position:fixed;display:flex;z-index:24}
+body:not(.is-mobile) #mobDock #powerList{display:flex!important;flex-direction:row!important;gap:6px;margin:0}
+body:not(.is-mobile) #mobDock #powerList .pcard{height:36px;padding:0 12px!important;gap:10px;white-space:nowrap;font-size:12px;box-shadow:0 6px 16px rgba(0,0,0,.55)}
+@media (orientation:landscape){
+  html body.is-mobile:not(.menu-mode) #sidebar{scrollbar-width:none}
+  html body.is-mobile:not(.menu-mode) #sidebar::-webkit-scrollbar{display:none}
+  html body.is-mobile:not(.menu-mode) #sidebar #towerList,html body.is-mobile:not(.menu-mode) #sidebar #supportList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:min-content;gap:3px!important}
+  html body.is-mobile:not(.menu-mode) #sidebar #supportList{margin-top:3px}
+  html body.is-mobile:not(.menu-mode) #sidebar .tcard{position:relative;min-width:0!important;min-height:58px!important;overflow:hidden}
+  html body.is-mobile:not(.menu-mode) #sidebar .tcard .ticon{width:100%!important;max-width:100%!important;height:40px!important;max-height:40px!important}
+  html body.is-mobile:not(.menu-mode) #sidebar .tcard .tcost{white-space:nowrap!important;font-size:10.5px!important;line-height:1.1}
+  html body.is-mobile:not(.menu-mode) #sidebar .tbadge-new{display:none!important}
+
+  html body.is-mobile:not(.menu-mode) #mobDock{position:fixed;display:flex;align-items:center;justify-content:center;gap:4px;bottom:2px;left:calc(var(--rail-l) + 4px + env(safe-area-inset-left));right:calc(var(--rail-r) + 4px + env(safe-area-inset-right));height:32px;z-index:41;pointer-events:none}
+  html body.is-mobile:not(.menu-mode) #mobDock>*{pointer-events:auto}
+  html body.is-mobile:not(.menu-mode) #mobDock #powerList{display:flex!important;flex-direction:row!important;gap:3px!important;margin:0!important;flex:0 1 auto;min-width:0}
+  html body.is-mobile:not(.menu-mode) #mobDock #powerList .pcard{min-width:0!important;min-height:0!important;width:auto!important;height:32px!important;margin:0!important;padding:0 8px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;gap:0!important;font-size:9.5px!important;line-height:1.15!important;white-space:nowrap;border-radius:8px!important}
+  html body.is-mobile:not(.menu-mode) #mobDock #powerList .pst{font-size:9.5px!important}
+  html body.is-mobile:not(.menu-mode) #mobDock #quickAbilityBar{display:flex!important;gap:3px!important;overflow-x:auto;min-width:0;flex:0 10 auto;scrollbar-width:none;position:static!important}
+  html body.is-mobile:not(.menu-mode) #mobDock #quickAbilityBar:empty{display:none!important}
+  html body.is-mobile:not(.menu-mode) #mobDock .qab-btn{flex:none;height:32px!important;min-height:0!important;width:44px!important;padding:0!important}
+  html body.is-mobile:not(.menu-mode) #mobDock .qab-btn img{width:28px!important;height:28px!important}
+  body.is-mobile:not(.menu-mode) #hint{bottom:40px!important}
+  body.is-mobile:has(#tacticalCallinBar.open) #mobDock{display:none!important}
+}
+body:has(#endScreen:not(.hidden)) #mobDock{display:none!important}
+body.menu-mode #mobDock{display:none!important}
+@media (max-width:720px){:root{--rail-r:116px;--rail-l:62px}}
+/* o painel da torre para acima da faixa dos poderes */
+html body:not(.is-mobile) #towerPanel:not(.hidden){bottom:50px!important;max-height:calc(100% - 58px)!important}

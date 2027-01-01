@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.57]
+
+- Ascensões redesenhadas (`modules/ascension-art.js`).
+- Mapas: meio-fio, luminárias, medalhões, margens dos lagos, plataforma das bases; santuário e lago da Clareira refeitos.
+- Loja em duas colunas no celular; poderes e habilidades lado a lado na parte de baixo.
+- A base aparece inteira no enquadramento.
+
 ## [1.0.56]
 
 - Painel da torre: faixa ilustrada, retrato no cenário, enfeites e ficha do setor próprios de cada mapa (`modules/panel-art.js`).

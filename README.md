@@ -41,7 +41,13 @@
 - 🧟 **Infectados sombrios:** figuras esguias de olhos em brasa.
 - 🌕 **Nova tela inicial:** a cidade sitiada sob a lua de sangue.
 
-## Novidades da v1.0.56
+## Novidades da v1.0.57
+
+- **26 ascensões novas:** cada torre ascendida tem trono, silhueta e animação próprios.
+- **Mapas mais elegantes:** meio-fio lavrado, luminárias, medalhões, lagos ornamentados e bases maiores; santuário da Clareira refeito.
+- **Celular:** loja de torres em duas colunas e poderes lado a lado no rodapé.
+
+## v1.0.56
 
 - **Painel da torre redesenhado:** cada um dos 18 mapas tem cena ilustrada, enfeites, partículas e ficha do setor.
 - A torre aparece no cenário do mapa em que está.

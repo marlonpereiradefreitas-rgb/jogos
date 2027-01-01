@@ -918,8 +918,35 @@
    * o: {key, ang, rec, lvl, spec, tm, tw, tier, ac, band, paragon}
    * Desenha centrado em (0,0) do contexto recebido.
    */
+  // ascensão: sprite maior, trono próprio e composição exclusiva (modules/ascension-art.js)
+  const BIG = { w: 156, h: 150, ox: 78, oy: 116 };
+  function drawAscended(g, o, def) {
+    const A = window.QZ_ASCENSION_ART, col = NEON[o.key] || CYAN, rec = o.rec || 0;
+    const step = def.static ? 0 : ((Math.round((o.ang || 0) / TAU * ANG_STEPS) % ANG_STEPS) + ANG_STEPS) % ANG_STEPS;
+    const kick = rec > .55 ? 2 : rec > .2 ? 1 : 0;
+    const key = 'asc|' + o.key + '|' + step + '|' + kick + '|' + spriteScale;
+    let c = cache.get(key);
+    if (!c) {
+      c = makeCanvas(Math.round(BIG.w * spriteScale), Math.round(BIG.h * spriteScale));
+      const sg = c.getContext('2d');
+      sg.setTransform(spriteScale, 0, 0, spriteScale, BIG.ox * spriteScale, BIG.oy * spriteScale);
+      A.paint(sg, o.key, col, hg => {
+        const S = pen(hg, step / ANG_STEPS * TAU);
+        hg.save(); hg.translate(0, -5); hg.scale(1.18, 1.18);
+        def.draw(S, { rc: kick * 2.2, rec: kick * .4, lvl: 4, tier: 5, ac: '#ffd23f', band: '#ffd23f', neon: col });
+        hg.restore();
+      });
+      if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+      cache.set(key, c);
+    }
+    const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
+    g.drawImage(c, -BIG.ox, -BIG.oy, BIG.w, BIG.h); g.imageSmoothingEnabled = sm;
+    g.save(); A.live(g, o.key, col, o.tm || 0); g.restore();
+  }
+
   function draw(g, o) {
     const def = DEFS[o.key] || DEFS.gunner;
+    if (o.paragon && window.QZ_ASCENSION_ART) { drawAscended(g, o, def); return; }
     const tier = o.tier || 0, lvl = o.lvl || 1, rec = o.rec || 0;
     const paths = o.paths || [0, 0, 0];
     let dom = -1, best = 0;
