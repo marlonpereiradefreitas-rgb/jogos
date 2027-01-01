@@ -203,7 +203,12 @@
       blob(g, bx, by, bw, bh, 0); g.fillStyle = shade(rim, -.55); g.fill(); g.clip();
       const gr = g.createRadialGradient(cx - bw * .15, cy - bh * .2, 8, cx, cy, Math.max(bw, bh) * .75);
       gr.addColorStop(0, hi); gr.addColorStop(.42, mid); gr.addColorStop(1, deep);
-      g.fillStyle = gr; blob(g, bx, by + 8, bw, bh, 0); g.fill();
+      g.fillStyle = gr; blob(g, bx, by + 17, bw, bh, 0); g.fill();
+      // paredão da margem de cima, em fiadas, e a sombra dele sobre o líquido
+      for (let yy = by + 5; yy < by + 16; yy += 5.5) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(bx - 30, yy, bw + 60, 1.4); for (let xx = bx + ((yy | 0) % 2) * 9; xx < bx + bw; xx += 19) g.fillRect(xx, yy - 4, 1.3, 4); }
+      const sh = g.createLinearGradient(0, by + 16, 0, by + 40);
+      sh.addColorStop(0, 'rgba(0,0,0,.5)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = sh; g.fillRect(bx - 30, by + 16, bw + 60, 24);
       for (let i = 0; i < bw * bh / 900; i++) {
         const x = bx + rng() * bw, y = by + 10 + rng() * (bh - 10), l = 5 + rng() * 14;
         g.strokeStyle = 'rgba(255,255,255,' + (.14 + rng() * .3).toFixed(2) + ')'; g.lineWidth = 1.3;
@@ -234,8 +239,25 @@
       for (const p of PATH_PTS) g.lineTo(p[0], p[1]);
       g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); g.restore();
     };
-    stroke('rgba(0,0,0,.14)', 74, null, 5);
-    stroke('rgba(0,0,0,.26)', 66, null, 4);
+    // pista elevada como um viaduto: sombra longa e paredão visível embaixo de cada trecho
+    const LIFT = 9;
+    stroke('rgba(0,0,0,.10)', 80, null, LIFT + 12);
+    stroke('rgba(0,0,0,.14)', 70, null, LIFT + 9);
+    stroke('rgba(0,0,0,.22)', 63, null, LIFT + 5);
+    stroke(shade(edge, -.35), 63, null, LIFT + 1.5);
+    for (let k = LIFT; k >= 1; k -= 1) stroke(shade(curb, -.62 + (LIFT - k) * .035), 60, null, k);
+    // juntas das pedras do paredão
+    for (let d = 10; d < PATH_LEN; d += 17) {
+      const q = {}; pathPos(d, q);
+      for (const s of [-1, 1]) {
+        const nx = -q.dy * s, ny = q.dx * s;
+        if (ny < .35) continue;
+        const x = q.x + nx * 30, y = q.y + ny * 30;
+        if (env.distToPath(x, y + LIFT) < 29) continue;
+        g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(x - .8, y + 1, 1.6, LIFT);
+        g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + .8, y + 1, 1, LIFT);
+      }
+    }
     stroke(edge, 62);
     stroke(shade(curb, -.35), 57, null, 2.5);
     stroke(curb, 56);
@@ -330,6 +352,48 @@
       g.fillStyle = '#2b3142'; g.fillRect(x - 1.6, y - 10, 3.2, 11); g.fillStyle = '#e8c66a'; g.fillRect(x - 3.4, y - 11, 6.8, 2);
       g.fillStyle = th.mark; g.beginPath(); g.arc(x, y - 14, 3.6, 0, TAU); g.fill(); g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 1, y - 15, 1.3, 0, TAU); g.fill();
+    }
+  }
+  /* platôs de terreno: topo claro, paredão em camadas e sombra, longe da pista */
+  function terraces(g, env, th) {
+    const { W, H, PADX, PADY, rng, distToPath } = env, done = [];
+    const liquid = env.map.blocked || [];
+    const O = window.QZ_OBSTACLES, obs = O ? O.build(env.id) : [];
+    const fits = (x, y, rx, ry) => {
+      if (distToPath(x, y) < 44) return false;
+      for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, px = x + Math.cos(a) * rx, py = y + Math.sin(a) * ry; if (distToPath(px, py) < 41 || distToPath(px, py + 22) < 36 || distToPath((px + x) / 2, (py + y) / 2) < 41) return false; }
+      if (liquid.some(([bx, by, bw, bh]) => x + rx > bx - 20 && x - rx < bx + bw + 20 && y + ry > by - 20 && y - ry < by + bh + 34)) return false;
+      if (obs.some(o => O.distance(o, x, y) < Math.max(rx, ry) * .8 + 8)) return false;
+      if (x + rx > 760 && x - rx < W + 20 && y + ry > 150 && y - ry < 390) return false;
+      return !done.some(d => Math.hypot(d.x - x, d.y - y) < d.rx + rx + 16);
+    };
+    for (let i = 0; i < 2600 && done.length < 16; i++) {
+      const rx = 28 + rng() * (i < 900 ? 76 : 30), ry = rx * (.48 + rng() * .2);
+      const x = -PADX + rng() * (W + PADX * 2), y = -PADY + rng() * (H + PADY * 2);
+      if (fits(x, y, rx, ry)) done.push({ x, y, rx, ry });
+    }
+    done.sort((a, b) => a.y - b.y);
+    const wall = env.id === 'artico' ? '#6d9cbd' : shade(th.c[1], -.34), top = shade(th.c[2], env.id === 'artico' ? .35 : .1), lip = shade(th.c[2], .45);
+    for (const d of done) {
+      const pts = [], n = 16;
+      for (let k = 0; k < n; k++) { const a = k / n * TAU, q = .82 + rng() * .3; pts.push([d.x + Math.cos(a) * d.rx * q, d.y + Math.sin(a) * d.ry * q]); }
+      const path = (dx, dy) => { g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0] + dx, p[1] + dy) : g.moveTo(p[0] + dx, p[1] + dy)); g.closePath(); };
+      const high = 11 + Math.min(9, d.rx * .1);
+      for (let k = 5; k >= 1; k--) { path(k * 3.4, high * .5 + k * 2.4); g.fillStyle = 'rgba(0,0,0,.07)'; g.fill(); }
+      g.lineJoin = 'round';
+      for (let k = high; k >= 1; k--) { path(0, k); g.fillStyle = shade(wall, -k / high * .34 + (k % 5 === 0 ? .14 : 0)); g.fill(); }
+      // estrias verticais na rocha
+      for (const p of pts) if (p[1] > d.y) { g.strokeStyle = 'rgba(0,0,0,.34)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(p[0], p[1] + 2); g.lineTo(p[0] + rng() * 3 - 1.5, p[1] + high - 1); g.stroke(); }
+      path(0, 0); g.fillStyle = top; g.fill();
+      g.save(); g.clip();
+      const light = g.createLinearGradient(d.x - d.rx, d.y - d.ry, d.x + d.rx, d.y + d.ry);
+      light.addColorStop(0, 'rgba(255,245,215,.22)'); light.addColorStop(.5, 'rgba(255,255,255,0)'); light.addColorStop(1, 'rgba(0,0,20,.18)');
+      g.fillStyle = light; g.fillRect(d.x - d.rx * 1.3, d.y - d.ry * 1.3, d.rx * 2.6, d.ry * 2.6);
+      for (let k = 0; k < d.rx * d.ry / 70; k++) { const x = d.x + (rng() - .5) * d.rx * 2, y = d.y + (rng() - .5) * d.ry * 2; g.fillStyle = rng() < .5 ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.14)'; g.fillRect(x, y, 1.5 + rng() * 2.5, 1.2); }
+      if (th.ground === 'grass' || th.ground === 'mud') for (let k = 0; k < d.rx / 3; k++) { const x = d.x + (rng() - .5) * d.rx * 1.6, y = d.y + (rng() - .5) * d.ry * 1.5; g.strokeStyle = shade(th.c[2], rng() * .35); g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - 2.5, y - 3); g.lineTo(x, y); g.lineTo(x + 2.5, y - 4); g.stroke(); }
+      g.restore();
+      path(0, 0); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2.4; g.stroke();
+      path(0, -1); g.strokeStyle = lip; g.globalAlpha = .7; g.lineWidth = 1.4; g.stroke(); g.globalAlpha = 1;
     }
   }
   function medallions(g, env, th) {
@@ -582,11 +646,14 @@
     const kinds = table[env.id] || table.four;
     const total = kinds.reduce((a, k) => a + k[2], 0);
     const pick = r => { let v = r() * total; for (const k of kinds) { v -= k[2]; if (v <= 0) return k; } return kinds[0]; };
+    const solid = window.QZ_OBSTACLES ? window.QZ_OBSTACLES.build(env.id) : [];
     const free = (x, y, r) => {
       if (distToPath(x, y) < r + 34) return false;
       if (x > 790 && y > 160 && y < 360) return false;
       if (x < 100 && y < 70) return false;
       if (inBlocked(env, x, y, r + 14)) return false;
+      // o cenário não se amontoa nos obstáculos demolíveis
+      if (solid.some(o => window.QZ_OBSTACLES.distance(o, x, y) < r + 12)) return false;
       return !items.some(it => Math.hypot(it.x - x, it.y - y) < it.r + r);
     };
     const landmarks = buildings(env, tools);
@@ -939,6 +1006,7 @@
     const g = env.g, th = THEMES[env.id] || THEMES.four;
     paintGround(g, env, th);
     groundDetail(g, env, th);
+    terraces(g, env, th);
     medallions(g, env, th);
     blockedZones(g, env, th);
     waterOrnaments(g, env, th);

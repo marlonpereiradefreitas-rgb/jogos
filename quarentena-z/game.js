@@ -1077,6 +1077,7 @@ function syncBgCanvas(){
 /* ===================== 4. ESTADO E ENTIDADES ===================== */
 const G = {
   mode:'menu',           // 'menu' | 'play' | 'over'
+  rules:2,               // 2 = obstáculos grandes que tapam o tiro (partidas antigas: 1)
   paused:false, speed:1, auto:false,
   money:0, life:0, kills:0, earned:0, time:0, simT:0, anim:0,
   shake:0, flash:0, flashCol:'#f00',
@@ -1693,20 +1694,10 @@ class Proj {
     }
     const px=this.x,py=this.y; this.x+=this.vx*h; this.y+=this.vy*h; this.life-=h;
     if(this.life<=0||this.x<-80||this.x>W+80||this.y<-80||this.y>H+80)return false;
-    // Bloqueio geométrico de Linha de Visão (Barreiras Táticas interceptam tiros rasos de Sniper/Direcional sem contorno)
-    if(this.kind!=='shell'&&this.kind!=='glob'&&obstacles.length>0&&this.owner){
-      const btd=window.QZ_BTD6_TOWERS;
-      if(btd&&typeof btd.isTowerAffectedByLoS==='function'&&btd.isTowerAffectedByLoS(this.owner)){
-        for(let oi=0;oi<obstacles.length;oi++){
-          const ob=obstacles[oi];
-          if(!ob||ob.blocksLoS===false)continue;
-          const obr=Math.max(10,(ob.r||18)*0.85);
-          if(segDist2(px,py,this.x,this.y,ob.x,ob.y)<=obr*obr){
-            FX.spark(this.x,this.y,'#94a3b8',3);
-            return false;
-          }
-        }
-      }
+    // Obstáculos param os disparos em linha reta
+    if(this.kind!=='shell'&&(this.kind!=='glob'||G.rules>=2)&&obstacles.length>0&&this.owner&&losAffected(this.owner)&&obstacleBlocks(px,py,this.x,this.y)){
+      FX.spark(this.x,this.y,'#94a3b8',3);
+      return false;
     }
     for(const z of zombies){
       if(z.dead||z.reached||this.hit.includes(z.id))continue;
@@ -1764,17 +1755,32 @@ function releaseProj(p){
 }
 
 // Seleção de alvo: first | last | strong | close (com verificação de Linha de Visão estilo BTD6 Sniper)
+/* Obstáculos tapam o tiro direto. Quem atira por cima: morteiros, minas, drone e ascendidas. */
+const SEE_OVER=new Set(['drone','minefactory','supplydepot']);
+function losAffected(t){
+  if(!t||!t.def)return false;
+  if(G.rules<2){const b=window.QZ_BTD6_TOWERS;return !!(b&&b.isTowerAffectedByLoS&&b.isTowerAffectedByLoS(t));}
+  if(t.paragon||(t.s&&t.s.ignoreLoS)||t.def.kind==='mortar'||SEE_OVER.has(t.key))return false;
+  const lv=t.pathLevels||t.levels||[0,0,0];
+  return !((t.key==='sniper'||t.key==='dartgun')&&(lv[1]>=4||lv[2]>=4));
+}
+function obstacleBlocks(x1,y1,x2,y2){
+  const o=window.QZ_OBSTACLES;
+  return !!(o&&obstacles.length&&o.blocks(obstacles,x1,y1,x2,y2));
+}
+function sightBlocked(t,x,y){return obstacles.length>0&&losAffected(t)&&obstacleBlocks(t.x,t.y,x,y);}
+// ataques em área, cone e corrente: só nas regras novas
+function areaBlocked(t,x,y){return G.rules>=2&&sightBlocked(t,x,y);}
 function findTarget(t){
   let best=null,bv=-1e12; const r=t.s.range*(1+(t._auraRange||0)), pr=t.priority, canCamo=t.def.detectCamo||t._auraCamo, canAir=t.def.canAir||t._auraCamo;
-  const btd=window.QZ_BTD6_TOWERS;
-  const checkLoS=!!(obstacles.length>0&&btd&&typeof btd.isTowerAffectedByLoS==='function'&&btd.isTowerAffectedByLoS(t));
+  const checkLoS=obstacles.length>0&&losAffected(t);
   for(const z of zombies){
     if(z.dead||z.reached)continue;
     if(z.D.camo&&!canCamo)continue;
     if(z.D.flying&&!canAir)continue;
     const dx=z.x-t.x,dy=z.y-t.y,d2=dx*dx+dy*dy,rr=r+z.r*.5;
     if(d2>rr*rr)continue;
-    if(checkLoS&&!btd.hasLineOfSight(t.x,t.y,z.x,z.y,obstacles,t))continue;
+    if(checkLoS&&obstacleBlocks(t.x,t.y,z.x,z.y))continue;
     const v=pr==='first'?z.dist:pr==='last'?-z.dist:pr==='strong'?z.hp:-d2;
     if(v>bv){bv=v;best=z;}
   }
@@ -1882,11 +1888,11 @@ class Tower {
       this.cd-=h;
       if(this.cd<=0){
         const r2=s.range*s.range; let any=false;
-        for(const z of zombies){ if(z.dead||z.reached)continue; const dx=z.x-this.x,dy=z.y-this.y; if(dx*dx+dy*dy<=r2){any=true;break;} }
+        for(const z of zombies){ if(z.dead||z.reached)continue; const dx=z.x-this.x,dy=z.y-this.y; if(dx*dx+dy*dy<=r2&&!areaBlocked(this,z.x,z.y)){any=true;break;} }
         if(any){
           for(const z of zombies){
             if(z.dead||z.reached)continue;
-            const dx=z.x-this.x,dy=z.y-this.y; if(dx*dx+dy*dy>r2)continue;
+            const dx=z.x-this.x,dy=z.y-this.y; if(dx*dx+dy*dy>r2||areaBlocked(this,z.x,z.y))continue;
             applyDamage(z,s.dmg*(1+(this._auraDmg||0)),'ice',{owner:this});
             if(!z.dead){
               slowZ(z,s.slow||.42,s.slowT||2.4);
@@ -1935,7 +1941,7 @@ class Tower {
       this.cd-=h;
       if(this.cd<=0){
         const r2=s.range*s.range; let any=false;
-        for(const z of zombies){ if(z.dead||z.reached||(z.D.camo&&!this.def.detectCamo&&!this._auraCamo)||(z.D.flying&&!this.def.canAir&&!this._auraCamo))continue; const dx=z.x-this.x,dy=z.y-this.y; if(dx*dx+dy*dy<=r2){any=true;break;} }
+        for(const z of zombies){ if(z.dead||z.reached||(z.D.camo&&!this.def.detectCamo&&!this._auraCamo)||(z.D.flying&&!this.def.canAir&&!this._auraCamo))continue; const dx=z.x-this.x,dy=z.y-this.y; if(dx*dx+dy*dy<=r2&&!areaBlocked(this,z.x,z.y)){any=true;break;} }
         if(any){ this.icePulse(); this.cd=1/rate; } else this.cd=0;
       }
       return;
@@ -2160,7 +2166,7 @@ class Tower {
     const s=this.s, dMult=1+(this._auraDmg||0), pts=[{x:this.x,y:this.y-20},{x:tg.x,y:tg.y-8}], hit=[tg]; let cur=tg;
     for(let i=0;i<s.chain;i++){
       let best=null,bd=s.chainR;
-      for(const z of zombies){ if(z.dead||z.reached||hit.includes(z))continue; const d=dist(z.x,z.y,cur.x,cur.y); if(d<bd){bd=d;best=z;} }
+      for(const z of zombies){ if(z.dead||z.reached||hit.includes(z))continue; const d=dist(z.x,z.y,cur.x,cur.y); if(d<bd&&!(G.rules>=2&&losAffected(this)&&obstacleBlocks(cur.x,cur.y,z.x,z.y))){bd=d;best=z;} }
       if(!best)break; hit.push(best); pts.push({x:best.x,y:best.y-8}); cur=best;
     }
     hit.forEach((z,i)=>{ applyDamage(z,s.dmg*dMult*(1-.07*i),'elec',{owner:this}); if(!z.dead){slowZ(z,s.slow,s.slowT); if(s.stun)stunZ(z,s.stun);} });
@@ -2169,7 +2175,7 @@ class Tower {
   icePulse(){
     const s=this.s,r2=s.range*s.range;
     for(const z of zombies){
-      if(z.dead||z.reached||(z.D.camo&&!this.def.detectCamo)||(z.D.flying&&!this.def.canAir))continue; const dx=z.x-this.x,dy=z.y-this.y; if(dx*dx+dy*dy>r2)continue;
+      if(z.dead||z.reached||(z.D.camo&&!this.def.detectCamo)||(z.D.flying&&!this.def.canAir))continue; const dx=z.x-this.x,dy=z.y-this.y; if(dx*dx+dy*dy>r2||areaBlocked(this,z.x,z.y))continue;
       applyDamage(z,s.dmg,'ice',{owner:this});
       if(!z.dead){ slowZ(z,s.slow,s.slowT); if(s.freezeChance&&srand()<s.freezeChance)freezeZ(z,s.freezeT); FX.spark(z.x,z.y-8,'#bfe8ff',2); }
     }
@@ -2182,6 +2188,7 @@ class Tower {
       const dx=z.x-this.x,dy=z.y-this.y,d=Math.hypot(dx,dy);
       if(d>s.range+z.r)continue;
       if(Math.abs(angDiff(Math.atan2(dy,dx),this.angle))>s.cone+z.r/Math.max(d,1))continue;
+      if(areaBlocked(this,z.x,z.y))continue;
       applyDamage(z,s.dmg*mul,'fire',{owner:this}); if(!z.dead)ignite(z,s.burnDps,s.burnT);
     }
     FX.flame(m.x,m.y,this.angle,s.range,this); this.recoil=.3; Snd.play('flame');
@@ -2924,7 +2931,7 @@ function computeSaveSig(obj){
 }
 function saveGame(){if(G.replay||G.mode!=='play'||(COOP.active&&COOP.isMultiplayer))return;
   try{
-    const payload={v:1,map:activeMap,diff:activeDifficulty,seed:G.seed,auto0:G.auto0,ticks:G.tick,wave:WM.num,log:CMDLOG};
+    const payload={v:1,r:G.rules,map:activeMap,diff:activeDifficulty,seed:G.seed,auto0:G.auto0,ticks:G.tick,wave:WM.num,log:CMDLOG};
     if(G.runCmd)payload.runCmd=G.runCmd;
     if(G.runTechPerks)payload.runTech=G.runTechPerks;
     payload.sig=computeSaveSig(payload);
@@ -3617,7 +3624,7 @@ function leaveCoopSessionIfActive(){
 function loadSave(){const d=readSave();if(!d)return;leaveCoopSessionIfActive();Snd.init();document.body.classList.remove('menu-mode');document.body.classList.remove('settings-in-game');
   document.querySelectorAll('.screen').forEach(el=>setElementHidden(el,true));
   activeDifficulty=d.diff;selectMap(d.map);G.auto=d.auto0;$('chkAuto').checked=d.auto0;
-  G._pendingRunCmd=d.runCmd||null;G._pendingRunTech=d.runTech||null;
+  G._pendingRunCmd=d.runCmd||null;G._pendingRunTech=d.runTech||null;G._pendingRules=d.r||1;
   resetGame(d.seed);G.replay={log:d.log,i:0,target:d.ticks};fitCanvas();}
 function stepReplay(){const R=G.replay,t0=performance.now();
   while(performance.now()-t0<22){while(R.i<R.log.length&&R.log[R.i].tick<=G.tick)dispatch(R.log[R.i++]);if(G.tick>=R.target)break;update(STEP);if(G.mode!=='play')break;}
@@ -3722,7 +3729,7 @@ function updateCoopAiAllies(h){
         }
         if(distToPath(candX,candY)<CFG.pathClear)continue;
         if(towers.some(t=>dist(t.x,t.y,candX,candY)<CFG.towerR*2.1))continue;
-        if(obstacles.some(ob=>!ob.cleared&&dist(ob.x,ob.y,candX,candY)<ob.r+CFG.towerR))continue;
+        if(obstacles.some(ob=>!ob.cleared&&obstacleDist(ob,candX,candY)<CFG.towerR))continue;
 
         p.money-=d.cost;
         COOP._aiSeq=(COOP._aiSeq||0)+1;
@@ -4029,29 +4036,43 @@ function drawProj(p){
   }
 }
 const OBCACHE={};
+function obstacleDist(ob,x,y){const o=window.QZ_OBSTACLES;return o?o.distance(ob,x,y):dist(ob.x,ob.y,x,y)-ob.r;}
+// cada obstáculo é desenhado uma vez e reaproveitado
 function obstacleSprite(ob){
-  const q=Math.max(1,Math.min(3,Math.ceil((VIEW.scale||1)*(CANVAS_DPR||1)*4)/4));
-  const k=ob.kind+'|'+ob.cost+'|'+ob.r+'|'+q;
+  const q=Math.max(1,Math.min(IS_MOBILE?1.75:2.5,Math.ceil((VIEW.scale||1)*(CANVAS_DPR||1)*4)/4));
+  const k=activeMap+'|'+ob.id+'|'+ob.kind+'|'+(ob.cleared?1:0)+'|'+q+'|'+G.rules;
   let c=OBCACHE[k];
   if(!c){
-    c=OBCACHE[k]=document.createElement('canvas');c.width=c.height=Math.ceil(80*q);c.q=q;
-    const g=c.getContext('2d');g.setTransform(q,0,0,q,40*q,40*q);
-    if(window.QZ_MAP_ART)window.QZ_MAP_ART.drawObstacle(g,ob.kind);
-    g.fillStyle='rgba(15,23,42,.88)';g.fillRect(-20,ob.r-4,40,12);
-    g.fillStyle='#fde047';g.font='bold 9px "Segoe UI",sans-serif';g.textAlign='center';
-    g.fillText('💥 '+ob.cost+'●',0,ob.r+5);
+    const O=window.QZ_OBSTACLES,b=O.bounds(ob);
+    c=OBCACHE[k]=document.createElement('canvas');c.width=Math.ceil((b.left+b.right)*q);c.height=Math.ceil((b.top+b.bottom)*q);c.q=q;c.b=b;
+    const g=c.getContext('2d');g.setTransform(q,0,0,q,b.left*q,b.top*q);
+    if(ob.cleared)O.drawCleared(g,ob);else{O.draw(g,ob);
+      // etiqueta de preço na base
+      const rad=(ob.a||0)*Math.PI/180,ty=Math.abs(Math.sin(rad))*(ob.l||0)+ob.r*.86,txt='🧱 '+ob.cost+'●';
+      g.font='bold 10px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';
+      const w=g.measureText(txt).width+12;
+      g.fillStyle='rgba(12,18,32,.9)';g.fillRect(-w/2,ty-7,w,15);g.strokeStyle='#fbbf24';g.lineWidth=1;g.strokeRect(-w/2,ty-7,w,15);
+      g.fillStyle='#fde68a';g.fillText(txt,0,ty+1);}
   }
   return c;
 }
-function drawFX(){
-  // Obstáculos destrutíveis mediante pagamento em moedas
-  for(const ob of obstacles){
-    if(ob.cleared)continue;
-    const img=obstacleSprite(ob),q=img.q;
-    const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
-    ctx.drawImage(img,ob.x-40,ob.y-40,img.width/q,img.height/q);ctx.imageSmoothingEnabled=sm;
-    if(G.selectedObs===ob){ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ob.x,ob.y,ob.r+4,0,6.283);ctx.stroke();}
+function drawObstacles(){
+  if(!window.QZ_OBSTACLES)return;
+  const list=obstacles.length>1?obstacles.slice().sort((a,b)=>a.y-b.y):obstacles;
+  const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
+  for(const ob of list){
+    const img=obstacleSprite(ob),q=img.q,b=img.b;
+    ctx.drawImage(img,ob.x-b.left,ob.y-b.top,img.width/q,img.height/q);
+    if(G.selectedObs===ob&&!ob.cleared){
+      ctx.strokeStyle='#fbbf24';ctx.lineWidth=2.5;ctx.setLineDash([7,5]);ctx.beginPath();
+      const rad=(ob.a||0)*Math.PI/180,l=ob.l||0,r=ob.r+5;
+      ctx.ellipse(ob.x,ob.y,l+r,r,rad,0,6.283);ctx.stroke();ctx.setLineDash([]);
+    }
   }
+  ctx.imageSmoothingEnabled=sm;
+}
+function drawFX(){
+  drawObstacles();
   for(const hz of hazards){
     const a=Math.min(1,hz.life/1.2)*(hz.kind==='zt'?.28:.34);
     ctx.fillStyle=hz.kind==='zt'?'rgba(120,200,50,'+a+')':'rgba(80,220,60,'+a+')';
@@ -4141,7 +4162,7 @@ function validSpot(x,y){
   if(distToPath(x,y)<CFG.pathClear)return 'Não pode construir no caminho';
   if(x>845&&y>180&&y<320)return 'Muito perto da base';
   for(const [bx,by,bw,bh] of (MAPS[activeMap].blocked||[]))if(x>bx-14&&x<bx+bw+14&&y>by-14&&y<by+bh+14)return 'Terreno bloqueado (água)';
-  for(const ob of obstacles)if(!ob.cleared&&dist(ob.x,ob.y,x,y)<ob.r+CFG.towerR)return 'Obstáculo no terreno (clique para demolir)';
+  for(const ob of obstacles)if(!ob.cleared&&obstacleDist(ob,x,y)<CFG.towerR)return 'Obstáculo no terreno (toque nele para demolir)';
   for(const t of towers)if(dist(t.x,t.y,x,y)<CFG.towerR*2)return 'Sobreposição com outra torre';
   if(COOP.active&&COOP.division!=='free'&&window.QZ_COOP&&typeof window.QZ_COOP.getPointSectorOwner==='function'){
     const ownerSlot=window.QZ_COOP.getPointSectorOwner(x,y,W,H,COOP.maxPlayers,COOP.division);
@@ -4152,46 +4173,27 @@ function validSpot(x,y){
   }
   return null;
 }
+let _shadowKey='',_shadowReach=null;
 function drawLoSShadows(tx,ty,range,towerObj){
-  const btd=window.QZ_BTD6_TOWERS;
-  if(!btd||typeof btd.isTowerAffectedByLoS!=='function'||typeof btd.computeShadowCones!=='function')return;
-  if(!btd.isTowerAffectedByLoS(towerObj))return;
-  const cones=btd.computeShadowCones(tx,ty,range,obstacles);
-  if(!cones||!cones.length)return;
-  ctx.save();
-  for(let i=0;i<cones.length;i++){
-    const c=cones[i];
-    const r0=Math.max(12,c.dist);
-    const r1=Math.min(720,Math.max(r0+80,c.maxR));
-    // Cone de sombra 2D projetado atrás da barreira tática
-    ctx.fillStyle='rgba(239, 68, 68, 0.22)';
-    ctx.beginPath();
-    ctx.arc(tx,ty,r0,c.a1,c.a2,false);
-    ctx.arc(tx,ty,r1,c.a2,c.a1,true);
-    ctx.closePath();
-    ctx.fill();
-    // Linhas tangentes tracejadas do bloqueio de visão
-    ctx.strokeStyle='rgba(248, 113, 113, 0.78)';
-    ctx.lineWidth=1.5;
-    ctx.setLineDash([5,4]);
-    ctx.beginPath();
-    ctx.moveTo(tx+Math.cos(c.a1)*r0,ty+Math.sin(c.a1)*r0);
-    ctx.lineTo(tx+Math.cos(c.a1)*r1,ty+Math.sin(c.a1)*r1);
-    ctx.moveTo(tx+Math.cos(c.a2)*r0,ty+Math.sin(c.a2)*r0);
-    ctx.lineTo(tx+Math.cos(c.a2)*r1,ty+Math.sin(c.a2)*r1);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // Destaque na barreira que está bloqueando a visão
-    ctx.strokeStyle='#ef4444';
-    ctx.lineWidth=2;
-    ctx.beginPath();
-    ctx.arc(c.obs.x,c.obs.y,(c.obs.r||18)+3,0,6.283);
-    ctx.stroke();
-    ctx.font='bold 9px "Courier New",monospace';
-    ctx.textAlign='center';
-    ctx.fillStyle='#fca5a5';
-    ctx.fillText('🚫 VISÃO BLOQUEADA',c.obs.x,c.obs.y-(c.obs.r||18)-6);
+  const O=window.QZ_OBSTACLES;
+  if(!O||!obstacles.some(o=>!o.cleared))return;
+  const t={def:TOWERS[towerObj.key],key:towerObj.key,s:towerObj.s,paragon:towerObj.paragon,levels:towerObj.pathLevels||towerObj.levels};
+  if(!losAffected(t))return;
+  const N=IS_MOBILE?120:200,max=Math.min(1100,range);
+  const key=(tx|0)+','+(ty|0)+','+(max|0)+','+obstacles.map(o=>o.cleared?0:1).join('')+activeMap;
+  if(key!==_shadowKey){
+    _shadowKey=key;_shadowReach=[];
+    for(let i=0;i<N;i++)_shadowReach.push(O.reach(obstacles,tx,ty,i/N*6.283185,max));
   }
+  ctx.save();
+  ctx.fillStyle='rgba(180,20,30,.30)';ctx.beginPath();
+  for(let i=0;i<N;i++){
+    const d=_shadowReach[i];if(d>=max)continue;
+    const a0=(i-.5)/N*6.283185,a1=(i+.5)/N*6.283185;
+    ctx.moveTo(tx+Math.cos(a0)*d,ty+Math.sin(a0)*d);ctx.lineTo(tx+Math.cos(a0)*max,ty+Math.sin(a0)*max);
+    ctx.lineTo(tx+Math.cos(a1)*max,ty+Math.sin(a1)*max);ctx.lineTo(tx+Math.cos(a1)*d,ty+Math.sin(a1)*d);ctx.closePath();
+  }
+  ctx.fill();
   ctx.restore();
 }
 
@@ -4213,10 +4215,8 @@ function drawPreview(){
     if(G.placing==='dartgun'){
       const np=nearestPathProg(M.x,M.y);pathPos(np.d,_pp);
       previewAng=Math.atan2(_pp.y-M.y,_pp.x-M.x);
-      const btd=window.QZ_BTD6_TOWERS;
-      const hit=btd&&typeof btd.raycastFirstBarrierHit==='function'
-        ?btd.raycastFirstBarrierHit(M.x,M.y,previewAng,380,obstacles,{key:'dartgun',levels:[0,0,0],s:d.base})
-        :null;
+      const far=window.QZ_OBSTACLES?window.QZ_OBSTACLES.reach(obstacles,M.x,M.y,previewAng,360):360;
+      const hit=far<360?{x:M.x+Math.cos(previewAng)*far,y:M.y+Math.sin(previewAng)*far}:null;
       const endX=hit?hit.x:(M.x+Math.cos(previewAng)*360);
       const endY=hit?hit.y:(M.y+Math.sin(previewAng)*360);
       ctx.save();
@@ -4536,6 +4536,8 @@ function setPortalExit(t,x,y){
 }
 function spawnMapObstacles(){
   obstacles.length=0;
+  // partidas salvas antes da 1.0.70 são refeitas com os obstáculos antigos
+  if(G.rules>=2&&window.QZ_OBSTACLES){obstacles.push(...window.QZ_OBSTACLES.build(activeMap));return;}
   const modPresets=(window.QZ_BTD6_TOWERS&&window.QZ_BTD6_TOWERS.MAP_OBSTACLE_PRESETS)||null;
   const presets=(modPresets&&(modPresets[activeMap]||modPresets.default))||(activeMap==='metro'
     ?[{dx:310,dy:240,r:18,cost:220,name:'Vagão Descarrilado',kind:'wagon'},{dx:480,dy:360,r:18,cost:250,name:'Barricada Subterrânea',kind:'debris'},{dx:650,dy:260,r:18,cost:280,name:'Gerador de Linha',kind:'crate'}]
@@ -4556,7 +4558,7 @@ function spawnMapObstacles(){
       }
     }
     if(found){
-      obstacles.push({id:++oid,x:bx,y:by,r:pr.r,cost:pr.cost,name:pr.name,kind:pr.kind,cleared:false});
+      obstacles.push({id:++oid,x:bx,y:by,r:pr.r,h:24,cost:pr.cost,name:pr.name,kind:pr.kind,cleared:false});
     }
   }
 }
@@ -4826,12 +4828,13 @@ function refreshPanel(){
     const oKey='obs|'+ob.id+'|'+(G.money>=ob.cost?1:0);
     if(UI.panelKey===oKey)return;
     UI.panelKey=oKey;
-    p.classList.remove('hidden','collapsed'); p.classList.toggle('pl',ob.x>W/2);
+    p.classList.remove('hidden','collapsed'); p.classList.add('obs'); p.classList.toggle('pl',ob.x>W/2);
     p.innerHTML='<div class="tp-head"><div class="tp-obs-ico">🚧</div><div><div class="nm">'+escHtml(ob.name)+'</div><div class="lv">OBSTÁCULO DO MAPA</div></div><button class="tp-close" data-act="close" title="Fechar (ESC)">✕</button></div>'
-      +'<div class="tp-extra">Libere este ponto estratégico para posicionar novas torres com visão privilegiada da pista.</div>'
-      +'<button class="tp-up'+(G.money>=ob.cost?'':' poor')+'" data-act="clearObs" data-id="'+ob.id+'"><b>💥 Demolir e Limpar Terreno</b> — '+ob.cost+' ●<small>Remove permanentemente este obstáculo da zona de operação.</small></button>';
+      +'<div class="tp-extra">Tapa o tiro direto das torres e ocupa o terreno. Morteiros, minas, drones e torres ascendidas atiram por cima.</div>'
+      +'<button class="tp-up'+(G.money>=ob.cost?'':' poor')+'" data-act="clearObs" data-id="'+ob.id+'"><b>💥 Demolir obstáculo</b> — '+ob.cost+' ●<small>Libera o terreno e a linha de tiro até o fim da partida.</small></button>';
     return;
   }
+  p.classList.remove('obs');
   const isMyTower=!COOP.active||!COOP.isMultiplayer||((t.ownerSlot??0)===(COOP.mySlot??0));
   const allyOwnerSlot=(typeof t.ownerSlot==='number')?t.ownerSlot:0;
   const allyName=(COOP.active&&COOP.players&&COOP.players[allyOwnerSlot]&&COOP.players[allyOwnerSlot].name)?COOP.players[allyOwnerSlot].name:('P'+(allyOwnerSlot+1));
@@ -4872,6 +4875,7 @@ function refreshPanel(){
   h+='<div class="tp-stats">'+statBox('Dano/ataque',dmgTxt,Math.log10(1+s.dmg)/3,'#ff8a3d')+statBox('Cadência',s.rate.toFixed(2)+' /s',s.rate/8,'#4af2ff')
     +statBox('Alcance',Math.round(s.range),s.range/360,'#3dffa0')+statBox('Tipo',d.dtype,1,'#b06bff')+'</div>';
   h+='<div class="tp-extra">'+(extrasText(t)||'&nbsp;')+'</div>';
+  if(obstacles.some(o=>!o.cleared))h+=losAffected(t)?'<div class="tp-sight">🧱 Obstáculos tapam o tiro desta torre</div>':'<div class="tp-sight over">🎯 Atira por cima dos obstáculos</div>';
   if(t.paragon)h+=paragonCard(t.key,true);
     if(t.key==='dartgun'){
     if(isMyTower){
@@ -5380,6 +5384,7 @@ function resetGame(seed){
   updateWeatherUI(null);
   G.paused=false;G.speed=1;G.placing=null;G.targeting=null;G.selected=null;G.selectedObs=null;G.won=false;G.mode='play';
   for(const a of [towers,zombies,projs,parts,popups,rings,bolts,hazards,mines,bombs,areas,allies,portals])a.length=0;
+  G.rules=G._pendingRules||2;G._pendingRules=0;
   spawnMapObstacles();
   WM.reset();
   for(const k of POWER_ORDER){powerState[k].owned=false;powerState[k].cd=0;} powerState.supply.uses=0;powerState.supply.nextAt=0;
@@ -5453,7 +5458,7 @@ function canvasClick(e){
   if(best){select(best);Snd.play('ui');return;}
   // Verifica clique em obstáculo destrutível do mapa
   for(const ob of obstacles){
-    if(!ob.cleared&&dist(ob.x,ob.y,M.x,M.y)<=ob.r+8){
+    if(!ob.cleared&&(obstacleDist(ob,M.x,M.y)<=8||obstacleDist(ob,M.x,M.y+(ob.h||0)*.7)<=4)){
       G.selected=null;G.selectedObs=ob;UI.panelKey='';Snd.play('ui');return;
     }
   }
@@ -5776,6 +5781,9 @@ function ensureMapThumb(id){
       selectMap(id);
       const cv=document.createElement('canvas');cv.width=360;cv.height=240;
       cv.width=480;cv.height=320;cv.getContext('2d').drawImage(BG,BG_PAD_X*BG_SCALE,BG_PAD_Y*BG_SCALE,W*BG_SCALE,H*BG_SCALE,0,0,480,320);
+      // a miniatura mostra os obstáculos do mapa
+      const O=window.QZ_OBSTACLES;
+      if(O){const g=cv.getContext('2d');g.setTransform(.5,0,0,.5,0,0);for(const ob of O.build(id).sort((a,b)=>a.y-b.y)){g.save();g.translate(ob.x,ob.y);O.draw(g,ob);g.restore();}g.setTransform(1,0,0,1,0,0);}
       MAP_THUMB_CACHE[id]=cv.toDataURL('image/jpeg',.9);
     }catch(e){}
     selectMap(prev);
@@ -5878,6 +5886,11 @@ function registerExtraMaps(){
     const card=document.createElement('button');card.className='map-card';card.dataset.map=id;card.dataset.diff=m.diff||'normal';
     card.innerHTML='<span class="map-thumb" role="img" aria-label="'+m.name+'"><em class="map-diff-badge diff-'+(m.diff||'normal')+'">'+lab[m.diff]+'</em></span><b>'+m.name.toUpperCase()+'</b><small>'+lab[m.diff]+' · '+m.desc+'</small>';
     host.appendChild(card);}
+  // quantos obstáculos cada mapa tem
+  if(window.QZ_OBSTACLES)document.querySelectorAll('.map-card').forEach(card=>{
+    const n=(window.QZ_OBSTACLES.LAYOUT[card.dataset.map]||[]).length,small=card.querySelector&&card.querySelector('small');
+    if(n&&small&&small.textContent.indexOf('🧱')<0)small.textContent+=' · 🧱 '+n;
+  });
   renderMapMedals();
   renderMapPagination(false);
 }

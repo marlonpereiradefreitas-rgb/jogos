@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.70]
+
+- Novo módulo `modules/map-obstacles.js`: 45 obstáculos em 14 mapas (círculos e cápsulas), com arte 3D própria e entulho após demolir.
+- Regra: o tiro direto (projéteis, feixes, cone, pulsos e correntes) é bloqueado. Morteiros, minas, drone, base de suprimentos e ascendidas passam por cima; sniper e direcional contornam do nível 4 das linhas 2 ou 3.
+- Partidas salvas antes continuam com as regras antigas (`rules: 1`). Salas online exigem os dois na mesma versão.
+- Mapas: pista elevada, platôs, margens afundadas.
+- Correções: nomes dos mapas no PC, sobreposição dos poderes do comandante, dica de construção e painel no celular.
+- Teste `tools/test-obstacles.js` na CI.
+
 ## [1.0.62]
 
 - Co-op: sala do anfitrião refeita quando a conexão direta morre; mais tempo e novas tentativas para entrar; erro diferente para sala inexistente e rede que bloqueia; sala registrada no servidor próprio mesmo se ele estiver acordando. Novo teste `tools/e2e-servidor.js`.

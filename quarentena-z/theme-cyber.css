@@ -419,3 +419,22 @@ html body:not(.is-mobile) #towerPanel:not(.hidden){bottom:50px!important;max-hei
 @media (orientation:landscape) and (min-height:341px){
   :root{--rail-l:80px}
 }
+
+/* obstáculos: aviso no painel da torre */
+.tp-sight{margin:4px 0 6px;padding:4px 8px;border-radius:7px;font:600 11px/1.35 Inter,system-ui,sans-serif;color:#fecaca;background:rgba(127,29,29,.34);border:1px solid rgba(248,113,113,.45)}
+.tp-sight.over{color:#bbf7d0;background:rgba(20,83,45,.34);border-color:rgba(74,222,128,.45)}
+
+/* painel do obstáculo: só a altura do conteúdo */
+html body #towerPanel.obs{height:auto!important;min-height:0!important;max-height:calc(100vh - 24px)!important;bottom:auto!important}
+/* PC: poderes do comandante acima dos botões de apoio, sem um cobrir o outro */
+body:not(.is-mobile) .tactical-callin-bar{bottom:58px}
+/* seleção de mapas: nome e descrição não podem ser esmagados pela miniatura */
+.map-screen .map-card b,.map-screen .map-card small{flex:0 0 auto;min-height:1.25em}
+.map-screen .map-card .map-medals{flex:0 0 auto}
+.map-screen .map-card .map-thumb{flex:1 1 0!important;height:auto!important;min-height:56px}
+html body.is-mobile:not(.menu-mode) #towerPanel.obs{height:auto!important;min-height:0!important;max-height:calc(100vh - 12px)!important;bottom:auto!important}
+/* painéis e rodapé sem um por cima do outro */
+html body:not(.menu-mode) #towerPanel.obs:not(.hidden){height:auto!important;min-height:0!important;max-height:calc(100vh - 24px)!important;bottom:auto!important}
+body:not(.is-mobile):has(#towerPanel:not(.hidden)) #tacticalCallinBar{display:none!important}
+body.is-mobile:has(#towerPanel:not(.hidden)) #mobDock{display:none!important}
+html body:not(.is-mobile):not(.menu-mode) #hint{bottom:104px!important}

@@ -12,6 +12,9 @@ module.exports=function load(file){
   const win={document,addEventListener(){},requestAnimationFrame:f=>{raf=f;return 1},localStorage:{getItem:k=>(global.__store&&k in global.__store)?global.__store[k]:null,setItem(k,v){(global.__store=global.__store||{})[k]=String(v)},removeItem(k){if(global.__store)delete global.__store[k]}},AudioContext:undefined,innerWidth:1280,innerHeight:720};
   const ctx=vm.createContext({__G:global,window:win,document,localStorage:win.localStorage,requestAnimationFrame:win.requestAnimationFrame,performance:{now:()=>Date.now()},console,setTimeout,clearTimeout,Math,JSON,Object,Array,Number,String,Set,Map,Image:function(){},confirm:()=>true});
   win.window=win;
+  // os obstáculos fazem parte das regras: o teste carrega o mesmo módulo que a página
+  const obs=require('path').join(require('path').dirname(file),'modules','map-obstacles.js');
+  if(fs.existsSync(obs))vm.runInContext(fs.readFileSync(obs,'utf8'),ctx,{filename:obs});
   vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
   return {ZTD:win.ZTD,els,errors,frame:(t)=>{const f=raf;raf=null;f(t);},getRaf:()=>raf};
 };

@@ -30,7 +30,14 @@
 
 ---
 
-## ✨ Novidades da v1.0.62
+## ✨ Novidades da v1.0.70
+
+- **Obstáculos de verdade:** 45 prédios, vagões, rochas, árvores gigantes e muralhas em 14 mapas. Ocupam o terreno e **tapam o tiro direto**. Toque para demolir com moedas.
+- **Quem atira por cima:** morteiros, minas, drones e torres ascendidas. Uma sombra vermelha mostra o que a torre não alcança.
+- **Mapas em relevo:** estrada elevada com paredão, platôs, água e lava afundadas e miniaturas com os obstáculos.
+- **Telas:** nomes dos mapas voltaram a aparecer no PC e os botões do comandante não cobrem mais o "Reparar Base".
+
+## v1.0.62
 
 - **Salas online mais firmes:** quem cria a sala se reconecta sozinho, quem entra insiste por mais tempo e a mensagem de erro diz o motivo.
 - **Celular:** lado esquerdo reorganizado em telas baixas, botão Cancelar livre e ícones da loja refeitos quando saem vazios.
