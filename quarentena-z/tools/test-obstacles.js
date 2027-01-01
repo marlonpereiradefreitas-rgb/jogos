@@ -35,10 +35,10 @@ assert(Math.abs(O.reach([circle], 0, 100, 0, 500) - 73) < 2, 'alcance do tiro pa
 Z.selectMap('four');
 Z.resetGame(4242);
 Z.G.money = 1e6; Z.G.mode = 'play';
-assert(Z.G.rules === 2, 'partida nova usa as regras novas');
+assert(Z.G.rules === 3, 'partida nova usa as regras novas');
 assert(Z.obstacles.length === O.LAYOUT.four.length, 'mapa nasce com os obstáculos');
 const ob = Z.obstacles[0];
-assert((Z.validSpot(ob.x, ob.y) || '').includes('Obstáculo'), 'não dá para construir em cima');
+assert((Z.validSpot(ob.x, ob.y) || '').includes('construção'), 'não dá para construir em cima');
 
 // acha torre + alvo na pista com o obstáculo no meio
 const path = pathPoints();

@@ -30,7 +30,7 @@ Z.G.money = 999999;
 assert(Z.obstacles.length >= 3, 'Mapa deve iniciar com obstáculos destrutíveis');
 const obs0 = Z.obstacles[0];
 const blockedBefore = Z.validSpot(obs0.x, obs0.y);
-assert(blockedBefore && blockedBefore.includes('Obstáculo'), 'Obstáculo deve bloquear construção antes de ser demolido');
+assert(blockedBefore && blockedBefore.includes('construção'), 'Obstáculo deve bloquear construção antes de ser demolido');
 const cleared = Z.dispatch({ type: 'clearObs', id: obs0.id });
 assert(cleared === true && obs0.cleared === true, 'Obstáculo deve ser demolido mediante pagamento em moedas');
 

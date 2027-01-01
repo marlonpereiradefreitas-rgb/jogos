@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.80]
+
+- `modules/map-mechanics.js`: cinco mapas (bifurcacao, fenda, lagogelado, usina, represa).
+- Pista com várias entradas e trechos ligados por portal.
+- `rules: 3`: torre não ocupa a silhueta de obstáculos nem de construções do cenário. Partidas salvas antes mantêm a regra antiga.
+- Teste `tools/test-mechanics.js` na CI.
+- Salas online: os jogadores precisam estar na mesma versão.
+
 ## [1.0.71]
 
 - Face lateral no `block` e nos telhados, sombra projetada de torres e zumbis, base 14% maior, desabamento ao demolir.

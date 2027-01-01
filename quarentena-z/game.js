@@ -245,10 +245,10 @@ function triggerCommanderCallin(type, remote) {
     G.flashCol = 'rgba(168, 85, 247, 0.35)';
     FX.popup(W / 2, H / 2 - 40, '🛡️ BARRICADA ELETROESTÁTICA ATIVADA!', '#a855f7', true);
     toast('Barreira Tática: Bloqueio e contenção de horda erguido por 10s!', 'good');
-    const p1 = pathPos(PATH_LEN * 0.35, {});
-    const p2 = pathPos(PATH_LEN * 0.65, {});
-    callinState.barricades.push({ x: p1.x, y: p1.y, duration: 10, maxDur: 10 });
-    callinState.barricades.push({ x: p2.x, y: p2.y, duration: 10, maxDur: 10 });
+    for(let lane=0;lane<LANES.length;lane++)for(const f of [0.35,0.65]){
+      const q=pathPos(PATH_LEN*f,{},lane);
+      if(!callinState.barricades.some(o=>dist(o.x,o.y,q.x,q.y)<20))callinState.barricades.push({ x: q.x, y: q.y, duration: 10, maxDur: 10 });
+    }
   }
 
   updateCallinUI();
@@ -920,13 +920,24 @@ const PATH_PTS = (()=>{
   return pts;
 })();
 const PATH = []; let PATH_LEN = 0;
-(function(){
-  for(let i=0;i<PATH_PTS.length-1;i++){
-    const a=PATH_PTS[i], b=PATH_PTS[i+1], len=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    PATH.push({ax:a[0],ay:a[1],bx:b[0],by:b[1],len,start:PATH_LEN,dx:(b[0]-a[0])/len,dy:(b[1]-a[1])/len});
-    PATH_LEN+=len;
-  }
-})();
+const LANES=[], PIECES=[];   // LANES: segmentos por entrada; PIECES: trechos contínuos (um salto entre eles é um portal)
+function setLanes(lanes){
+  PATH.length=0;LANES.length=0;PIECES.length=0;PATH_LEN=0;
+  lanes.forEach((pieces,lane)=>{
+    const segs=[];let len=0;
+    for(const pts of pieces){
+      PIECES.push(pts);
+      for(let i=0;i<pts.length-1;i++){
+        const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(!l)continue;
+        const seg={ax:a[0],ay:a[1],bx:b[0],by:b[1],len:l,start:len,dx:(b[0]-a[0])/l,dy:(b[1]-a[1])/l,lane};
+        segs.push(seg);PATH.push(seg);len+=l;
+      }
+    }
+    LANES.push(segs);if(len>PATH_LEN)PATH_LEN=len;
+  });
+}
+setLanes([[PATH_PTS]]);
 const MAPS = {
   four: {name:'Cidade Abandonada', points:null},
   forest: {name:'Floresta Contaminada', points:[[-25,110],[95,110],[155,195],[260,215],[325,105],[465,85],[535,190],[510,330],[655,345],[715,495],[545,535],[420,425],[275,455],[295,555],[745,555],[820,445],[850,320]]},
@@ -961,18 +972,15 @@ const MAPS = {
   MAPS.cratera={name:'Cratera Vulcânica',skin:'volcano',diff:'hard',desc:'Caldeiras de lava e pontes de obsidiana',blocked:[[220,210,140,200],[500,210,140,200]],points:[[-25,515],[125,515],[165,365],[155,135],[285,85],[430,135],[445,485],[575,545],[715,495],[740,135],[800,185],[800,320],[850,320]]};
   MAPS.labirinto={name:'Corredor da Morte',skin:'metro',diff:'hard',desc:'Catacumbas arcanas e fogo fátuo',points:[[-25,235],[235,235],[285,90],[615,90],[670,165],[655,395],[565,425],[155,395],[115,475],[165,555],[735,555],[775,465],[760,240],[455,240],[435,320],[850,320]]};
 })();
-const EXTRA_MAP_IDS=['suburbio','clareira','ferrovia','espiral','cruzamento','porto','artico','pantano','zigzag','aneis','laboratorio','cratera','labirinto'];
+const MECH=window.QZ_MECH||{MAPS:{},IDS:[],speedAt:()=>1,onPad:()=>false,inFlood:()=>false,floodWave:()=>false};
+Object.assign(MAPS,MECH.MAPS);
+const EXTRA_MAP_IDS=['suburbio','clareira','ferrovia','espiral','cruzamento','porto','artico','pantano','zigzag','aneis','laboratorio','cratera','labirinto',...MECH.IDS];
 let activeMap='four', activeDifficulty='normal';
 function rebuildPath(){
   if(activeMap==='four') return; // retain original hand-built quatro círculos route
-  const pts=MAPS[activeMap].points;
-  PATH_PTS.splice(0,PATH_PTS.length,...pts.map(p=>p.slice()));
-  PATH.length=0; PATH_LEN=0;
-  for(let i=0;i<PATH_PTS.length-1;i++){
-    const a=PATH_PTS[i],b=PATH_PTS[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    if(!len)continue;
-    PATH.push({ax:a[0],ay:a[1],bx:b[0],by:b[1],len,start:PATH_LEN,dx:(b[0]-a[0])/len,dy:(b[1]-a[1])/len});PATH_LEN+=len;
-  }
+  const m=MAPS[activeMap],lanes=m.lanes||[[m.points]];
+  PATH_PTS.splice(0,PATH_PTS.length,...lanes[0][0].map(p=>p.slice()));
+  setLanes(lanes);
 }
 function selectMap(id){
   activeMap=MAPS[id]?id:'four';
@@ -983,36 +991,37 @@ function selectMap(id){
     circles.forEach((c,i)=>{for(let j=0;j<=40;j++){const a=Math.PI+j*(Math.PI*2/40);pts.push([Math.round(c.x+c.r*Math.cos(a)),Math.round(c.y+c.r*Math.sin(a))]);}if(i<circles.length-1){const n=circles[i+1];pts.push([Math.round((c.x+n.x)/2),Math.round((c.y+n.y)/2)]);pts.push([Math.round(n.x-n.r),Math.round(n.y)]);}});
     pts.push([590,475],[790,475],[850,420],[850,320]);
     PATH_PTS.splice(0,PATH_PTS.length,...pts);
-    PATH.length=0;PATH_LEN=0;
-    for(let i=0;i<PATH_PTS.length-1;i++){const a=PATH_PTS[i],b=PATH_PTS[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);PATH.push({ax:a[0],ay:a[1],bx:b[0],by:b[1],len,start:PATH_LEN,dx:(b[0]-a[0])/len,dy:(b[1]-a[1])/len});PATH_LEN+=len;}
+    setLanes([[PATH_PTS]]);
   } else rebuildPath();
   buildBackground();initWeather();applyMapTheme();
 }
 // cada mapa dá cor, textura e emblema próprios ao painel de upgrades
 const MAP_EMBLEM={four:'🏙',suburbio:'🏡',forest:'🌲',clareira:'🔮',industrial:'🏭',ferrovia:'🚂',espiral:'☢',metro:'🚇',cruzamento:'🌉',porto:'⚓',artico:'❄',pantano:'🐊',highway:'🏜',zigzag:'🪖',aneis:'🔥',laboratorio:'🧪',cratera:'🌋',labirinto:'🗝'};
 function applyMapTheme(){
-  const th=window.QZ_MAP_ART&&window.QZ_MAP_ART.themes[activeMap],st=document.documentElement&&document.documentElement.style;
+  const like=(MAPS[activeMap]||{}).like||activeMap;
+  const th=window.QZ_MAP_ART&&window.QZ_MAP_ART.themes[like],st=document.documentElement&&document.documentElement.style;
   if(!th||!st||!st.setProperty||!document.body||!document.body.dataset)return;
   document.body.dataset.map=activeMap;document.body.dataset.mapStyle=th.style;
   st.setProperty('--tm-dark',th.c[0]);st.setProperty('--tm-mid',th.c[1]);st.setProperty('--tm-light',th.c[2]);
   st.setProperty('--tm-edge',th.road[1]);st.setProperty('--tm-accent',th.mark);
-  st.setProperty('--tm-emblem','"'+(MAP_EMBLEM[activeMap]||'◆')+'"');
+  st.setProperty('--tm-emblem','"'+(MAP_EMBLEM[activeMap]||MAP_EMBLEM[like]||'◆')+'"');
   st.setProperty('--tm-name','"'+((MAPS[activeMap]||{}).name||'')+'"');
-  const art=window.QZ_PANEL_ART&&window.QZ_PANEL_ART.get(activeMap);
+  const art=window.QZ_PANEL_ART&&window.QZ_PANEL_ART.get(like);
   if(art){st.setProperty('--tm-scene',art.scene);st.setProperty('--tm-hang',art.hang);st.setProperty('--tm-dots',art.dots);document.body.dataset.mapAir=art.rising?'up':'down';}
 }
 // ficha do setor: o ambiente do mapa atual, no pé do painel da torre
 function sectorCard(){
-  const art=window.QZ_PANEL_ART&&window.QZ_PANEL_ART.get(activeMap);if(!art)return '';
+  const art=window.QZ_PANEL_ART&&window.QZ_PANEL_ART.get((MAPS[activeMap]||{}).like||activeMap);if(!art)return '';
   const row=(k,v)=>'<span><small>'+k+'</small><b>'+v+'</b></span>';
   return '<div class="tp-sector"><em>Ficha do setor</em>'+row('Terreno',art.terrain)+row('Clima',art.climate)+row('Marco',art.landmark)+'</div>';
 }
 function difficultySettings(){return ({easy:{hp:.85,speed:.92,reward:1.12},normal:{hp:1.08,speed:1.03,reward:.96},hard:{hp:1.48,speed:1.16,reward:1.05},apocalypse:{hp:2.05,speed:1.32,reward:1.15}})[activeDifficulty]||{hp:1.08,speed:1.03,reward:.96};}
 
-function pathPos(d,o){
+function pathPos(d,o,lane){
   o=o||{};
-  if(d<0)d=0; let s=PATH[PATH.length-1];
-  for(let i=0;i<PATH.length;i++){ if(d<=PATH[i].start+PATH[i].len){s=PATH[i];break;} }
+  const segs=LANES[lane]||LANES[0];
+  if(d<0)d=0; let s=segs[segs.length-1];
+  for(let i=0;i<segs.length;i++){ if(d<=segs[i].start+segs[i].len){s=segs[i];break;} }
   const t=Math.min(d-s.start,s.len);
   o.x=s.ax+s.dx*t; o.y=s.ay+s.dy*t; o.dx=s.dx; o.dy=s.dy; return o;
 }
@@ -1025,11 +1034,11 @@ function distToPath(x,y){
   return m;
 }
 function nearestPathProg(x,y){ // progresso (distância ao longo do caminho) do ponto mais próximo
-  let best={d:0,dist:1e9};
+  let best={d:0,dist:1e9,lane:0};
   for(const s of PATH){
     const t=clamp((x-s.ax)*s.dx+(y-s.ay)*s.dy,0,s.len);
     const d=Math.hypot(x-(s.ax+s.dx*t), y-(s.ay+s.dy*t));
-    if(d<best.dist){best.dist=d;best.d=s.start+t;}
+    if(d<best.dist){best.dist=d;best.d=s.start+t;best.lane=s.lane;}
   }
   return best;
 }
@@ -1047,7 +1056,10 @@ function buildBackground(){
   const idx=Object.keys(MAPS).indexOf(activeMap)+1;
   if(window.QZ_MAP_ART){
     window.QZ_MAP_ART.paint({g,id:activeMap,map:MAPS[activeMap]||MAPS.four,W,H,PADX:BG_PAD_X,PADY:BG_PAD_Y,
-      rng:mulberry32(20261028+idx*137),extRng:mulberry32(20269991+idx*251),PATH_PTS,PATH_LEN,pathPos,distToPath});
+      rng:mulberry32(20261028+idx*137),extRng:mulberry32(20269991+idx*251),PATH_PTS,PIECES,
+      PATH_LEN:PATH.reduce((n,s)=>n+s.len,0),
+      pathPos:(d,o)=>{let s=PATH[PATH.length-1],acc=0;for(const q of PATH){if(d<=acc+q.len){s=q;break;}acc+=q.len;}const t=clamp(d-acc,0,s.len);o=o||{};o.x=s.ax+s.dx*t;o.y=s.ay+s.dy*t;o.dx=s.dx;o.dy=s.dy;return o;},
+      distToPath});
   }
   BG=c;
   syncBgCanvas();
@@ -1077,7 +1089,7 @@ function syncBgCanvas(){
 /* ===================== 4. ESTADO E ENTIDADES ===================== */
 const G = {
   mode:'menu',           // 'menu' | 'play' | 'over'
-  rules:2,               // 2 = obstáculos grandes que tapam o tiro (partidas antigas: 1)
+  rules:3,               // 2 = obstáculos grandes que tapam o tiro (partidas antigas: 1)
   paused:false, speed:1, auto:false,
   money:0, life:0, kills:0, earned:0, time:0, simT:0, anim:0,
   shake:0, flash:0, flashCol:'#f00',
@@ -1543,7 +1555,7 @@ function killZombie(z,killerTower){
   const D=z.D;
   if(D.cloud)hazards.push({kind:'zt',x:z.x,y:z.y,r:D.cloud.r,life:D.cloud.life,max:D.cloud.life});
   if(D.blast)explode(z.x,z.y,D.blast.r,D.blast.dmg,'expl');
-  if(D.split&&WM.num>=11){for(let i=0;i<2;i++){const child=acquireZombie('runner',WM.num);child.dist=Math.max(0,z.dist-8+i*14);child.place();child.hp*=.7;child.max=child.hp;child.reward=3;WM.total++;zombies.push(child);}}
+  if(D.split&&WM.num>=11){for(let i=0;i<2;i++){const child=acquireZombie('runner',WM.num);child.lane=z.lane;child.dist=Math.max(0,z.dist-8+i*14);child.place();child.hp*=.7;child.max=child.hp;child.reward=3;WM.total++;zombies.push(child);}}
   if(D.boss){
     FX.blast(z.x,z.y,100);
     FX.ring(z.x,z.y,70,'#ef4444');
@@ -1582,11 +1594,12 @@ class Zombie {
     this.vulnT=0;this.vulnAmt=0;this.turboT=0;this.turboCD=4.5;
     this.flash=0;this.flashType='phys';this.dmgAcc=0;this.popT=rand(0,.4);this.phase=rand(0,6.28);this.face=1;this.cur=0;
     this.knockT=0;this.dead=false;this.reached=false;this.r=D.r;this.roar=8;this.screamT=6;this.jumpCD=5;this.digCD=6;this._lastAttacker=null;
+    this.lane=0;
     this.place();
     return this;
   }
   place(){
-    pathPos(this.dist,_pp);
+    pathPos(this.dist,_pp,this.lane);
     this.x=_pp.x-_pp.dy*this.off; this.y=_pp.y+_pp.dx*this.off;
     if(Math.abs(_pp.dx)>.1)this.face=_pp.dx>0?1:-1;
   }
@@ -1628,6 +1641,7 @@ class Zombie {
     const paralyzed=(this.freezeT>0||this.stunT>0);
     let sp=paralyzed?0:this.speed*(this.turboT>0?1.35:1)*(1-this.slowAmt);
     if(G.weather==='blizzard')sp*=0.80;
+    if(!D.flying)sp*=MECH.speedAt(activeMap,this.x,this.y);
     this.cur=sp; this.dist+=sp*h;
     if(this.dist>=PATH_LEN){this.reach();return;}
     this.place();
@@ -1790,7 +1804,7 @@ function findTarget(t){
 function predict(z,speed,sx,sy){
   let tt=dist(z.x,z.y,sx,sy)/speed, x=z.x, y=z.y;
   for(let i=0;i<3;i++){
-    pathPos(Math.min(PATH_LEN,z.dist+z.cur*tt),_pp);
+    pathPos(Math.min(PATH_LEN,z.dist+z.cur*tt),_pp,z.lane);
     x=_pp.x-_pp.dy*z.off; y=_pp.y+_pp.dx*z.off; tt=dist(x,y,sx,sy)/speed;
   }
   return {x,y,t:tt};
@@ -1803,7 +1817,8 @@ class Tower {
     this.id=++TID; this.tier=0; this.spec=-1; this.ups=[]; this.pathLevels=[0,0,0]; this.pathChoices=[null,null,null]; this.spent=this.def.cost; this.priority=this.def.prio;
     this.cd=0; this.angle=-Math.PI/2; this.recoil=0; this.weak=0; this.heat=0; this.pulse=0; this.spawnFlash=0; this.abilityCD=0; this.abilityT=0; this.paragon=false; this.kills=0;
     const np=nearestPathProg(x,y);
-    pathPos(np.d,_pp);
+    this.lane=np.lane;this.exitLane=np.lane;
+    pathPos(np.d,_pp,np.lane);
     this.aimX=Math.round(_pp.x);
     this.aimY=Math.round(_pp.y);
     if(key==='dartgun'||key==='minefactory')this.angle=Math.atan2(this.aimY-y,this.aimX-x);
@@ -1811,11 +1826,11 @@ class Tower {
     this.entryX=Math.round(_pp.x);
     this.entryY=Math.round(_pp.y);
     this.exitDist=Math.max(12,np.d-210);
-    pathPos(this.exitDist,_pp);
+    pathPos(this.exitDist,_pp,np.lane);
     this.exitX=Math.round(_pp.x);
     this.exitY=Math.round(_pp.y);
     if(key==='dino'){
-      pathPos(np.d,_pp);
+      pathPos(np.d,_pp,np.lane);
       this._dino={x:_pp.x,y:_pp.y,homeX:_pp.x,homeY:_pp.y,angle:0,cd:0,lunge:0,biteT:0,roarT:0,tailT:0,stompT:0,pounceT:0,walkT:0,moving:false,atkCount:0};
       this.spawnCD=3.0;
     }
@@ -1854,6 +1869,7 @@ class Tower {
     if(this._teslaBoost)this.s.dmg*=1.8;
     if(this._supportBoost)this.s.rate*=1.45;
     if(this.paragon)applyParagonStats(this);
+    if(MECH.onPad(activeMap,this.x,this.y)){this.s.dmg*=1.3;if(this.key!=='sniper')this.s.range*=1.2;}
   }
   update(h){
     if(this.abilityCD>0)this.abilityCD=Math.max(0,this.abilityCD-h);
@@ -1865,6 +1881,7 @@ class Tower {
     }
     if(this.weak>0)this.weak-=h;
     if(this._purify&&this.weak>0)this.weak=0;
+    if(towerFlooded(this)){if(this.recoil>0)this.recoil=Math.max(0,this.recoil-h*7);return;}
     if(this.recoil>0)this.recoil=Math.max(0,this.recoil-h*7);
     if(this.pulse>0)this.pulse-=h;
     if(this.spawnFlash>0)this.spawnFlash=Math.max(0,this.spawnFlash-h*1.8);
@@ -2068,8 +2085,8 @@ class Tower {
     const s=this.s, dMult=1+(this._auraDmg||0), r=s.range*(1+(this._auraRange||0));
     // Encontra pontos da pista dentro do alcance da Usina de Minas
     const candidates=[];
-    for(let d=12;d<PATH_LEN-12;d+=22){
-      pathPos(d,_pp);
+    for(let lane=0;lane<LANES.length;lane++)for(let d=12;d<PATH_LEN-12;d+=22){
+      pathPos(d,_pp,lane);
       if(dist(_pp.x,_pp.y,this.x,this.y)<=r)candidates.push({d,x:_pp.x,y:_pp.y});
     }
     let tx,ty;
@@ -2079,7 +2096,7 @@ class Tower {
       ty=pick.y+(srand()-.5)*12;
     } else {
       const np=nearestPathProg(this.x,this.y);
-      pathPos(np.d,_pp);
+      pathPos(np.d,_pp,np.lane);
       tx=_pp.x; ty=_pp.y;
     }
     const maxSt=Math.max(1,Math.round((s.maxStacks||4)*(this.paragon?2:1)));
@@ -2125,7 +2142,7 @@ class Tower {
     const s=this.s,k=this.def.kind,m=this.muzzle(),dMult=1+(this._auraDmg||0);
     if(k==='bullet'||k==='summoner'||k==='portal'){
       const sp=s.pspeed||680; const t=dist(tg.x,tg.y,m.x,m.y)/sp;
-      pathPos(Math.min(PATH_LEN,tg.dist+tg.cur*t),_pp);
+      pathPos(Math.min(PATH_LEN,tg.dist+tg.cur*t),_pp,tg.lane);
       const px=_pp.x-_pp.dy*tg.off, py=_pp.y+_pp.dx*tg.off;
       const a=Math.atan2(py-m.y,px-m.x); this.angle=a;
       let dmg=s.dmg*dMult,crit=false;
@@ -2153,7 +2170,7 @@ class Tower {
       this.fireTesla(tg);
     } else if(k==='poison'){
       const sp=s.pspeed,t=dist(tg.x,tg.y,m.x,m.y)/sp;
-      pathPos(Math.min(PATH_LEN,tg.dist+tg.cur*t),_pp);
+      pathPos(Math.min(PATH_LEN,tg.dist+tg.cur*t),_pp,tg.lane);
       const px=_pp.x-_pp.dy*tg.off,py=_pp.y+_pp.dx*tg.off,a=Math.atan2(py-m.y,px-m.x);
       const count=1+(s.multi||0);
       for(let i=0;i<count;i++){const aa=a+(i-(count-1)/2)*.18, side=i!==((count-1)/2|0);
@@ -2249,14 +2266,15 @@ function describeWave(n){
 }
 
 const WM = {
-  num:0, queue:[], clock:0, state:'idle', prep:null, total:0, done:0, pending:[], lifeMark:0,
-  reset(){this.num=0;this.queue.length=0;this.clock=0;this.state='idle';this.prep=null;this.total=0;this.done=0;this.pending.length=0;},
+  num:0, laneSeq:0, queue:[], clock:0, state:'idle', prep:null, total:0, done:0, pending:[], lifeMark:0,
+  reset(){this.num=0;this.queue.length=0;this.clock=0;this.state='idle';this.prep=null;this.total=0;this.done=0;this.pending.length=0;this.laneSeq=0;},
   send(){
     if(G.mode!=='play')return;
     this.num++; const list=buildWave(this.num);
     for(const e of list)this.queue.push({t:this.clock+.5+e.t,type:e.type,wave:this.num});
     this.queue.sort((a,b)=>a.t-b.t);
     this.total+=list.length; if(!this.pending.length)this.lifeMark=G.life; this.pending.push(this.num); this.state='active'; this.prep=null;
+    if(MECH.floodWave(activeMap,this.num))toast('🌊 Enchente! As torres na baixada ficam paradas até a onda acabar.','bad');
     const isBoss=(this.num%10===0&&this.num>=10)||this.num===15||this.num===25||this.num===35;
     let weather=null;
     if(this.num>=6){
@@ -2276,6 +2294,7 @@ const WM = {
     while(this.queue.length&&this.queue[0].t<=this.clock){
       const e=this.queue.shift();
       const z=acquireZombie(e.type,e.wave);
+      if(LANES.length>1){z.lane=this.laneSeq++%LANES.length;z.place();}
       zombies.push(z);
       if(z.D.boss){
         Snd.play('alarm');
@@ -3956,6 +3975,36 @@ function drawTowerShadow(t){
   const z=towerZoom()*(t.paragon?1.4:1),sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
   ctx.drawImage(towerShade,t.x-22*z,t.y-10*z,80*z,48*z);ctx.imageSmoothingEnabled=sm;
 }
+/* torre na baixada durante a enchente fica desligada até a onda acabar */
+function floodActive(){return WM.state==='active'&&WM.pending.some(n=>MECH.floodWave(activeMap,n));}
+function towerFlooded(t){return !!MAPS[activeMap].floods&&MECH.inFlood(activeMap,t.x,t.y)&&floodActive();}
+function drawMechanics(){
+  const m=MAPS[activeMap];if(!m)return;
+  const t=G.simT;
+  ctx.save();
+  if(m.floods&&floodActive()){
+    for(const f of m.floods){
+      ctx.fillStyle='rgba(40,140,220,.52)';ctx.beginPath();ctx.ellipse(f.x,f.y,f.rx*1.04,f.ry*1.04,0,0,6.283);ctx.fill();
+      ctx.strokeStyle='rgba(220,245,255,.7)';ctx.lineWidth=2;
+      for(let i=0;i<4;i++){const k=(t*.5+i/4)%1;ctx.globalAlpha=1-k;ctx.beginPath();ctx.ellipse(f.x,f.y,f.rx*(.25+k*.75),f.ry*(.25+k*.75),0,0,6.283);ctx.stroke();}
+      ctx.globalAlpha=1;
+    }
+  }
+  if(m.pads)for(const [x,y] of m.pads){
+    const k=.5+.5*Math.sin(t*3+x);
+    ctx.strokeStyle='rgba(253,224,71,'+(.35+.45*k)+')';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y,m.padR-3+k*3,(m.padR-3+k*3)*.72,0,0,6.283);ctx.stroke();
+  }
+  if(PIECES.length>1&&LANES.length===1){   // portais girando nas pontas de cada trecho
+    PIECES.forEach((pts,i)=>{
+      const ends=[];if(i<PIECES.length-1)ends.push([pts[pts.length-1],'#c084fc',-1]);if(i>0)ends.push([pts[0],'#38bdf8',1]);
+      for(const [[x,y],col,dir] of ends){
+        ctx.strokeStyle=col;ctx.lineWidth=3;
+        for(let k=0;k<3;k++){const a=t*2.4*dir+k*2.09;ctx.beginPath();ctx.ellipse(x,y-14,19-k*4,28-k*6,0,a,a+3.6);ctx.stroke();}
+      }
+    });
+  }
+  ctx.restore();
+}
 function drawTower(t){
   // Se for Torre Direcional (dartgun), desenha linha de mira laser travada quando selecionada (ou sutil sempre)
   if(t.key==='dartgun'&&Number.isFinite(t.aimX)&&Number.isFinite(t.aimY)){
@@ -4185,6 +4234,14 @@ function validSpot(x,y){
   if(x<CFG.towerR+2||x>W-CFG.towerR-2||y<CFG.towerR+2||y>H-CFG.towerR-2)return 'Fora do mapa';
   if(distToPath(x,y)<CFG.pathClear)return 'Não pode construir no caminho';
   if(x>845&&y>180&&y<320)return 'Muito perto da base';
+  if(G.rules>=3){   // torre não sobe em construção: vale a silhueta inteira, não só o chão
+    const O=window.QZ_OBSTACLES;
+    if(x>798&&y>172&&y<346)return 'Muito perto da base';
+    if(O){
+      if(obstacles.some(ob=>!ob.cleared&&O.covers(ob,x,y,CFG.towerR)))return 'Não dá para construir sobre a construção (toque nela para demolir)';
+      if(O.onStructure(activeMap,x,y,CFG.towerR*.6))return 'Não dá para construir sobre a construção';
+    }
+  }
   for(const [bx,by,bw,bh] of (MAPS[activeMap].blocked||[]))if(x>bx-14&&x<bx+bw+14&&y>by-14&&y<by+bh+14)return 'Terreno bloqueado (água)';
   for(const ob of obstacles)if(!ob.cleared&&obstacleDist(ob,x,y)<CFG.towerR)return 'Obstáculo no terreno (toque nele para demolir)';
   for(const t of towers)if(dist(t.x,t.y,x,y)<CFG.towerR*2)return 'Sobreposição com outra torre';
@@ -4237,7 +4294,7 @@ function drawPreview(){
     // 3. Linha de Laser em Tempo Real para a Torre Direcional (dartgun)
     let previewAng=-0.6;
     if(G.placing==='dartgun'){
-      const np=nearestPathProg(M.x,M.y);pathPos(np.d,_pp);
+      const np=nearestPathProg(M.x,M.y);pathPos(np.d,_pp,np.lane);
       previewAng=Math.atan2(_pp.y-M.y,_pp.x-M.x);
       const far=window.QZ_OBSTACLES?window.QZ_OBSTACLES.reach(obstacles,M.x,M.y,previewAng,360):360;
       const hit=far<360?{x:M.x+Math.cos(previewAng)*far,y:M.y+Math.sin(previewAng)*far}:null;
@@ -4255,7 +4312,7 @@ function drawPreview(){
     }
     // 4. Raio de Patrulha em Tempo Real para o Domador Jurássico (dino)
     if(G.placing==='dino'){
-      const np=nearestPathProg(M.x,M.y);pathPos(np.d,_pp);
+      const np=nearestPathProg(M.x,M.y);pathPos(np.d,_pp,np.lane);
       ctx.save();
       ctx.strokeStyle='rgba(74, 222, 128, 0.75)';
       ctx.fillStyle='rgba(74, 222, 128, 0.16)';
@@ -4276,7 +4333,7 @@ function drawPreview(){
     ctx.beginPath();ctx.moveTo(G.selected.x,G.selected.y-4);ctx.lineTo(M.x,M.y);ctx.stroke();ctx.setLineDash([]);
     ctx.beginPath();ctx.arc(M.x,M.y,12,0,6.283);ctx.stroke();
   } else if(G.targeting==='portal_exit'&&G.selected){
-    const np=nearestPathProg(M.x,M.y);pathPos(np.d,_pp);
+    const np=nearestPathProg(M.x,M.y);pathPos(np.d,_pp,np.lane);
     ctx.strokeStyle='#c084fc';ctx.lineWidth=2;ctx.setLineDash([5,4]);
     ctx.beginPath();ctx.moveTo(G.selected.x,G.selected.y);ctx.lineTo(_pp.x,_pp.y);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='rgba(192,132,252,.28)';ctx.beginPath();ctx.arc(_pp.x,_pp.y,16,0,6.283);ctx.fill();ctx.stroke();
@@ -4285,7 +4342,7 @@ function drawPreview(){
     if(!P)return;
     if(k==='mines'){
       const p=nearestPathProg(M.x,M.y);ctx.strokeStyle=p.dist<70?'rgba(255,220,60,.9)':'rgba(255,80,80,.7)';ctx.lineWidth=8;ctx.beginPath();
-      for(let d=Math.max(0,p.d-100);d<=Math.min(PATH_LEN,p.d+100);d+=8){pathPos(d,_pp);if(d===Math.max(0,p.d-100))ctx.moveTo(_pp.x,_pp.y);else ctx.lineTo(_pp.x,_pp.y);}
+      for(let d=Math.max(0,p.d-100);d<=Math.min(PATH_LEN,p.d+100);d+=8){pathPos(d,_pp,p.lane);if(d===Math.max(0,p.d-100))ctx.moveTo(_pp.x,_pp.y);else ctx.lineTo(_pp.x,_pp.y);}
       ctx.stroke();
     } else {
       ctx.fillStyle=k==='airstrike'?'rgba(255,60,40,.15)':'rgba(80,220,60,.18)';ctx.strokeStyle=k==='airstrike'?'#ff5a40':'#7fe03a';ctx.lineWidth=2;
@@ -4358,6 +4415,7 @@ function render(){
     drawLoSShadows(G.selected.x,G.selected.y,G.selected.s.range,G.selected);
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.strokeStyle='rgba(39,201,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,G.selected.s.range,0,6.283);ctx.fill();ctx.stroke();
   }
+  drawMechanics();
   for(const t of towers)drawTowerShadow(t);
   for(const t of towers.length>1?towers.slice().sort((a,b)=>a.y-b.y):towers)drawTower(t);   // a de baixo cobre a de cima
   if(window.QZ_TOWER_ART&&window.QZ_TOWER_ART.frame)window.QZ_TOWER_ART.frame(1e9); // o limite vale só para o campo (menu e retratos ficam livres)
@@ -4548,8 +4606,8 @@ function setPortalExit(t,x,y){
     }
   }
   const np=nearestPathProg(tx,ty);
-  t.exitDist=clamp(np.d,10,PATH_LEN-20);
-  pathPos(t.exitDist,_pp);
+  t.exitDist=clamp(np.d,10,PATH_LEN-20);t.exitLane=np.lane;
+  pathPos(t.exitDist,_pp,np.lane);
   t.exitX=Math.round(_pp.x);
   t.exitY=Math.round(_pp.y);
   t.exitLink=linkType;
@@ -4734,16 +4792,16 @@ function activateTowerAbility(t,remote){
   else if(t.key==='portal'){
     // Habilidade Ativa Portal Tático: abre portal de entrada no alcance e teletransporta zumbis (incluindo speedboss) para o portal de saída
     const np=nearestPathProg(t.x,t.y);
-    pathPos(np.d,_pp);
+    pathPos(np.d,_pp,np.lane);
     const inX=Math.round(_pp.x), inY=Math.round(_pp.y);
     const outDist=Number.isFinite(t.exitDist)?t.exitDist:Math.max(10,np.d-(t.s.warpBack||190));
-    pathPos(outDist,_pp);
+    pathPos(outDist,_pp,t.exitLane);
     const outX=Math.round(_pp.x), outY=Math.round(_pp.y);
     portals.push({inX,inY,outX,outY,life:2.8});
     const inRange=zombies.filter(z=>!z.dead&&!z.reached&&dist(z.x,z.y,t.x,t.y)<=t.s.range*1.25).sort((x,y)=>y.dist-x.dist).slice(0,10);
     for(const z of inRange){
       const warpAmt=z.D.boss?Math.min(180,Math.max(95,(z.dist-outDist)*0.55)):Math.max(110,z.dist-outDist);
-      z.dist=Math.max(8,z.dist-warpAmt);
+      z.dist=Math.max(8,z.dist-warpAmt);z.lane=t.exitLane||0;
       z.place();
       stunZ(z,z.D.speedBoss?1.35:0.85);
       applyDamage(z,(t.s.dmg||26)*2.2,'elec',{owner:t});
@@ -5248,7 +5306,7 @@ function updateUI(){
     prog=WM.total?WM.done/WM.total:0;
     txt='Onda '+WM.num+' — '+WM.remaining()+' restantes ('+Math.round(prog*100)+'%)';
   } else if(WM.prep!==null){prog=1-Math.max(0,WM.prep)/CFG.prepTime;txt='Próxima onda em '+Math.ceil(Math.max(0,WM.prep))+'s — '+describeWave(WM.num+1);}
-  else txt=(WM.num===0?'Monte sua defesa e inicie a onda 1: ':'Próxima (onda '+(WM.num+1)+'): ')+describeWave(WM.num+1);
+  else txt=(WM.num===0?'Monte sua defesa e inicie a onda 1: ':'Próxima (onda '+(WM.num+1)+'): ')+(MECH.floodWave(activeMap,WM.num+1)?'🌊 ENCHENTE · ':'')+describeWave(WM.num+1);
   setText('progTxt',txt);
   const pw=Math.round(prog*100)+'%'; if(UI.cache.pw!==pw){UI.cache.pw=pw;$('progBar').style.width=pw;}
   setText('btnNext','▶ Iniciar onda '+(WM.num+1));
@@ -5410,7 +5468,7 @@ function resetGame(seed){
   updateWeatherUI(null);
   G.paused=false;G.speed=1;G.placing=null;G.targeting=null;G.selected=null;G.selectedObs=null;G.won=false;G.mode='play';
   for(const a of [towers,zombies,projs,parts,popups,rings,bolts,hazards,mines,bombs,areas,allies,portals])a.length=0;
-  G.rules=G._pendingRules||2;G._pendingRules=0;
+  G.rules=G._pendingRules||3;G._pendingRules=0;
   spawnMapObstacles();
   WM.reset();
   for(const k of POWER_ORDER){powerState[k].owned=false;powerState[k].cd=0;} powerState.supply.uses=0;powerState.supply.nextAt=0;
@@ -5582,7 +5640,7 @@ function fitCanvas(){
     dock.style.bottom=!mobile&&bb?Math.max(8,Math.round(window.innerHeight-bb.top+5))+'px':'';
   }
   let x0=W,x1=0,y0=H,y1=0;
-  for(let d=0;d<=PATH_LEN;d+=12){const q=pathPos(d);if(q.x<0||q.x>W)continue;x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);}
+  for(let lane=0;lane<LANES.length;lane++)for(let d=0;d<=PATH_LEN;d+=12){const q=pathPos(d,{},lane);if(q.x<0||q.x>W)continue;x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);}
   if(!(x1>x0&&y1>y0)){x0=0;x1=W;y0=0;y1=H;}
   x0=Math.max(0,x0-30);x1=Math.min(W+10,Math.max(x1+30,968));y0=Math.max(0,y0-34);y1=Math.min(H,y1+34);
   const fw=Math.max(100,aw-L-R0),fh=Math.max(100,ah-T-B);

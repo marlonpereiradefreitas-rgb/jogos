@@ -4,20 +4,20 @@
 
 Tower defense estratégico de sobrevivência contra zumbis em HTML5/JS, com versão para **Navegador / PWA** (PC, Android e iOS), **PC Desktop (Windows/Electron)** e **servidor Node.js opcional** para ranking e cloud save protegidos por HMAC-SHA256.
 
-## Jogar / Baixar (Versão Atualizada v1.0.71 — Co-op Remoto Global, Mobile Tela Cheia BTD6 & Linha de Visão)
+## Jogar / Baixar (Versão Atualizada v1.0.80 — Co-op Remoto Global, Mobile Tela Cheia BTD6 & Linha de Visão)
 
 - **Jogar Agora no Navegador (PC e Celular — PWA instalável):** https://marlonpereiradefreitas-rgb.github.io/jogos/jogar.html
 - **Site oficial:** https://marlonpereiradefreitas-rgb.github.io/jogos/ (código em `site/`; montagem com `node tools/build-pages.js`)
 - **Baixar para Windows (Sempre a Última Versão):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest
-- **Download Direto Instalador Windows (.exe v1.0.71):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest
-- **Download Direto Versão Portátil Windows (.exe v1.0.71):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest
+- **Download Direto Instalador Windows (.exe v1.0.80):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest
+- **Download Direto Versão Portátil Windows (.exe v1.0.80):** https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest
 - **Android / iOS (Instalar como App):** abra o link acima no Chrome (Android) ou Safari (iOS) e clique em **`📲 INSTALAR JOGO`** no menu inicial (ou "Adicionar à Tela de Início").
 
 ---
 
 ## Galeria do Jogo (Capturas Reais)
 
-| Menu Inicial (Desktop) | Seleção de Mapas (18 Zonas) |
+| Menu Inicial (Desktop) | Seleção de Mapas (23 Zonas) |
 |---|---|
 | ![Menu Inicial Desktop](docs/images/desktop-menu.png) | ![Seleção de Mapas](docs/images/desktop-mapas.png) |
 
@@ -35,7 +35,7 @@ Tower defense estratégico de sobrevivência contra zumbis em HTML5/JS, com vers
 
 ## Principais Recursos
 - **26 torres únicas** (combate direto, área, controle, suporte tático/econômico/médico, Metralhadora Direcional, Domador Jurássico com Dinossauro, Usina de Minas com Stun e Torre de Portal Tático), com **3 linhas de evolução**, **skins dinâmicas**, **5 níveis** e **Protocolo de Ascensão** (una 3 torres idênticas no nível máximo para despertar uma unidade Ascendida com aura e orbes orbitais).
-- **18 mapas táticos com medalhas** e **4 dificuldades** (Fácil, Normal, Difícil, Apocalipse) + **40 ondas de campanha** e **Modo Infinito**.
+- **23 mapas táticos com medalhas** e **4 dificuldades** (Fácil, Normal, Difícil, Apocalipse) + **40 ondas de campanha** e **Modo Infinito**.
 - **22 classes de infectados**, incluindo camuflados, voadores, blindados, curandeiros, o chefe **Predador Veloz (`speedboss`)** e chefes colossais a cada 10 ondas.
 - **Mobile-first em paisagem**: botões táteis `>= 44px`, aviso automático de rotação em modo retrato, barra rápida mobile (`▶ ONDA`, `⚡ 1x`, `❚❚`), Wake Lock para tela acesa, salvamento automático ao minimizar/trocar de app e opção de **Economia de Bateria (30/60 FPS)**.
 - **PWA Offline**: Service Worker com cache do shell (~423 KB sem gzip) e tela personalizada de instalação.

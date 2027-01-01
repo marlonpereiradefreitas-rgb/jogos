@@ -235,8 +235,11 @@
     g.lineJoin = 'round'; g.lineCap = 'round';
     const stroke = (col, w, dash, dy) => {
       g.save(); if (dy) g.translate(dy * .5, dy);
-      g.beginPath(); g.moveTo(-PADX - 20, PATH_PTS[0][1]);
-      for (const p of PATH_PTS) g.lineTo(p[0], p[1]);
+      g.beginPath();
+      for (const pts of env.PIECES || [PATH_PTS]) {
+        if (pts[0][0] < 0) { g.moveTo(-PADX - 20, pts[0][1]); g.lineTo(pts[0][0], pts[0][1]); } else g.moveTo(pts[0][0], pts[0][1]);
+        for (const p of pts) g.lineTo(p[0], p[1]);
+      }
       g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); g.restore();
     };
     // pista elevada como um viaduto: sombra longa e paredão visível embaixo de cada trecho
@@ -646,7 +649,7 @@
       gcrystal: (x, y) => P.crystal(x, y, '#2be3a1'), pcrystal: (x, y) => P.crystal(x, y, '#c084fc'),
       tree: (x, y) => P.tree(x, y, env.id === 'forest' && rng() < .3 ? '#d5761f' : null)
     };
-    const kinds = table[env.id] || table.four;
+    const kinds = table[env.id] || table[env.map.like] || table.four;
     const total = kinds.reduce((a, k) => a + k[2], 0);
     const pick = r => { let v = r() * total; for (const k of kinds) { v -= k[2]; if (v <= 0) return k; } return kinds[0]; };
     const solid = window.QZ_OBSTACLES ? window.QZ_OBSTACLES.build(env.id) : [];
@@ -655,6 +658,7 @@
       if (x > 790 && y > 160 && y < 360) return false;
       if (x < 100 && y < 70) return false;
       if (inBlocked(env, x, y, r + 14)) return false;
+      if (mechAt(env.map, x, y, r + 8)) return false;
       // o cenário não se amontoa nos obstáculos demolíveis
       if (solid.some(o => window.QZ_OBSTACLES.distance(o, x, y) < r + 12)) return false;
       return !items.some(it => Math.hypot(it.x - x, it.y - y) < it.r + r);
@@ -805,7 +809,9 @@
 
   /* ---------- entrada dos zumbis e base ---------- */
   function gate(g, env) {
-    const t = props(g, env.rng), y = Math.max(46, Math.min(env.H - 46, env.PATH_PTS[0][1] || 150));
+    const t = props(g, env.rng);
+    const starts = (env.PIECES || [env.PATH_PTS]).filter(p => p[0][0] < 0).map(p => Math.max(46, Math.min(env.H - 46, p[0][1] || 150)));
+    for (const y of starts) {
     const gr = g.createRadialGradient(14, y, 4, 14, y, 74);
     gr.addColorStop(0, 'rgba(255,60,40,.55)'); gr.addColorStop(1, 'rgba(255,60,40,0)');
     g.fillStyle = gr; g.fillRect(-20, y - 74, 110, 148);
@@ -814,10 +820,65 @@
       t.rect(2, y + s * 33 - 24, 16, 4, '#f2b632');
       t.oval(10, y + s * 33 - 36, 4.4, 4.4, '#ff4b3a', true);
     }
+    }
     t.rect(6, 12, 82, 24, 'rgba(0,0,0,.35)'); t.rect(4, 9, 82, 24, '#1a1216');
     g.strokeStyle = '#ff5a45'; g.lineWidth = 2; g.strokeRect(4, 9, 82, 24);
     g.fillStyle = '#ff6b57'; g.font = 'bold 11px "Segoe UI",sans-serif'; g.textAlign = 'left'; g.fillText('☣ INVASÃO', 13, 25);
   }
+  /* ---------- marcas das mecânicas no chão ---------- */
+  function mechAt(map, x, y, pad) {
+    const hit = e => { const a = (x - e.x) / (e.rx + pad), b = (y - e.y) / (e.ry + pad); return a * a + b * b <= 1; };
+    return (map.pads || []).some(p => Math.hypot(p[0] - x, p[1] - y) < map.padR + pad) || (map.zones || []).some(hit) || (map.floods || []).some(hit);
+  }
+  function mechanics(g, env, th) {
+    const map = env.map, rng = env.rng;
+    const oval = (x, y, rx, ry, fill, stroke, w) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = w || 2; g.stroke(); } };
+    for (const z of map.zones || []) {
+      const ice = z.kind === 'ice', gr = g.createRadialGradient(z.x - z.rx * .3, z.y - z.ry * .3, 4, z.x, z.y, Math.max(z.rx, z.ry));
+      gr.addColorStop(0, ice ? 'rgba(225,250,255,.86)' : 'rgba(255,255,255,.96)'); gr.addColorStop(1, ice ? 'rgba(70,170,235,.62)' : 'rgba(205,220,240,.82)');
+      oval(z.x, z.y + 4, z.rx, z.ry, 'rgba(20,50,90,.28)');
+      oval(z.x, z.y, z.rx, z.ry, gr, ice ? '#e0f7ff' : '#aebfd6', 2.4);
+      if (ice) for (let i = 0; i < 14; i++) {
+        const a = rng() * TAU, d = rng() * .75, x = z.x + Math.cos(a) * z.rx * d, y = z.y + Math.sin(a) * z.ry * d;
+        g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 9 + rng() * 10, y - 6 - rng() * 6); g.lineTo(x + 20, y - 4); g.stroke();
+      }
+      else for (let i = 0; i < 34; i++) {
+        const a = rng() * TAU, d = Math.sqrt(rng()) * .9, x = z.x + Math.cos(a) * z.rx * d, y = z.y + Math.sin(a) * z.ry * d;
+        oval(x + 2, y + 2.5, 8, 5, 'rgba(90,120,160,.35)'); oval(x, y, 8, 5, '#f8fbff');
+      }
+    }
+    for (const f of map.floods || []) {
+      oval(f.x, f.y, f.rx, f.ry, 'rgba(20,45,60,.42)');
+      oval(f.x, f.y + 3, f.rx - 7, f.ry - 7, 'rgba(70,55,35,.5)', 'rgba(15,30,40,.6)', 2);
+      g.setLineDash([9, 7]); oval(f.x, f.y, f.rx, f.ry, null, '#5ecbff', 2.4); g.setLineDash([]);
+      for (let i = 0; i < 12; i++) { const x = f.x + (rng() - .5) * f.rx * 1.2, y = f.y + (rng() - .5) * f.ry * 1.4; oval(x, y, 7 + rng() * 9, 3 + rng() * 3, 'rgba(80,190,240,.4)'); }
+      g.fillStyle = '#bfe8ff'; g.font = 'bold 11px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.fillText('🌊 ÁREA DE ENCHENTE', f.x, f.y - f.ry + 20);
+    }
+    for (const [x, y] of map.pads || []) {
+      const r = map.padR, hex = (rr, dy) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, px = x + Math.cos(a) * rr, py = y + dy + Math.sin(a) * rr * .72; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); };
+      oval(x + 7, y + 8, r + 4, r * .7, 'rgba(0,0,0,.32)');
+      for (let d = 7; d >= 1; d--) { hex(r, d); g.fillStyle = d > 3 ? '#2a2f3a' : '#3b4252'; g.fill(); }
+      hex(r, 0); g.fillStyle = '#6b7385'; g.fill(); g.strokeStyle = OUT; g.lineWidth = 1.5; g.stroke();
+      hex(r - 6, 0); g.fillStyle = '#2d3444'; g.fill(); g.strokeStyle = '#fde047'; g.lineWidth = 2.4; g.stroke();
+      glowAt(g, x, y, r + 14, '#fde047');
+      g.fillStyle = '#fde047'; g.beginPath(); g.moveTo(x + 3, y - 11); g.lineTo(x - 7, y + 2); g.lineTo(x, y + 2); g.lineTo(x - 3, y + 11); g.lineTo(x + 7, y - 2); g.lineTo(x, y - 2); g.closePath(); g.fill();
+    }
+    const pieces = env.PIECES || [];
+    if (pieces.length > 1 && pieces.filter(p => p[0][0] < 0).length === 1) pieces.forEach((pts, i) => {
+      const ends = [];
+      if (i < pieces.length - 1) ends.push([pts[pts.length - 1], '#c084fc']);
+      if (i > 0) ends.push([pts[0], '#38bdf8']);
+      for (const [[x, y], col] of ends) {
+        oval(x, y + 8, 34, 16, 'rgba(0,0,0,.4)');
+        oval(x, y + 4, 30, 15, '#262d3d', col, 2);
+        glowAt(g, x, y - 14, 46, col);
+        oval(x, y - 14, 23, 32, 'rgba(8,6,26,.9)', '#3a4258', 8);
+        oval(x, y - 14, 23, 32, null, col, 2.6);
+      }
+    });
+    void th;
+  }
+
   /* ---------- a base defendida: uma construção própria para cada mapa ----------
    * Área: x 812..950, y 190..320. A frente (porta) fica voltada para baixo.
    */
@@ -978,7 +1039,7 @@
 
     for (const x of [818, 952]) { t.cylinder(x, 314, 6, 14, '#8a90a8', '#c9cde0'); t.rect(x - 7, 297, 14, 3, '#e8c66a'); lamp(x, 292, th.mark, 3); }
     // placa com o nome da base
-    const name = BASE_NAMES[id] || 'BASE';
+    const name = env.map.base || BASE_NAMES[id] || 'BASE';
     g.font = 'bold 10px "Segoe UI",sans-serif'; g.textAlign = 'center';
     const tw = g.measureText(name).width + 18;
     t.rect(884 - tw / 2, 325, tw, 16, 'rgba(8,12,22,.94)');
@@ -1006,22 +1067,25 @@
 
   /* env: {g,id,map,W,H,PADX,PADY,rng,extRng,PATH_PTS,PATH_LEN,pathPos,distToPath} */
   function paint(env) {
-    const g = env.g, th = THEMES[env.id] || THEMES.four;
-    paintGround(g, env, th);
-    groundDetail(g, env, th);
+    // mapas novos reaproveitam o tema de um mapa parecido
+    const like = env.map.like || env.id, g = env.g, th = THEMES[like] || THEMES.four;
+    const themed = Object.assign({}, env, { id: like });
+    paintGround(g, themed, th);
+    groundDetail(g, themed, th);
     terraces(g, env, th);
     medallions(g, env, th);
     blockedZones(g, env, th);
     waterOrnaments(g, env, th);
-    road(g, env, th);
-    roadTrim(g, env, th);
+    road(g, themed, th);
+    roadTrim(g, themed, th);
+    mechanics(g, env, th);
     scenery(g, env, th);
     gate(g, env);
     // a base domina o fim da pista: um pouco maior e com sombra longa no chão
     g.save();
     for (let i = 5; i >= 1; i--) { g.fillStyle = 'rgba(2,6,18,.07)'; g.beginPath(); g.ellipse(892 + i * 9, 318 + i * 4, 92, 34, 0, 0, TAU); g.fill(); }
     g.translate(902, 318); g.scale(1.14, 1.14); g.translate(-902, -318);
-    fortress(g, env, th);
+    fortress(g, themed, th);
     g.restore();
     lighting(g, env);
     // granulação fina: textura de foto em vez de cor chapada

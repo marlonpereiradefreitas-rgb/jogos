@@ -15,6 +15,8 @@ module.exports=function load(file){
   // os obstáculos fazem parte das regras: o teste carrega o mesmo módulo que a página
   const obs=require('path').join(require('path').dirname(file),'modules','map-obstacles.js');
   if(fs.existsSync(obs))vm.runInContext(fs.readFileSync(obs,'utf8'),ctx,{filename:obs});
+  const mech=require('path').join(require('path').dirname(file),'modules','map-mechanics.js');
+  if(fs.existsSync(mech))vm.runInContext(fs.readFileSync(mech,'utf8'),ctx,{filename:mech});
   vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
   return {ZTD:win.ZTD,els,errors,frame:(t)=>{const f=raf;raf=null;f(t);},getRaf:()=>raf};
 };

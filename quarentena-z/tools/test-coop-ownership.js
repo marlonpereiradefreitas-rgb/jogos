@@ -15,7 +15,7 @@ Z.G.money = 2000;
 Z.G.paused = false;
 
 // P1 constrói torre 1 (Atirador)
-const t1 = Z.placeTower('gunner', 100, 100, 0, false, 100001);
+const t1 = Z.placeTower('gunner', 160, 90, 0, false, 100001);
 assert(t1, 'Torre do P1 deve ter sido criada');
 assert(t1.ownerSlot === 0, 't1 deve pertencer ao P1 (ownerSlot 0)');
 

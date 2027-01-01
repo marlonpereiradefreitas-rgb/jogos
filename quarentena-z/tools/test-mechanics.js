@@ -1,0 +1,92 @@
+// Mapas com mecânica própria e a regra de não construir sobre construções.
+// Uso: node tools/test-mechanics.js game.js
+const assert = require('assert');
+const load = require('./harness');
+const M = require('../modules/map-mechanics.js');
+const O = require('../modules/map-obstacles.js');
+const { ZTD: Z } = load(process.argv[2] || 'game.js');
+
+const start = (id, seed) => { Z.selectMap(id); Z.resetGame(seed || 99); Z.G.mode = 'play'; Z.G.money = 1e6; };
+const run = s => { for (let i = 0; i < s * 60; i++) Z.update(1 / 60); };
+const put = (id, dist, lane) => { const z = Z.acquireZombie('common', 1); z.lane = lane || 0; z.dist = dist; z.off = 0; z.place(); z.hp = z.max = 1e7; Z.zombies.push(z); return z; };
+
+assert(M.IDS.length === 5, 'cinco mapas com mecânica');
+for (const id of M.IDS) assert(Z.MAPS[id] && Z.MAPS[id].tip, 'mapa registrado: ' + id);
+
+// todos os mapas novos têm onde construir e terminam na base
+for (const id of M.IDS) {
+  start(id);
+  let spots = 0;
+  for (let x = 40; x < 900; x += 40) for (let y = 40; y < 600; y += 40) if (!Z.validSpot(x, y)) spots++;
+  assert(spots > 40, id + ': espaço para torres (' + spots + ')');
+  for (const pts of M.MAPS[id].lanes) { const last = pts[pts.length - 1]; assert.deepStrictEqual(last[last.length - 1], [850, 320], id + ': chega à base'); }
+}
+
+// duas entradas: a horda alterna e os dois lados têm o mesmo comprimento
+start('bifurcacao');
+Z.dispatch({ type: 'wave' }); run(6);
+const ys = Z.zombies.filter(z => z.x < 150).map(z => z.y);
+assert(ys.some(y => y < 250) && ys.some(y => y > 390), 'entram pelo norte e pelo sul: ' + ys.map(y => y | 0));
+const a = {}, b = {};
+Z.pathPos(300, a, 0); Z.pathPos(300, b, 1);
+assert(Math.abs(a.x - b.x) < 1 && Math.abs(a.y + b.y - 640) < 2, 'entradas espelhadas');
+
+// portais: o zumbi some num ponto e aparece em outro
+start('fenda');
+const z = put('fenda', 0);
+let jump = 0, px = z.x, py = z.y;
+for (let d = 0; d < 1700; d += 4) { z.dist = d; z.place(); jump = Math.max(jump, Math.hypot(z.x - px, z.y - py)); px = z.x; py = z.y; }
+assert(jump > 150, 'há salto de portal: ' + jump);
+
+// gelo acelera e neve atrasa
+assert(M.speedAt('lagogelado', 240, 315) > 1.4 && M.speedAt('lagogelado', 700, 295) < 0.7 && M.speedAt('lagogelado', 100, 130) === 1);
+assert(M.speedAt('four', 240, 315) === 1, 'outros mapas não mudam');
+start('lagogelado');
+const walk = (x0) => { Z.zombies.length = 0; let d = 0; const q = {}; for (; d < 3000; d += 2) { Z.pathPos(d, q); if (Math.hypot(q.x - x0[0], q.y - x0[1]) < 3) break; } const w = put('lagogelado', d); const before = w.dist; run(0.5); return w.dist - before; };
+const onIce = walk([240, 300]), normal = walk([100, 130]), onSnow = walk([700, 280]);
+assert(onIce > normal * 1.4 && onSnow < normal * 0.7, 'velocidades: ' + [onIce, normal, onSnow].map(v => v.toFixed(1)));
+
+// plataforma de energia fortalece
+start('usina');
+const pad = M.MAPS.usina.pads[0];
+const on = Z.placeTower('gunner', pad[0], pad[1]), off = Z.placeTower('gunner', 200, 420);
+assert(on && off, 'dá para construir na plataforma e fora');
+assert(on.s.dmg > off.s.dmg * 1.25 && on.s.range > off.s.range * 1.15, 'bônus da plataforma');
+
+// enchente: na onda 3 a torre da baixada para; na onda 1 atira
+start('represa');
+const t = Z.placeTower('gunner', 240, 300);
+assert(t, 'torre na baixada');
+const shot = wave => {
+  Z.WM.reset(); Z.zombies.length = 0; Z.projs.length = 0;
+  Z.WM.state = 'active'; Z.WM.pending.push(wave); Z.WM.num = wave; Z.WM.total = 99; Z.WM.queue.push({ t: 1e9, type: 'common', wave });
+  const q = {}; let d = 0; for (; d < 3000; d += 2) { Z.pathPos(d, q); if (Math.hypot(q.x - 180, q.y - 300) < 3) break; }
+  const w = put('represa', d); w.speed = 0;
+  for (let i = 0; i < 120; i++) { w.dist = d; w.place(); Z.update(1 / 60); }
+  return 1e7 - w.hp;
+};
+assert(shot(1) > 0, 'onda comum: atira');
+assert(shot(3) === 0, 'enchente: torre desligada');
+
+// construções: torre não sobe em prédio, nem no alto do obstáculo
+start('four');
+const ob = Z.obstacles[0];
+assert(Z.validSpot(ob.x, ob.y - ob.r - ob.h + 12), 'topo do prédio recusa torre');
+for (const id of Object.keys(O.STRUCTURES)) {
+  start(id);
+  for (const [x0, y0, x1, y1] of O.STRUCTURES[id]) {
+    const x = Math.round((x0 + x1) / 2), y = Math.round((y0 + y1) / 2);
+    assert(Z.validSpot(x, y), id + ': construção em ' + x + ',' + y + ' recusa torre');
+  }
+}
+start('four');
+assert(Z.validSpot(60, 60), 'prédio do cenário recusa torre');
+Z.G.rules = 2;
+assert(!Z.validSpot(60, 60), 'partida antiga continua com a regra antiga');
+
+// cada mapa novo se repete igual com a mesma semente (salas online)
+for (const id of M.IDS) {
+  const play = () => { start(id, 1234); let n = 0; for (let x = 60; x < 800 && n < 6; x += 70) for (let y = 60; y < 580 && n < 6; y += 90) if (!Z.validSpot(x, y)) { Z.dispatch({ type: 'place', key: n % 2 ? 'minefactory' : 'gunner', x, y }); n++; } Z.dispatch({ type: 'wave' }); run(25); return Z.stateHash(); };
+  assert.strictEqual(play(), play(), id + ': determinístico');
+}
+console.log('Mecânicas OK: ' + M.IDS.length + ' mapas novos');

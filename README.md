@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Tower defense de sobrevivência contra hordas de infectados.</b><br>
-  26 torres especializadas · 3 linhas de evolução · 18 zonas de operação · Co-op de 2 a 4 jogadores · Funciona no PC, no celular e como app instalável.
+  26 torres especializadas · 3 linhas de evolução · 23 zonas de operação · Co-op de 2 a 4 jogadores · Funciona no PC, no celular e como app instalável.
 </p>
 
 <p align="center">
@@ -30,7 +30,17 @@
 
 ---
 
-## ✨ Novidades da v1.0.71
+## ✨ Novidades da v1.0.80
+
+- **Cinco mapas novos, cada um com uma mecânica:**
+  - *Avenida Bifurcada*: duas entradas, a horda se divide.
+  - *Fenda Dimensional*: os infectados atravessam portais.
+  - *Lago Congelado*: o gelo acelera, a neve funda atrasa.
+  - *Usina de Energia*: plataformas dão +30% de dano e +20% de alcance.
+  - *Represa Rompida*: a cada 3 ondas a baixada alaga e desliga as torres dali.
+- **Torres fora das construções:** não dá mais para colocar torre em cima de prédios, casas, fontes, contêineres ou obstáculos, nem na parte alta deles.
+
+## v1.0.71
 
 - **Mais 3D:** construções, casas e bases ganharam face lateral; torres e zumbis projetam sombra; a base final ficou maior; o obstáculo demolido desaba.
 - **Correções:** Ajustes, Manual e Laboratório não cortam mais o topo no celular, o título fica inteiro e o Manual explica os obstáculos.
