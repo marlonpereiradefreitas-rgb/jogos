@@ -30,7 +30,12 @@
 
 ---
 
-## ✨ Novidades da v1.0.70
+## ✨ Novidades da v1.0.71
+
+- **Mais 3D:** construções, casas e bases ganharam face lateral; torres e zumbis projetam sombra; a base final ficou maior; o obstáculo demolido desaba.
+- **Correções:** Ajustes, Manual e Laboratório não cortam mais o topo no celular, o título fica inteiro e o Manual explica os obstáculos.
+
+## v1.0.70
 
 - **Obstáculos de verdade:** 45 prédios, vagões, rochas, árvores gigantes e muralhas em 14 mapas. Ocupam o terreno e **tapam o tiro direto**. Toque para demolir com moedas.
 - **Quem atira por cima:** morteiros, minas, drones e torres ascendidas. Uma sombra vermelha mostra o que a torre não alcança.

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.71]
+
+- Face lateral no `block` e nos telhados, sombra projetada de torres e zumbis, base 14% maior, desabamento ao demolir.
+- Telas altas (`settingsScreen`, `aboutScreen`, `techScreen`, `endScreen`) com `safe center`.
+- Guia de barreiras do Bestiário e cartão no Manual atualizados; botão do instalador sem número de versão antigo.
+
 ## [1.0.70]
 
 - Novo módulo `modules/map-obstacles.js`: 45 obstáculos em 14 mapas (círculos e cápsulas), com arte 3D própria e entulho após demolir.

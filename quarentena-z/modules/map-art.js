@@ -460,8 +460,11 @@
     const block = (x, y, w, d, h, col, roof) => {
       path([x, y + d, x + w, y + d, x + w + h * .55, y + d - h * .1, x + w + h * .55, y - h * .1 + 4, x + w, y]); fill('rgba(6,10,18,.3)');
       poly([x, y + d - h, x + w, y + d - h, x + w, y + d, x, y + d], shade(col, -.3));
-      poly([x, y - h, x + w, y - h, x + w, y + d - h, x, y + d - h], roof || shade(col, .12));
-      rect(x + 1.5, y - h + 1.5, w - 3, 1.6, 'rgba(255,255,255,.3)');
+      // perspectiva oblíqua: face lateral sombreada e topo inclinado dão o volume
+      const s = Math.max(3, Math.min(11, h * .34, w * .24));
+      poly([x + w, y + d - h, x + w + s, y - h, x + w + s, y, x + w, y + d], shade(col, -.52));
+      poly([x + s, y - h, x + w + s, y - h, x + w, y + d - h, x, y + d - h], roof || shade(col, .12));
+      g.strokeStyle = 'rgba(255,255,255,.34)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + s + 1.5, y - h + 1.6); g.lineTo(x + w + s - 1.5, y - h + 1.6); g.stroke();
     };
     const cylinder = (x, y, r, h, col, top) => {
       shadow(x, y, r * 1.1, r * .7);
@@ -836,7 +839,7 @@
       g.beginPath(); g.ellipse(x, y, rx, h, 0, Math.PI, TAU); g.ellipse(x, y, rx, rx * .26, 0, 0, Math.PI); g.closePath(); g.fillStyle = gr; g.fill(); t.line(1.2);
       if (line) for (const k of [.35, .7]) { g.beginPath(); g.ellipse(x, y, rx * k, h, 0, Math.PI, TAU); t.line(1, line); }
     };
-    const roof = (x, y, w, h, col) => { t.poly([x, y, x + w / 2, y - h, x + w, y], col); t.poly([x + w / 2, y - h, x + w, y, x + w / 2, y], shade(col, -.3), false); };
+    const roof = (x, y, w, h, col) => { t.poly([x + w / 2, y - h, x + w / 2 + 9, y - h - 6, x + w + 9, y - 6, x + w, y], shade(col, -.48)); t.poly([x, y, x + w / 2, y - h, x + w, y], col); t.poly([x + w / 2, y - h, x + w, y, x + w / 2, y], shade(col, -.3), false); };
     const flag = (x, y, h, col) => { g.strokeStyle = '#dfe6f2'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.stroke(); t.poly([x, y - h, x + 18, y - h + 4, x + 14, y - h + 9, x + 18, y - h + 14, x, y - h + 12], col); };
 
     // pátio nobre: plataforma em dois degraus, filete dourado, pilares, estandartes e tapete de entrada
@@ -1014,7 +1017,12 @@
     roadTrim(g, env, th);
     scenery(g, env, th);
     gate(g, env);
+    // a base domina o fim da pista: um pouco maior e com sombra longa no chão
+    g.save();
+    for (let i = 5; i >= 1; i--) { g.fillStyle = 'rgba(2,6,18,.07)'; g.beginPath(); g.ellipse(892 + i * 9, 318 + i * 4, 92, 34, 0, 0, TAU); g.fill(); }
+    g.translate(902, 318); g.scale(1.14, 1.14); g.translate(-902, -318);
     fortress(g, env, th);
+    g.restore();
     lighting(g, env);
     // granulação fina: textura de foto em vez de cor chapada
     let n = 4321; const grain = () => (n = (n * 16807) % 2147483647) / 2147483647;

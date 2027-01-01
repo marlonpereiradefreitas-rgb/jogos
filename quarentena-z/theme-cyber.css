@@ -438,3 +438,6 @@ html body:not(.menu-mode) #towerPanel.obs:not(.hidden){height:auto!important;min
 body:not(.is-mobile):has(#towerPanel:not(.hidden)) #tacticalCallinBar{display:none!important}
 body.is-mobile:has(#towerPanel:not(.hidden)) #mobDock{display:none!important}
 html body:not(.is-mobile):not(.menu-mode) #hint{bottom:104px!important}
+
+/* telas mais altas que a janela: centraliza quando cabe, começa do topo quando não cabe (nada fica inalcançável) */
+#settingsScreen,#aboutScreen,#techScreen,#endScreen{align-items:safe center!important;justify-content:safe center!important}

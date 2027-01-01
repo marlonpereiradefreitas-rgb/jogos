@@ -3843,6 +3843,7 @@ function drawZombie(z){
     // Inclinação suave de voo planado
     ctx.rotate(0.14+Math.cos(G.simT*3.4+z.phase)*0.05);
   } else {
+    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(7*s,2*s,12*s,3.6*s,.2,0,6.283);ctx.fill();
     ctx.fillStyle='rgba(0,0,0,.36)';ctx.beginPath();ctx.ellipse(0,0,7.5*s,3*s,0,0,6.283);ctx.fill();
     ctx.scale(z.face*s,s);
     const bob=moving?Math.abs(Math.sin(tm))*1.6:0;
@@ -3943,6 +3944,18 @@ function drawDinoCompanion(t){
   ctx.restore();
 }
 
+/* sombra longa projetada para o lado: dá altura à torre sem mexer no desenho dela */
+let towerShade=null;
+function drawTowerShadow(t){
+  if(t.key==='drone')return;   // o drone voa e já tem a própria sombra
+  if(!towerShade){
+    towerShade=document.createElement('canvas');towerShade.width=160;towerShade.height=96;
+    const g=towerShade.getContext('2d');g.setTransform(2,0,0,2,0,0);g.fillStyle='rgba(3,8,20,.1)';
+    for(let i=1;i<=5;i++){g.beginPath();g.ellipse(24+i*5,18+i*2.4,21-i,12-i*.7,.25,0,6.283);g.fill();}
+  }
+  const z=towerZoom()*(t.paragon?1.4:1),sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(towerShade,t.x-22*z,t.y-10*z,80*z,48*z);ctx.imageSmoothingEnabled=sm;
+}
 function drawTower(t){
   // Se for Torre Direcional (dartgun), desenha linha de mira laser travada quando selecionada (ou sutil sempre)
   if(t.key==='dartgun'&&Number.isFinite(t.aimX)&&Number.isFinite(t.aimY)){
@@ -4038,15 +4051,16 @@ function drawProj(p){
 const OBCACHE={};
 function obstacleDist(ob,x,y){const o=window.QZ_OBSTACLES;return o?o.distance(ob,x,y):dist(ob.x,ob.y,x,y)-ob.r;}
 // cada obstáculo é desenhado uma vez e reaproveitado
-function obstacleSprite(ob){
+function obstacleSprite(ob,standing){
   const q=Math.max(1,Math.min(IS_MOBILE?1.75:2.5,Math.ceil((VIEW.scale||1)*(CANVAS_DPR||1)*4)/4));
-  const k=activeMap+'|'+ob.id+'|'+ob.kind+'|'+(ob.cleared?1:0)+'|'+q+'|'+G.rules;
+  const gone=ob.cleared&&!standing;
+  const k=activeMap+'|'+ob.id+'|'+ob.kind+'|'+(gone?1:0)+'|'+q+'|'+G.rules;
   let c=OBCACHE[k];
   if(!c){
     const O=window.QZ_OBSTACLES,b=O.bounds(ob);
     c=OBCACHE[k]=document.createElement('canvas');c.width=Math.ceil((b.left+b.right)*q);c.height=Math.ceil((b.top+b.bottom)*q);c.q=q;c.b=b;
     const g=c.getContext('2d');g.setTransform(q,0,0,q,b.left*q,b.top*q);
-    if(ob.cleared)O.drawCleared(g,ob);else{O.draw(g,ob);
+    if(gone)O.drawCleared(g,ob);else{O.draw(g,ob);
       // etiqueta de preço na base
       const rad=(ob.a||0)*Math.PI/180,ty=Math.abs(Math.sin(rad))*(ob.l||0)+ob.r*.86,txt='🧱 '+ob.cost+'●';
       g.font='bold 10px "Segoe UI",sans-serif';g.textAlign='center';g.textBaseline='middle';
@@ -4063,6 +4077,16 @@ function drawObstacles(){
   for(const ob of list){
     const img=obstacleSprite(ob),q=img.q,b=img.b;
     ctx.drawImage(img,ob.x-b.left,ob.y-b.top,img.width/q,img.height/q);
+    // logo após a demolição o obstáculo desaba: afunda, treme e some na poeira
+    const since=ob.cleared&&ob.fall?(performance.now()-ob.fall)/850:1;
+    if(since<1){
+      const up=obstacleSprite(ob,true),ub=up.b,k=1-since*since;
+      ctx.save();ctx.globalAlpha=Math.min(1,k*1.5);
+      ctx.translate(ob.x+Math.sin(since*46)*3*k,ob.y+ob.r*.6);ctx.scale(1+since*.08,Math.max(.08,k));
+      ctx.drawImage(up,-ub.left,-ub.top-ob.r*.6,up.width/up.q,up.height/up.q);ctx.restore();
+      for(let i=0;i<9;i++){const a=i*.7,d=(ob.r+(ob.l||0))*(.4+since*.9);
+        ctx.fillStyle='rgba(190,170,140,'+(.42*(1-since))+')';ctx.beginPath();ctx.arc(ob.x+Math.cos(a)*d,ob.y+Math.sin(a)*d*.55,8+since*16,0,6.283);ctx.fill();}
+    }
     if(G.selectedObs===ob&&!ob.cleared){
       ctx.strokeStyle='#fbbf24';ctx.lineWidth=2.5;ctx.setLineDash([7,5]);ctx.beginPath();
       const rad=(ob.a||0)*Math.PI/180,l=ob.l||0,r=ob.r+5;
@@ -4334,6 +4358,7 @@ function render(){
     drawLoSShadows(G.selected.x,G.selected.y,G.selected.s.range,G.selected);
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.strokeStyle='rgba(39,201,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,G.selected.s.range,0,6.283);ctx.fill();ctx.stroke();
   }
+  for(const t of towers)drawTowerShadow(t);
   for(const t of towers.length>1?towers.slice().sort((a,b)=>a.y-b.y):towers)drawTower(t);   // a de baixo cobre a de cima
   if(window.QZ_TOWER_ART&&window.QZ_TOWER_ART.frame)window.QZ_TOWER_ART.frame(1e9); // o limite vale só para o campo (menu e retratos ficam livres)
   if(G.selected){ctx.strokeStyle='#27c9ff';ctx.shadowColor='#27c9ff';ctx.shadowBlur=IS_MOBILE?0:10;ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,19,0,6.283);ctx.stroke();ctx.shadowBlur=0;}
@@ -4570,6 +4595,7 @@ function clearObstacle(id,remote){
     G.money-=ob.cost;
   }
   ob.cleared=true;
+  ob.fall=performance.now();
   if(G.selectedObs===ob)G.selectedObs=null;
   FX.blast(ob.x,ob.y,36);
   FX.popup(ob.x,ob.y-16,'TERRENO LIBERADO!','#4ade80',true);

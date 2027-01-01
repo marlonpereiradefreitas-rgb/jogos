@@ -18,10 +18,10 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.svg">
 <title>Quarentena Z — Tower Defense de Zumbis</title>
-<link rel="stylesheet" href="style.css?v=19.70">
-<link rel="stylesheet" href="theme-v19.css?v=19.70">
-<link rel="stylesheet" href="theme-cyber.css?v=19.70">
-<link rel="stylesheet" href="home.css?v=19.70">
+<link rel="stylesheet" href="style.css?v=19.71">
+<link rel="stylesheet" href="theme-v19.css?v=19.71">
+<link rel="stylesheet" href="theme-cyber.css?v=19.71">
+<link rel="stylesheet" href="home.css?v=19.71">
 </head>
 <body class="menu-mode">
 <div id="app">
@@ -448,6 +448,10 @@
               <b>⚡ Habilidades &amp; Suprimentos</b>
               <span>Peça Suprimentos a cada 5 min de partida e use habilidades ativas das torres.</span>
             </div>
+            <div class="about-tip">
+              <b>🧱 Obstáculos</b>
+              <span>Tapam o tiro direto e ocupam o terreno. Toque para demolir com moedas, ou ataque por cima com morteiros, minas e drones.</span>
+            </div>
           </div>
           <p class="about-note">Planeje sua economia, combine sinergias entre torres de controle e dano massivo e adapte sua estratégia a cada chefe.</p>
           <button id="btnAboutBack" class="menu-button btn-back-center">← VOLTAR AO INÍCIO</button>
@@ -703,7 +707,7 @@
     </div>
     <div class="install-modal-actions">
       <button type="button" id="btnInstallPwaNow" class="install-btn-primary">⬇ INSTALAR AGORA</button>
-      <a id="btnInstallWinExe" class="install-btn-secondary" href="https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest" target="_blank" rel="noopener noreferrer">🪟 BAIXAR PARA WINDOWS v1.0.28 (.EXE)</a>
+      <a id="btnInstallWinExe" class="install-btn-secondary" href="https://github.com/marlonpereiradefreitas-rgb/jogos/releases/latest" target="_blank" rel="noopener noreferrer">🪟 BAIXAR PARA WINDOWS (.EXE)</a>
       <button type="button" id="btnInstallLater" class="install-btn-ghost">AGORA NÃO</button>
     </div>
   </div>
@@ -974,12 +978,16 @@
     <div id="bestiaryBarriersPanel" class="coop-tab-panel hidden">
       <div class="bestiary-los-guide">
         <div class="blg-card">
-          <b>🎯 Bloqueio Geométrico de Linha de Visão (Estilo Sniper BTD6)</b>
-          <p>Pilares de concreto, vagões blindados, rochas e reatores bloqueiam a linha de tiro direta do <b>Sniper</b>, da <b>Metralhadora Direcional</b> e de armas balísticas rasas. Ao selecionar ou arrastar uma torre perto de uma barreira, a <b>Zona de Sombra (Visão Bloqueada)</b> é projetada em vermelho no mapa.</p>
+          <b>🎯 O que o obstáculo tapa</b>
+          <p>Prédios, vagões, rochas, árvores gigantes e muralhas bloqueiam <b>todo tiro direto</b>: balas, flechas, raios, chamas, veneno, pulsos de gelo e correntes elétricas. Ao escolher onde construir, a <b>sombra vermelha</b> no mapa mostra o que a torre não vai alcançar.</p>
         </div>
         <div class="blg-card">
-          <b>💰 Demolição Tática ou Contorno por Upgrade</b>
-          <p>Você pode <b>tocar/clicar na barreira durante a partida para demoli-la com Moedas</b>, liberando o campo de visão e o espaço de construção, ou adquirir melhorias de <b>Tier 4+ de Tecnologia/Óptica (Mira Térmica / Satélite / Perfuração Total / Ascensão)</b> para enxergar e disparar através das barreiras!</p>
+          <b>🚀 Quem passa por cima</b>
+          <p><b>Morteiro, Demolidor, Usina de Minas, Drone e Base de Suprimentos</b> não são bloqueados, nem as torres <b>ascendidas</b>. O Sniper e a Metralhadora Direcional também passam a partir do nível 4 das linhas 2 ou 3.</p>
+        </div>
+        <div class="blg-card">
+          <b>💰 Demolição</b>
+          <p><b>Toque no obstáculo</b> durante a partida para demoli-lo com moedas. Isso libera o terreno para construir e abre a linha de tiro.</p>
         </div>
       </div>
     </div>
@@ -1010,24 +1018,24 @@
 </div>
 
 <script src="modules/peerjs.min.js"></script>
-<script src="modules/security-vault.js?v=19.70"></script>
-<script src="modules/cloud-db.js?v=19.70"></script>
-<script src="modules/network-multiplayer.js?v=19.70"></script>
-<script src="modules/coop-system.js?v=19.70"></script>
-<script src="modules/coop-lockstep.js?v=19.70"></script>
-<script src="modules/object-pool.js?v=19.70"></script>
-<script src="modules/btd6-towers.js?v=19.70"></script>
-<script src="modules/btd6-ui.js?v=19.70"></script>
-<script src="modules/ascension-art.js?v=19.70"></script>
-<script src="modules/tower-art.js?v=19.70"></script>
-<script src="modules/map-art.js?v=19.70"></script>
-<script src="modules/map-obstacles.js?v=19.70"></script>
-<script src="modules/panel-art.js?v=19.70"></script>
-<script src="modules/field-art.js?v=19.70"></script>
-<script src="modules/attack-art.js?v=19.70"></script>
-<script src="modules/zombie-art.js?v=19.70"></script>
-<script src="modules/dino-art.js?v=19.70"></script>
-<script src="game.js?v=19.70"></script>
-<script src="modules/home-showcase.js?v=19.70"></script>
+<script src="modules/security-vault.js?v=19.71"></script>
+<script src="modules/cloud-db.js?v=19.71"></script>
+<script src="modules/network-multiplayer.js?v=19.71"></script>
+<script src="modules/coop-system.js?v=19.71"></script>
+<script src="modules/coop-lockstep.js?v=19.71"></script>
+<script src="modules/object-pool.js?v=19.71"></script>
+<script src="modules/btd6-towers.js?v=19.71"></script>
+<script src="modules/btd6-ui.js?v=19.71"></script>
+<script src="modules/ascension-art.js?v=19.71"></script>
+<script src="modules/tower-art.js?v=19.71"></script>
+<script src="modules/map-art.js?v=19.71"></script>
+<script src="modules/map-obstacles.js?v=19.71"></script>
+<script src="modules/panel-art.js?v=19.71"></script>
+<script src="modules/field-art.js?v=19.71"></script>
+<script src="modules/attack-art.js?v=19.71"></script>
+<script src="modules/zombie-art.js?v=19.71"></script>
+<script src="modules/dino-art.js?v=19.71"></script>
+<script src="game.js?v=19.71"></script>
+<script src="modules/home-showcase.js?v=19.71"></script>
 </body>
 </html>
