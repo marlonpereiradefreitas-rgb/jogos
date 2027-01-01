@@ -3893,6 +3893,17 @@ const TOWER_ACCENT={
 const PATH_SKIN_ACCENT=['#f97316','#38bdf8','#a855f7'];
 // torres desenhadas maiores que o espaço que ocupam: fáceis de ver e de tocar
 function towerZoom(){return IS_MOBILE?1.32:1.16;}
+function refreshShopIcons(){
+  const art=window.QZ_TOWER_ART;
+  if(!art||!art.clear)return;
+  art.clear();art.frame(1e9);
+  for(const k of TOWER_ORDER){
+    delete PORTRAIT_CACHE[k+'|2|-1|-1|0|0'];
+    UI.icons[k]=makeIcon(k);
+    const img=UI.cards[k]&&UI.cards[k].querySelector&&UI.cards[k].querySelector('.ticon');
+    if(img)img.src=UI.icons[k];
+  }
+}
 function drawTowerSprite(key,x,y,ang,rec,lvl,spec,tm,tw,pathIdx,tier,paragon,paths){
   const tr=tier||0;
   const pCol=(pathIdx>=0&&PATH_SKIN_ACCENT[pathIdx])?PATH_SKIN_ACCENT[pathIdx]:null;
@@ -4342,7 +4353,7 @@ function makeIcon(key,lvl,spec,pathIdx,tier,paragon){
   const lv=lvl||2, sp=spec!==undefined?spec:-1, pi=pathIdx!==undefined?pathIdx:-1, tr=tier||0, pg=paragon?1:0;
   const ck=key+'|'+lv+'|'+sp+'|'+pi+'|'+tr+'|'+pg;
   if(PORTRAIT_CACHE[ck])return PORTRAIT_CACHE[ck];
-  const c=document.createElement('canvas');c.width=c.height=128;const old=ctx;ctx=c.getContext('2d');ctx.scale(2,2);
+  const c=document.createElement('canvas');c.width=c.height=128;const old=ctx;ctx=c.getContext('2d',{willReadFrequently:true});ctx.scale(2,2);
   const ac=pg?'#fbbf24':(tr>=2&&pi>=0&&PATH_SKIN_ACCENT[pi])?PATH_SKIN_ACCENT[pi]:(TOWER_ACCENT[key]||'#38bdf8');
   const gr=ctx.createRadialGradient(32,34,4,32,34,29);
   gr.addColorStop(0,ac+(tr>=3||pg?'77':'55'));gr.addColorStop(1,ac+'00');
@@ -7891,7 +7902,10 @@ function init(){
     UI.preloadedAssets=window.QZ_BTD6_UI.preloadAllBtd6Assets(TOWER_ORDER);
   }
   SecurityGuard.lockDefinitions();
-  buildSidebar(); bindEvents(); fitCanvas(); Snd.syncMusic(); OnlineAPI.sync(); refreshInstallUI();
+  buildSidebar(); bindEvents(); fitCanvas(); Snd.syncMusic();
+  // Em alguns celulares um retrato sai vazio na abertura (ou some depois de trocar de app): redesenha.
+  setTimeout(refreshShopIcons,1200);
+  if(document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(refreshShopIcons,300);}); OnlineAPI.sync(); refreshInstallUI();
   // Registra o Service Worker (PWA offline) fora de inline script para manter CSP script-src 'self' e força atualização imediata
   try{
     if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){

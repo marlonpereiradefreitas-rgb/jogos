@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.62]
+
+- Co-op: sala do anfitrião refeita quando a conexão direta morre; mais tempo e novas tentativas para entrar; erro diferente para sala inexistente e rede que bloqueia; sala registrada no servidor próprio mesmo se ele estiver acordando. Novo teste `tools/e2e-servidor.js`.
+- Celular: duas colunas no lado esquerdo em telas de até 340px de altura; chip da sala fora da vida/moedas; poderes saem da frente do Cancelar.
+- Ícones da loja em canvas de memória e redesenhados após abrir e ao voltar ao jogo.
+
 ## [1.0.61]
 
 - Site: botão "Instalar no celular" na abertura, no menu e na seção de downloads.

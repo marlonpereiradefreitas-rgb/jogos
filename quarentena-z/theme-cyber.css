@@ -387,3 +387,35 @@ body.menu-mode #mobDock{display:none!important}
 @media (max-width:720px){:root{--rail-r:116px;--rail-l:62px}}
 /* o painel da torre para acima da faixa dos poderes */
 html body:not(.is-mobile) #towerPanel:not(.hidden){bottom:50px!important;max-height:calc(100% - 58px)!important}
+
+/* ===== celular deitado: sala online, cancelar e telas bem baixas ===== */
+@media (orientation:landscape){
+  html body.is-mobile:not(.menu-mode) #coopHudWidget{left:calc(var(--rail-l) + 6px + env(safe-area-inset-left))!important;top:3px!important;right:auto!important;bottom:auto!important;width:auto!important;min-width:0!important;max-width:min(300px,46vw)!important;max-height:calc(100vh - 8px)!important;overflow-y:auto!important}
+  html body.is-mobile:not(.menu-mode) #coopHudWidget .coop-hud-header{min-height:28px!important;padding:2px 8px!important;gap:6px!important;font-size:11px!important;white-space:nowrap}
+  html body.is-mobile:not(.menu-mode) #coopHudWidget .coop-hud-badge{font-size:0!important;padding:0!important;background:none!important;min-width:0!important}
+  html body.is-mobile:not(.menu-mode) #coopHudWidget .coop-hud-badge::first-letter{font-size:14px}
+  html body.is-mobile:not(.menu-mode) #coopHudWidget .coop-hud-sub{display:none!important}
+  html body.is-mobile:not(.menu-mode) #coopHudWidget #coopHudRoomCode{white-space:nowrap;font-size:11px!important}
+  /* escolhendo onde construir: os poderes saem da frente do botão Cancelar */
+  body.is-mobile:has(#btnCancel:not(.hidden)) #mobDock{display:none!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>label{overflow:hidden!important;flex-direction:row!important;display:flex!important;align-items:center!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>label input{flex:none!important;width:14px!important;height:14px!important;min-width:0!important;margin:0!important;position:static!important}
+}
+/* tela bem baixa (navegador dentro de outro app): lado esquerdo em duas colunas, sem um item por cima do outro */
+@media (orientation:landscape) and (max-height:340px){
+  :root{--rail-l:124px}
+  html body.is-mobile:not(.menu-mode) #topbar{display:grid!important;grid-template-columns:1fr 1fr!important;gap:3px!important}
+  html body.is-mobile:not(.menu-mode) #topbar .grp{grid-column:1/-1}
+  html body.is-mobile:not(.menu-mode) #topbar .grp:not(:has(#btnInGameHome,#btnInGameSettings)){display:none!important}
+  html body.is-mobile:not(.menu-mode) #topbar #btnInGameSettings,html body.is-mobile:not(.menu-mode) #topbar #btnInGameHome{min-height:28px!important;height:28px!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnNext{min-height:36px!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnMobCallins,html body.is-mobile:not(.menu-mode) #bottombar>#btnRestart{grid-column:auto!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>button{min-height:28px!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>label{min-height:22px!important}
+}
+@media (orientation:landscape){
+  html body.is-mobile:not(.menu-mode) #topbar #btnInGameSettings,html body.is-mobile:not(.menu-mode) #topbar #btnInGameHome{display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important}
+}
+@media (orientation:landscape) and (min-height:341px){
+  :root{--rail-l:80px}
+}

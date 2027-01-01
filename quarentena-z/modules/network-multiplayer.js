@@ -783,6 +783,7 @@
     if (p2pPingTimer) clearInterval(p2pPingTimer);
     p2pPingTimer = setInterval(() => {
       if (!activeRoom) return;
+      keepHostReachable();
       const pingMsg = { type: 'p2p_ping', _fromUid: myInstanceUid, clientTs: Date.now() };
       publishCloudRelay(pingMsg);
       if (activeRoom.mySlot === 0 && Array.isArray(activeRoom.players)) {
@@ -1045,7 +1046,7 @@
         resolve(val);
       };
 
-      const timeout = setTimeout(() => finish(null), 8000);
+      const timeout = setTimeout(() => finish(null), 15000);
 
       try {
         webrtcPeer = new Peer(null, {
@@ -1056,8 +1057,8 @@
           }
         });
 
-        webrtcPeer.on('open', () => {
-          if (resolved) return;
+        const dial = () => {
+          if (resolved || !webrtcPeer || webrtcPeer.destroyed) return;
           const conn = webrtcPeer.connect(targetPeerId, { reliable: true });
           webrtcConns.push(conn);
 
@@ -1077,6 +1078,7 @@
 
           conn.on('open', () => {
             sendJoinReq();
+            if (retryTimer) clearInterval(retryTimer);
             retryTimer = setInterval(sendJoinReq, 1400);
           });
 
@@ -1114,13 +1116,17 @@
           conn.on('close', () => {
             webrtcConns = webrtcConns.filter(c => c !== conn);
           });
-        });
+        };
+        webrtcPeer.on('open', () => { joinDiag.signal = true; dial(); });
 
         webrtcPeer.on('disconnected', () => {
           try { if (webrtcPeer && !webrtcPeer.destroyed) webrtcPeer.reconnect(); } catch (_) {}
         });
 
-        webrtcPeer.on('error', () => finish(null));
+        webrtcPeer.on('error', (err) => {
+          if (err && err.type === 'peer-unavailable') { joinDiag.unavailable = true; setTimeout(dial, 2000); return; }
+          finish(null);
+        });
       } catch (_) {
         finish(null);
       }
@@ -1159,12 +1165,21 @@
   // ==========================================================================
   // RECUPERAÇÃO AUTOMÁTICA AO VOLTAR DO WHATSAPP / SEGUNDO PLANO NO CELULAR
   // ==========================================================================
+  // Um Peer destruído nunca volta sozinho: sem isso o anfitrião ficava "invisível" para quem entrasse.
+  function keepHostReachable() {
+    if (joiningRoom || !activeRoom || activeRoom.mySlot !== 0 || typeof Peer === 'undefined') return;
+    try {
+      if (!webrtcPeer || webrtcPeer.destroyed) setupHostWebRTC(activeRoom.roomCode);
+      else if (webrtcPeer.disconnected) webrtcPeer.reconnect();
+    } catch (_) {}
+  }
+
   function reviveActiveTransports() {
     if (joiningRoom || !activeRoom || !activeRoom.roomCode) return;
     try {
       if (webrtcPeer && webrtcPeer.disconnected && !webrtcPeer.destroyed) {
         webrtcPeer.reconnect();
-      } else if (activeRoom.mySlot === 0 && !webrtcPeer && typeof Peer !== 'undefined') {
+      } else if (activeRoom.mySlot === 0 && (!webrtcPeer || webrtcPeer.destroyed) && typeof Peer !== 'undefined') {
         setupHostWebRTC(activeRoom.roomCode);
       }
     } catch (_) {}
@@ -1314,23 +1329,25 @@
     setupHostWebRTC(rCode);
 
     // Em paralelo, registra também no servidor dedicado se houver um online
-    let res = null;
-    try {
-      res = await apiReq('/api/mp/rooms', 'POST', {
-        name: o.name || ('Esquadrão ' + rCode),
-        roomCode: rCode,
-        mode: o.mode || 'coop',
-        division: o.division || 'sectors',
-        map: o.map || 'four',
-        diff: o.diff || 'normal',
-        seed: o.seed,
-        maxPlayers: n,
-        playerName: hostName,
-        isPublic: o.isPublic !== false
-      }, 1800);
-    } catch (_) {}
-
-    if (res && res.ok && res.room) {
+    const register = async (timeoutMs) => {
+      let res = null;
+      try {
+        res = await apiReq('/api/mp/rooms', 'POST', {
+          name: o.name || ('Esquadrão ' + rCode),
+          roomCode: rCode,
+          mode: o.mode || 'coop',
+          division: o.division || 'sectors',
+          map: o.map || 'four',
+          diff: o.diff || 'normal',
+          seed: o.seed,
+          maxPlayers: n,
+          playerName: hostName,
+          isPublic: o.isPublic !== false
+        }, timeoutMs);
+      } catch (_) {}
+      return res;
+    };
+    const adopt = (res) => {
       // Preserva aliados que já tenham entrado via Cloud Relay / WebRTC durante o request HTTP!
       const alreadyJoined = (activeRoom && Array.isArray(activeRoom.players))
         ? activeRoom.players.filter(p => p && p.slot > 0 && p.connected)
@@ -1351,6 +1368,19 @@
       attachToRoomSocket();
       emit('room_joined', activeRoom);
       return res;
+    };
+
+    const res = await register(1800);
+    if (res && res.ok && res.room) return adopt(res);
+
+    // Servidor dedicado ainda acordando: assim que responder, a sala é registrada nele também
+    if (res && res.networkError && !res.skippedDeadDefault) {
+      wakeServer().then(async (up) => {
+        const mine = () => activeRoom && activeRoom.mySlot === 0 && activeRoom.roomCode === rCode && isLocalVirtualMode && activeRoom.status === 'waiting';
+        if (!up || !up.ok || !mine()) return;
+        const later = await register(8000);
+        if (later && later.ok && later.room && mine()) adopt(later);
+      }).catch(() => {});
     }
 
     emit('room_joined', activeRoom);
@@ -1379,7 +1409,7 @@
         resolve(val);
       };
 
-      const timeout = setTimeout(() => finish(null), 8500);
+      const timeout = setTimeout(() => finish(null), 15000);
 
       const sendJoin = () => {
         if (resolved) return;
@@ -1435,7 +1465,10 @@
     }
   }
 
+  let joinDiag = { signal: false, unavailable: false };
+
   async function connectToRoom(o, code) {
+    joinDiag = { signal: false, unavailable: false };
     let deniedReason = '';
     const onDenied = (reason) => {
       if (reason) deniedReason = reason;
@@ -1501,7 +1534,7 @@
       roomId: o.roomId,
       roomCode: code,
       playerName: o.playerName || 'Comandante'
-    }, 2200).then(res => {
+    }, 8000).then(res => {
       if (res && res.ok && res.room) {
         isLocalVirtualMode = false;
         activeRoom = res.room;
@@ -1518,7 +1551,7 @@
     }).catch(() => null);
 
     // Retorna no instante em que QUALQUER transporte conectar, e NUNCA entra em deadlock se todos falharem!
-    const winner = await firstValidResult([relayPromise, p2pPromise, bcPromise, serverPromise], 9000);
+    const winner = await firstValidResult([relayPromise, p2pPromise, bcPromise, serverPromise], 16000);
     if (winner && winner.ok) {
       return winner;
     }
@@ -1531,9 +1564,13 @@
     if (deniedReason) {
       return { ok: false, error: deniedReason };
     }
+    // o serviço de salas achou o anfitrião, mas a ligação entre as duas redes não fechou
+    if (joinDiag.signal && !joinDiag.unavailable) {
+      return { ok: false, error: 'A sala ' + code + ' existe, mas as duas redes não deixaram conectar. Um de vocês troque de rede (Wi-Fi ou 4G) e tente de novo.' };
+    }
     return {
       ok: false,
-      error: 'Sala ' + code + ' não encontrada. Confira se o código foi digitado corretamente e se o Host está com o painel da sala aberto.'
+      error: 'Sala ' + code + ' não encontrada. Confira o código e peça para quem criou a sala deixar o jogo aberto na tela (fora do WhatsApp) enquanto você entra.'
     };
   }
 
@@ -1717,7 +1754,7 @@
     activeWakePromise = (async () => {
       try {
         const isLocal = srv.includes('localhost') || srv.includes('127.0.0.1') || srv.includes('192.168.') || srv.includes('10.') || srv.includes('172.');
-        const maxAttempts = isLocal ? 2 : (customServerUrl ? 6 : 2);
+        const maxAttempts = isLocal ? 2 : (customServerUrl ? 6 : 20);   // um servidor gratuito leva ~1 min para acordar
         const intervalMs = isLocal ? 700 : 1800;
         let attempt = 0;
         const startT = Date.now();
@@ -1770,8 +1807,8 @@
               break;
             }
           } catch (err) {
-            if (!customServerUrl && !isLocal) {
-              if (srv === DEFAULT_PROD_SERVER_URL && !(err && err.name === 'AbortError')) deadDefaultServer = true;
+            if (!customServerUrl && !isLocal && !(err && err.name === 'AbortError')) {
+              if (srv === DEFAULT_PROD_SERVER_URL) deadDefaultServer = true;
               break;
             }
           }

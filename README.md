@@ -30,7 +30,17 @@
 
 ---
 
-## ✨ Novidades da v1.0.61
+## ✨ Novidades da v1.0.62
+
+- **Salas online mais firmes:** quem cria a sala se reconecta sozinho, quem entra insiste por mais tempo e a mensagem de erro diz o motivo.
+- **Celular:** lado esquerdo reorganizado em telas baixas, botão Cancelar livre e ícones da loja refeitos quando saem vazios.
+
+### Servidor próprio (para jogar entre redes diferentes sem falhar)
+
+A conexão direta entre redes diferentes pode ser barrada pela operadora. O servidor incluído no projeto resolve isso e pode ser publicado de graça:
+[**Publicar o servidor no Render**](https://render.com/deploy?repo=https://github.com/marlonpereiradefreitas-rgb/jogos). Mantenha o nome `quarentena-z-online`; o jogo o usa sozinho.
+
+## v1.0.61
 
 - **Instalar no celular pelo site:** um toque no Android, passo a passo no iPhone.
 
