@@ -1,7 +1,7 @@
 {
   "name": "quarentena-z",
   "productName": "Quarentena Z",
-  "version": "1.0.57",
+  "version": "1.0.58",
   "author": "Quarentena Z Studio",
   "description": "Quarentena Z - tower defense de zumbis",
   "main": "electron/main.js",
@@ -11,8 +11,8 @@
     "web": "node server.js",
     "desktop": "electron .",
     "desktop:dev": "electron .",
-    "desktop:build": "electron-builder",
-    "dist": "electron-builder --win --dir",
+    "desktop:build": "electron-builder --win dir portable && node installer/build.js",
+    "dist": "electron-builder --win dir && node installer/build.js",
     "test:backend": "node tools/test-backend.js"
   },
   "engines": {
@@ -23,7 +23,8 @@
   },
   "devDependencies": {
     "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
+    "electron-builder": "^24.13.3",
+    "jpeg-js": "^0.4.4"
   },
   "build": {
     "appId": "com.seuestudio.quarentenaz",
@@ -34,7 +35,8 @@
       "game.js",
       "style.css",
       "theme-v19.css",
-      "theme-cyber.css", "home.css",
+      "theme-cyber.css",
+      "home.css",
       "manifest.webmanifest",
       "sw.js",
       "steam_appid.txt",
@@ -48,30 +50,30 @@
     "directories": {
       "output": "dist"
     },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": "always",
-      "createStartMenuShortcut": true,
-      "shortcutName": "Quarentena Z",
-      "runAfterFinish": true,
-      "include": "build/installer.nsh"
-    },
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "assets/icon.ico",
       "signAndEditExecutable": false
     },
     "linux": {
-      "target": ["AppImage", "zip"],
+      "target": [
+        "AppImage",
+        "zip"
+      ],
       "icon": "assets/icon.png"
     },
     "mac": {
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "icon": "assets/icon.png"
     }
   }

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.58]
+
+- Instalador do Windows refeito (`installer/`): interface própria em NSIS no lugar da padrão do electron-builder, com arte gerada a partir do jogo.
+- Atualiza sobre a instalação anterior (mesmo identificador), preserva o progresso e remove os restos do instalador antigo.
+- O release testa instalação e remoção no Windows antes de publicar.
+
 ## [1.0.57]
 
 - Ascensões redesenhadas (`modules/ascension-art.js`).

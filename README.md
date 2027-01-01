@@ -30,18 +30,11 @@
 
 ---
 
-## ✨ Novidades da v1.0.54
-- 📱 **Celular corrigido:** rolar a lista não constrói mais sem querer, a pista inteira fica visível e o painel da torre cabe na tela.
-- ⚖️ **Ascensões equilibradas:** as fracas ficaram úteis e a Estase deixou de dominar.
-- ☣️ **Bestiário ilustrado:** retrato de cada infectado e como derrotá-lo.
-- 💣 **Itens de campo novos:** minas, portais, barricadas e bombardeio.
-- 🗼 **Torres cyberpunk:** operadores e máquinas neon, com peças que aparecem a cada upgrade.
-- ◆ **Ascensões únicas:** 26 nomes, bônus e poderes diferentes, mostrados no painel da torre.
-- 🦖 **T-Rex de guerra:** novo dinossauro, maior e mais imponente, sem filhotes.
-- 🧟 **Infectados sombrios:** figuras esguias de olhos em brasa.
-- 🌕 **Nova tela inicial:** a cidade sitiada sob a lua de sangue.
+## ✨ Novidades da v1.0.58
 
-## Novidades da v1.0.57
+- **Instalador próprio do Quarentena Z:** janela sem a moldura do Windows, arte do jogo, cenas durante a cópia e desinstalador no mesmo estilo. Atualiza por cima da versão antiga e mantém o progresso salvo.
+
+## v1.0.57
 
 - **26 ascensões novas:** cada torre ascendida tem trono, silhueta e animação próprios.
 - **Mapas mais elegantes:** meio-fio lavrado, luminárias, medalhões, lagos ornamentados e bases maiores; santuário da Clareira refeito.
@@ -57,6 +50,17 @@
 - **Celular em tela cheia:** o mapa ocupa a tela toda, com comandos nas laterais e torres maiores.
 - **Menos lentidão** no celular.
 - **Painel de upgrades novo**, com cores, textura e emblema de cada mapa.
+
+## v1.0.54
+- 📱 **Celular corrigido:** rolar a lista não constrói mais sem querer, a pista inteira fica visível e o painel da torre cabe na tela.
+- ⚖️ **Ascensões equilibradas:** as fracas ficaram úteis e a Estase deixou de dominar.
+- ☣️ **Bestiário ilustrado:** retrato de cada infectado e como derrotá-lo.
+- 💣 **Itens de campo novos:** minas, portais, barricadas e bombardeio.
+- 🗼 **Torres cyberpunk:** operadores e máquinas neon, com peças que aparecem a cada upgrade.
+- ◆ **Ascensões únicas:** 26 nomes, bônus e poderes diferentes, mostrados no painel da torre.
+- 🦖 **T-Rex de guerra:** novo dinossauro, maior e mais imponente, sem filhotes.
+- 🧟 **Infectados sombrios:** figuras esguias de olhos em brasa.
+- 🌕 **Nova tela inicial:** a cidade sitiada sob a lua de sangue.
 
 ## Novidades da v1.0.29
 
