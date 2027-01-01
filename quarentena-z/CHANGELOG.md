@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.56]
+
+- Painel da torre: faixa ilustrada, retrato no cenário, enfeites e ficha do setor próprios de cada mapa (`modules/panel-art.js`).
+- Partículas do ambiente na faixa (só no PC).
+
 ## [1.0.55]
 
 - Celular deitado: mapa em tela cheia, comandos em trilhos laterais, torres desenhadas maiores e área de toque maior.

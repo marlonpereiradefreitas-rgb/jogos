@@ -41,7 +41,12 @@
 - 🧟 **Infectados sombrios:** figuras esguias de olhos em brasa.
 - 🌕 **Nova tela inicial:** a cidade sitiada sob a lua de sangue.
 
-## Novidades da v1.0.55
+## Novidades da v1.0.56
+
+- **Painel da torre redesenhado:** cada um dos 18 mapas tem cena ilustrada, enfeites, partículas e ficha do setor.
+- A torre aparece no cenário do mapa em que está.
+
+## v1.0.55
 
 - **Celular em tela cheia:** o mapa ocupa a tela toda, com comandos nas laterais e torres maiores.
 - **Menos lentidão** no celular.

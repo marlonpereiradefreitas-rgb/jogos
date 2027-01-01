@@ -312,3 +312,43 @@ html body.is-mobile #towerPanel .tp-stat{padding:2px 5px!important}
 html body.is-mobile #towerPanel .tp-prio{margin:4px 0!important}
 html body.is-mobile #towerPanel .tp-prio button{min-height:28px!important;height:28px!important;padding:0!important}
 html body #towerPanel:not(.collapsed)::before{background:linear-gradient(90deg,color-mix(in srgb,var(--tm-dark) 55%,#05080d),color-mix(in srgb,var(--tm-light) 42%,#05080d),color-mix(in srgb,var(--tm-dark) 55%,#05080d))}
+
+/* ===== Painel da torre: cena, enfeites e ficha de cada mapa ===== */
+:root{--tm-scene:none;--tm-hang:none;--tm-dots:none}
+/* faixa ilustrada com o nome do mapa */
+html body #towerPanel:not(.collapsed)::before{content:var(--tm-emblem) "  " var(--tm-name);display:flex!important;align-items:flex-start;justify-content:center;flex:none;height:92px;box-sizing:border-box;margin:-4px -4px 4px!important;padding:7px 10px!important;border-radius:11px 11px 6px 6px;border-bottom:0;font-size:11px!important;letter-spacing:1.6px;text-shadow:0 1px 3px #000,0 0 8px #000;
+  background-image:var(--tm-hang),linear-gradient(180deg,rgba(0,0,0,.66),transparent 36%),var(--tm-dots),var(--tm-scene)!important;
+  background-repeat:repeat-x,no-repeat,repeat,no-repeat!important;background-position:0 100%,0 0,0 0,center bottom!important;background-size:60px 16px,100% 100%,90px 90px,cover!important;background-color:var(--tm-dark)!important}
+/* retrato: a torre no cenário do mapa */
+html body #towerPanel .tp-portrait-showcase{padding:0 0 7px!important;gap:2px 6px!important;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--tm-dark) 55%,#080c13),#0a0e16)!important;border:2px solid color-mix(in srgb,var(--tm-accent) 55%,#000)!important;box-shadow:0 4px 0 rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.08)!important}
+html body #towerPanel .tp-portrait-wrap{height:132px!important;border:0!important;border-bottom:2px solid var(--tm-accent)!important;border-radius:0!important;box-shadow:none!important;background:linear-gradient(180deg,transparent 60%,rgba(0,0,0,.45)),var(--tm-scene) center bottom/cover no-repeat,var(--tm-dark)!important}
+html body #towerPanel .tp-portrait-wrap img{width:100%!important;height:128px!important;filter:drop-shadow(0 4px 6px rgba(0,0,0,.65))}
+html body #towerPanel .tp-title-col{text-align:center;padding:2px 8px 0}
+html body #towerPanel .tp-title-col .nm{font-size:16px!important;letter-spacing:1.5px}
+html body #towerPanel .tp-title-col .nm::after{content:'';display:block;height:2px;margin:3px auto 2px;width:74%;background:linear-gradient(90deg,transparent,var(--tm-accent),transparent)}
+html body #towerPanel .tp-head.btd6-head{justify-content:center!important;padding:0 6px!important;background:none!important;border:0!important}
+/* linhas de upgrade com o enfeite do mapa no topo */
+html body #towerPanel .btd6-path-row,html body #towerPanel .btd6-path-row:nth-child(n){position:relative;padding-top:14px!important;overflow:hidden}
+html body #towerPanel .btd6-path-row::before{content:'';position:absolute;left:0;right:0;top:0;height:11px;background:var(--tm-hang) repeat-x 0 0/42px 11px;opacity:.85;pointer-events:none}
+/* ficha do setor */
+html body #towerPanel .tp-sector{flex:none;display:grid;gap:3px;margin-top:8px;padding:0 10px 10px;border-radius:12px;border:2px solid color-mix(in srgb,var(--tm-accent) 45%,#000);overflow:hidden;background:linear-gradient(180deg,rgba(6,9,15,.94) 38%,rgba(6,9,15,.62)),var(--tm-scene) center bottom/cover no-repeat,var(--tm-dark)}
+html body #towerPanel .tp-sector em{display:block;margin:0 -10px 4px;padding:5px 10px 14px;font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:2px;text-transform:uppercase;text-align:center;color:var(--tm-accent);background:var(--tm-hang) repeat-x 0 100%/42px 11px,rgba(0,0,0,.4)}
+html body #towerPanel .tp-sector span{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px dashed rgba(255,255,255,.16);padding-bottom:2px}
+html body #towerPanel .tp-sector small{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#aab6c8}
+html body #towerPanel .tp-sector b{font-size:11px;color:#fff;text-align:right;text-shadow:0 1px 2px #000}
+/* partículas do ambiente, só no PC */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  html body:not(.is-mobile) #towerPanel:not(.collapsed)::before{animation:tm-fall 7s linear infinite}
+  html body[data-map-air="up"]:not(.is-mobile) #towerPanel:not(.collapsed)::before{animation-name:tm-rise}
+}
+@keyframes tm-fall{from{background-position:0 100%,0 0,0 0,center bottom}to{background-position:0 100%,0 0,0 90px,center bottom}}
+@keyframes tm-rise{from{background-position:0 100%,0 0,0 90px,center bottom}to{background-position:0 100%,0 0,0 0,center bottom}}
+/* celular: tudo mais baixo, para os botões de compra aparecerem logo */
+html body.is-mobile #towerPanel:not(.collapsed)::before{height:46px;padding:5px 8px!important;margin:-2px -2px 3px!important;font-size:9.5px!important;background-size:48px 12px,100% 100%,90px 90px,cover!important}
+html body.is-mobile #towerPanel .tp-portrait-showcase{padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+html body.is-mobile #towerPanel .tp-portrait-wrap{display:none!important}
+html body.is-mobile #towerPanel .tp-title-col{text-align:left;padding:0}
+html body.is-mobile #towerPanel .tp-title-col .nm::after{display:none}
+html body #towerPanel{background-image:var(--tm-tex),linear-gradient(180deg,color-mix(in srgb,var(--tm-dark) 46%,#090d15),color-mix(in srgb,var(--tm-dark) 20%,#090d15) 340px)!important}
+body[data-map-style="arctic"]{--tm-tex:radial-gradient(circle,rgba(255,255,255,.16) 0 1.4px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.1) 0 1px,transparent 1.6px)}
+html body.is-mobile #towerPanel:not(.collapsed)::before{height:56px;background-position:0 100%,0 0,0 0,center 72%!important}

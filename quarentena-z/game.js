@@ -994,6 +994,14 @@ function applyMapTheme(){
   st.setProperty('--tm-edge',th.road[1]);st.setProperty('--tm-accent',th.mark);
   st.setProperty('--tm-emblem','"'+(MAP_EMBLEM[activeMap]||'◆')+'"');
   st.setProperty('--tm-name','"'+((MAPS[activeMap]||{}).name||'')+'"');
+  const art=window.QZ_PANEL_ART&&window.QZ_PANEL_ART.get(activeMap);
+  if(art){st.setProperty('--tm-scene',art.scene);st.setProperty('--tm-hang',art.hang);st.setProperty('--tm-dots',art.dots);document.body.dataset.mapAir=art.rising?'up':'down';}
+}
+// ficha do setor: o ambiente do mapa atual, no pé do painel da torre
+function sectorCard(){
+  const art=window.QZ_PANEL_ART&&window.QZ_PANEL_ART.get(activeMap);if(!art)return '';
+  const row=(k,v)=>'<span><small>'+k+'</small><b>'+v+'</b></span>';
+  return '<div class="tp-sector"><em>Ficha do setor</em>'+row('Terreno',art.terrain)+row('Clima',art.climate)+row('Marco',art.landmark)+'</div>';
 }
 function difficultySettings(){return ({easy:{hp:.85,speed:.92,reward:1.12},normal:{hp:1.08,speed:1.03,reward:.96},hard:{hp:1.48,speed:1.16,reward:1.05},apocalypse:{hp:2.05,speed:1.32,reward:1.15}})[activeDifficulty]||{hp:1.08,speed:1.03,reward:.96};}
 
@@ -4350,16 +4358,10 @@ function getTowerPortrait(t){
   const c=document.createElement('canvas');c.width=240;c.height=168;const old=ctx;ctx=c.getContext('2d');ctx.scale(2,2);
   const ac=pg?'#fbbf24':(tr>=2&&pi>=0&&PATH_SKIN_ACCENT[pi])?PATH_SKIN_ACCENT[pi]:(TOWER_ACCENT[key]||'#38bdf8');
   // Fundo tático da moldura do retrato estilo BTD6
-  const bg=ctx.createLinearGradient(0,0,120,84);
-  bg.addColorStop(0,'#090e1a');bg.addColorStop(0.55,'#111c30');bg.addColorStop(1,'#090d16');
-  ctx.fillStyle=bg;ctx.fillRect(0,0,120,84);
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse((key==='dino'||key==='minefactory')?40:60,72,25,7,0,0,6.283);ctx.fill();
   const gr=ctx.createRadialGradient(46,44,4,46,44,44);
   gr.addColorStop(0,ac+(tr>=3||pg?'66':'44'));gr.addColorStop(1,ac+'00');
   ctx.fillStyle=gr;ctx.fillRect(0,0,120,84);
-  // Grade tecnológica sutil de fundo
-  ctx.strokeStyle='rgba(148,163,184,0.1)';ctx.lineWidth=1;
-  for(let gx=16;gx<120;gx+=20){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,84);ctx.stroke();}
-  for(let gy=16;gy<84;gy+=20){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(120,gy);ctx.stroke();}
   // Halo de evolução da torre
   if(tr>0||pg){
     ctx.strokeStyle=ac;ctx.lineWidth=pg?2.6:(tr>=4?2:1.4);
@@ -4370,7 +4372,7 @@ function getTowerPortrait(t){
     }
   }
   const hasCompanion=(key==='dino'||key==='minefactory');
-  ctx.save();ctx.translate(hasCompanion?38:60,57);ctx.scale(1.45,1.45);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
+  ctx.save();ctx.translate(hasCompanion?38:60,64);ctx.scale(1.2/towerZoom(),1.2/towerZoom());drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
   // No Domador Jurássico, o T-Rex aparece ao lado da torre dentro do retrato
   if(key==='dino'&&window.QZ_DINO_ART){
     ctx.save();ctx.translate(84,66);ctx.scale(.72,.72);ctx.imageSmoothingEnabled=true;
@@ -4942,6 +4944,7 @@ function refreshPanel(){
     
     h+='<div class="tp-ally-sell-notice">🛡️ Torre sob comando de '+escHtml(allyName)+' (protegida contra venda e alterações de outros jogadores)</div>';
   }
+  h+=sectorCard();
   h+='</div>';
   p.innerHTML=h;
 }
