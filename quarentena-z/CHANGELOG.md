@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.55]
+
+- Celular deitado: mapa em tela cheia, comandos em trilhos laterais, torres desenhadas maiores e área de toque maior.
+- Celular: sprites de zumbis e torres no tamanho da tela, sem desfoque sobre o jogo, menos leituras de layout por quadro.
+- Painel de upgrades com tema por mapa (cores, textura e emblema).
+- O cenário do mapa vai até as bordas; um contorno marca a área de construção.
+
 ## [v1.0.54] — 2026-12-31
 
 ### Correções no celular

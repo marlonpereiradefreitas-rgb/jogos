@@ -11,7 +11,8 @@
   const TAU = Math.PI * 2;
   const K = 0.74;            // achatamento do chão (perspectiva)
   const OUT = '#141b26';     // contorno
-  const ANG_STEPS = 36;
+  // no celular, menos ângulos: cada ângulo novo é uma imagem a mais para gerar no meio da partida
+  const ANG_STEPS = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 16 : 36;
   const BOX = { w: 112, h: 124, ox: 56, oy: 86 }; // área do sprite em unidades do jogo
   const cache = new Map();
   const MAX_CACHE = 420;
@@ -977,7 +978,7 @@
   window.QZ_TOWER_ART = {
     draw,
     keys: Object.keys(DEFS),
-    setScale(s) { const v = Math.max(2, Math.min(3, s)); if (v !== spriteScale) { spriteScale = v; cache.clear(); } },
+    setScale(s) { const v = Math.max((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 1.5 : 2, Math.min(3, s)); if (v !== spriteScale) { spriteScale = v; cache.clear(); } },
     clear() { cache.clear(); }
   };
 })();

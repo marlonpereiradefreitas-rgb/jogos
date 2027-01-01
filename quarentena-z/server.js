@@ -701,7 +701,7 @@ async function handleApi(req, res, urlObj) {
     sendJson(req, res, 200, {
       status: 'ok',
       service: 'Quarentena Z Server',
-      version: '1.0.54',
+      version: '1.0.55',
       uptime: Math.floor(process.uptime()),
       roomsCount: Object.keys(DB.mpRooms || {}).length,
       port: PORT,

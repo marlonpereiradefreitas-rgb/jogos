@@ -198,3 +198,117 @@ body.is-mobile #toast{max-width:56vw!important}
 @media (max-height:520px) and (max-width:760px){
   html body.is-mobile #startScreen #btnCoopFromStart,html body.is-mobile #startScreen .map-nav button{padding-left:8px!important;padding-right:8px!important;letter-spacing:0!important;font-size:10px!important}
 }
+
+/* ===== Celular deitado: mapa em tela cheia, comandos nas laterais (estilo defesa de torres) ===== */
+:root{--rail-l:66px;--rail-r:76px}
+@media (orientation:landscape){
+  /* sem desfoque nem filtro sobre o jogo: é o que mais pesa no celular */
+  html body.is-mobile *:not(#_a):not(#_b),html body.is-mobile *:not(#_a):not(#_b)::before{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  body.is-mobile #sidebar .ticon,body.is-mobile #sidebar .tcard{filter:none!important}
+  body.is-mobile #game,body.is-mobile #bgCanvas{filter:none!important}
+
+  /* trilho esquerdo: situação em cima, comandos embaixo */
+  html body.is-mobile:not(.menu-mode) #topbar{position:fixed!important;left:env(safe-area-inset-left)!important;top:3px!important;right:auto!important;bottom:auto!important;width:var(--rail-l)!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important;padding:0 3px!important;background:none!important;border:0!important;box-shadow:none!important}
+  html body.is-mobile:not(.menu-mode) #topbar .life-hud,html body.is-mobile:not(.menu-mode) #topbar .hud-mod{width:100%!important;height:26px!important;min-width:0!important;margin:0!important;padding:0 4px!important;justify-content:flex-start!important}
+  body.is-mobile:not(.menu-mode) #topbar .spacer{display:none!important}
+  body.is-mobile:not(.menu-mode) #topbar .grp{display:flex!important;gap:3px!important;width:100%}
+  body.is-mobile:not(.menu-mode) #topbar .grp .spd,body.is-mobile:not(.menu-mode) #topbar #btnPause,body.is-mobile:not(.menu-mode) #topbar #btnMute,body.is-mobile:not(.menu-mode) #topbar #vol{display:none!important}
+  html body.is-mobile:not(.menu-mode) #topbar #btnInGameSettings,html body.is-mobile:not(.menu-mode) #topbar #btnInGameHome{flex:1;min-width:0!important;min-height:30px!important;padding:0!important;font-size:0!important}
+  body.is-mobile #btnInGameSettings::before{content:'⚙';font-size:16px}
+  body.is-mobile #btnInGameHome::before{content:'⌂';font-size:17px}
+
+  html body.is-mobile:not(.menu-mode) #bottombar{position:fixed!important;left:env(safe-area-inset-left)!important;bottom:3px!important;right:auto!important;top:auto!important;width:var(--rail-l)!important;height:auto!important;max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:3px!important;padding:0 3px!important;background:none!important;border:0!important;box-shadow:none!important;transform:none!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>button,html body.is-mobile:not(.menu-mode) #bottombar>label{width:100%!important;min-width:0!important;margin:0!important;padding:2px!important;min-height:30px!important;font-size:10px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.1!important;justify-content:center!important;text-align:center!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnNext{min-height:46px!important;font-size:11px!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>label{min-height:22px!important;gap:2px!important;background:rgba(9,14,24,.85)!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnRestart{min-height:24px!important}
+  body.is-mobile:not(.menu-mode) #bottombar #progress{display:none!important}
+  /* habilidades das torres: faixa flutuante embaixo, entre os trilhos */
+  html body.is-mobile:not(.menu-mode) #bottombar #quickAbilityBar:not(:empty){position:fixed!important;left:calc(var(--rail-l) + 6px)!important;right:auto!important;bottom:4px!important;top:auto!important;max-width:calc(100vw - var(--rail-l) - var(--rail-r) - 16px)!important;width:auto!important;display:flex!important;gap:4px!important;overflow-x:auto!important;z-index:41}
+  body.is-mobile:has(#towerPanel:not(.hidden)) #quickAbilityBar,body.is-mobile:has(#tacticalCallinBar.open) #quickAbilityBar{display:none!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnCancel:not(.hidden){position:fixed!important;left:50%!important;bottom:6px!important;transform:translateX(-50%);width:auto!important;padding:4px 18px!important;z-index:60}
+
+  /* trilho direito: a loja de torres sempre à mão */
+  html body.is-mobile:not(.menu-mode) #sidebar{position:fixed!important;top:0!important;right:env(safe-area-inset-right)!important;bottom:0!important;left:auto!important;width:var(--rail-r)!important;max-width:var(--rail-r)!important;height:auto!important;transform:none!important;z-index:40!important;padding:3px!important;display:flex!important;flex-direction:column!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;background:rgba(8,12,20,.84)!important;box-shadow:none!important}
+  body.is-mobile:not(.menu-mode) #sidebar .sidebar-mobile-header,body.is-mobile:not(.menu-mode) #sidebar h3,body.is-mobile:not(.menu-mode) #btnToggleSidebar,body.is-mobile:not(.menu-mode) #sidebarBackdrop,body.is-mobile:not(.menu-mode) #sidebar .tbadge,body.is-mobile:not(.menu-mode) #sidebar .hk{display:none!important}
+  html body.is-mobile:not(.menu-mode) #sidebar #towerList,html body.is-mobile:not(.menu-mode) #sidebar #supportList{display:flex!important;flex-direction:column!important;gap:3px!important;flex:none!important}
+  html body.is-mobile:not(.menu-mode) #sidebar .tcard{width:100%!important;flex:none!important;min-height:62px!important;padding:2px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important}
+  html body.is-mobile:not(.menu-mode) #sidebar .tcard .ticon{width:66px!important;height:46px!important;max-width:66px!important;max-height:46px!important;object-fit:contain;border:0!important;background:none!important;box-shadow:none!important;padding:0!important}
+  html body.is-mobile:not(.menu-mode) #sidebar .tcard .tname{display:none!important}
+
+  /* janelas que ficam entre os trilhos */
+  html body.is-mobile:not(.menu-mode) #towerPanel:not(.hidden){top:4px!important;bottom:4px!important;right:calc(var(--rail-r) + 4px + env(safe-area-inset-right))!important;width:min(290px,42vw)!important}
+  body.is-mobile:not(.menu-mode) #hint{bottom:44px!important}
+  body.is-mobile:not(.menu-mode) #toast{top:6px!important;max-width:44vw!important}
+  html body.is-mobile:not(.menu-mode) #tacticalCallinBar.open{left:calc(var(--rail-l) + 6px)!important;right:auto!important;bottom:6px!important;transform:none!important}
+}
+body.is-mobile:has(#endScreen:not(.hidden)) #sidebar{display:none!important}
+@media (orientation:landscape){
+  /* comandos em duas colunas para caber em telas baixas */
+  html body.is-mobile:not(.menu-mode) #bottombar{display:grid!important;grid-template-columns:1fr 1fr!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnNext,html body.is-mobile:not(.menu-mode) #bottombar>label,html body.is-mobile:not(.menu-mode) #bottombar>#btnMobCallins,html body.is-mobile:not(.menu-mode) #bottombar>#btnRestart{grid-column:1/-1}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnNext{min-height:40px!important}
+  html body.is-mobile:not(.menu-mode) #topbar .life-hud,html body.is-mobile:not(.menu-mode) #topbar .hud-mod{height:24px!important}
+  /* o painel abre do lado oposto ao da torre, sem cobrir os trilhos */
+  html body.is-mobile:not(.menu-mode) #towerPanel.pl:not(.hidden){right:auto!important;left:calc(var(--rail-l) + 4px + env(safe-area-inset-left))!important}
+}
+@media (orientation:landscape){
+  html body.is-mobile:not(.menu-mode) #bottombar>.hidden{display:none!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnNext{max-height:none!important;overflow:visible!important}
+}
+@media (orientation:landscape){
+  body.is-mobile:not(.menu-mode) #bottombar>#btnNext::before,body.is-mobile:not(.menu-mode) #bottombar>#btnNext::after{display:none!important}
+  html body.is-mobile:not(.menu-mode) #bottombar>#btnNext{display:block!important;height:auto!important;line-height:1.2!important;animation:none!important;clip-path:none!important}
+}
+
+/* ===== Painel de upgrades: moldura, cores, textura e emblema de cada mapa ===== */
+:root{--tm-dark:#2c3440;--tm-mid:#3d4754;--tm-light:#5a6472;--tm-edge:#c9ced6;--tm-accent:#f6c945;--tm-emblem:'◆';--tm-name:'';--tm-tex:linear-gradient(transparent,transparent);--tm-texsize:auto}
+/* texturas por ambiente */
+body[data-map-style="urban"],body[data-map-style="highway"]{--tm-tex:repeating-linear-gradient(90deg,transparent 0 22px,rgba(255,255,255,.07) 22px 24px),repeating-linear-gradient(0deg,transparent 0 22px,rgba(0,0,0,.16) 22px 24px)}
+body[data-map-style="suburb"]{--tm-tex:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 12px,rgba(0,0,0,.14) 12px 14px)}
+body[data-map-style="dirt"],body[data-map-style="boardwalk"]{--tm-tex:repeating-linear-gradient(0deg,rgba(124,82,46,.34) 0 15px,rgba(0,0,0,.4) 15px 17px),repeating-linear-gradient(92deg,transparent 0 9px,rgba(0,0,0,.1) 9px 11px)}
+body[data-map-style="cobble"],body[data-map-style="crypt"]{--tm-tex:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,.08) 0 42%,rgba(0,0,0,.28) 60%,transparent 62%);--tm-texsize:26px 18px}
+body[data-map-style="hazard"]{--tm-tex:repeating-linear-gradient(45deg,transparent 0 16px,rgba(250,204,21,.09) 16px 32px)}
+body[data-map-style="rails"]{--tm-tex:repeating-linear-gradient(0deg,transparent 0 13px,rgba(0,0,0,.34) 13px 19px),linear-gradient(90deg,transparent 10%,rgba(255,255,255,.14) 10% 12%,transparent 12% 88%,rgba(255,255,255,.14) 88% 90%,transparent 90%)}
+body[data-map-style="viaduct"],body[data-map-style="dock"]{--tm-tex:radial-gradient(circle at 50% 100%,transparent 9px,rgba(255,255,255,.1) 10px 11px,transparent 12px);--tm-texsize:28px 16px}
+body[data-map-style="arctic"]{--tm-tex:radial-gradient(circle,rgba(255,255,255,.34) 0 1.4px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.2) 0 1px,transparent 1.6px);--tm-texsize:23px 29px,17px 19px}
+body[data-map-style="trench"]{--tm-tex:repeating-linear-gradient(28deg,transparent 0 18px,rgba(0,0,0,.24) 18px 30px,transparent 30px 41px,rgba(214,195,156,.1) 41px 52px)}
+body[data-map-style="forge"],body[data-map-style="lava"]{--tm-tex:repeating-linear-gradient(118deg,transparent 0 24px,rgba(249,115,22,.17) 24px 26px),repeating-linear-gradient(62deg,transparent 0 37px,rgba(253,224,71,.09) 37px 38px)}
+body[data-map-style="circuit"]{--tm-tex:linear-gradient(90deg,rgba(43,227,161,.12) 1px,transparent 1px),linear-gradient(rgba(43,227,161,.12) 1px,transparent 1px);--tm-texsize:18px 18px}
+
+html body #towerPanel{background-color:#0d121b!important;background-image:linear-gradient(180deg,color-mix(in srgb,var(--tm-dark) 70%,transparent),rgba(9,13,21,.96) 240px),var(--tm-tex)!important;background-size:auto,var(--tm-texsize)!important;border:3px solid var(--tm-light)!important;border-radius:16px!important;box-shadow:0 0 0 2px #05080d,0 14px 34px rgba(0,0,0,.6),inset 0 0 0 1px color-mix(in srgb,var(--tm-accent) 45%,transparent)!important;color:#f3f6fb}
+/* faixa com o nome do mapa */
+html body #towerPanel:not(.collapsed)::before{content:var(--tm-emblem) "  " var(--tm-name);display:block;flex:none;margin:-2px -2px 6px;padding:5px 10px;border-radius:10px;font-size:10px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;text-align:center;color:#fff;text-shadow:0 1px 2px #000;background:linear-gradient(90deg,var(--tm-dark),var(--tm-light),var(--tm-dark));border-bottom:2px solid var(--tm-accent)}
+html body #towerPanel .tp-portrait-showcase{background:radial-gradient(ellipse at 50% 20%,color-mix(in srgb,var(--tm-light) 75%,transparent),transparent 72%)!important;border:1px solid color-mix(in srgb,var(--tm-accent) 40%,transparent)!important;border-radius:12px!important}
+html body #towerPanel .tp-portrait-wrap{background:radial-gradient(circle at 50% 70%,var(--tm-light),var(--tm-dark) 70%)!important;border-color:var(--tm-accent)!important;border-radius:10px!important}
+html body #towerPanel .nm{color:#fff!important;text-shadow:0 2px 0 rgba(0,0,0,.6)!important}
+html body #towerPanel .tp-head .lv,html body #towerPanel .tp-lbl{color:var(--tm-accent)!important}
+html body #towerPanel .tp-lbl{display:flex;align-items:center;gap:6px}
+html body #towerPanel .tp-lbl::after{content:'';flex:1;height:2px;background:linear-gradient(90deg,color-mix(in srgb,var(--tm-accent) 60%,transparent),transparent)}
+html body #towerPanel .tp-stat{background:linear-gradient(180deg,color-mix(in srgb,var(--tm-mid) 55%,#0b1019),#0b1019)!important;border:1px solid color-mix(in srgb,var(--tm-edge) 28%,transparent)!important;border-radius:9px!important}
+html body #towerPanel .tp-prio button{border-radius:999px!important;clip-path:none!important;border:1px solid color-mix(in srgb,var(--tm-edge) 35%,transparent)!important;background:rgba(8,12,20,.75)!important}
+html body #towerPanel .tp-prio button.active{background:var(--tm-accent)!important;border-color:#fff!important;color:#10141c!important}
+html body #towerPanel .btd6-path-row,html body #towerPanel .btd6-path-row:nth-child(n){background:linear-gradient(180deg,color-mix(in srgb,var(--tm-mid) 42%,#0c111b),#0c111b)!important;border:2px solid color-mix(in srgb,var(--tm-light) 70%,#000)!important;border-radius:13px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.4)!important}
+html body #towerPanel .btd6-path-row.active-path{border-color:var(--tm-accent)!important}
+html body #towerPanel .btd6-path-row.locked{filter:none!important;opacity:.52}
+html body #towerPanel .btd6-pip.on{background:var(--tm-accent)!important;box-shadow:0 0 6px var(--tm-accent)!important}
+/* botão de compra grande e claro */
+html body #towerPanel .btd6-path-row .tp-up{position:relative;border:0!important;border-radius:10px!important;clip-path:none!important;background:linear-gradient(180deg,#5ed36a,#2b8f3c)!important;box-shadow:0 3px 0 #17561f,inset 0 1px 0 rgba(255,255,255,.4)!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.55);text-align:left}
+html body #towerPanel .btd6-path-row .tp-up small{color:#eafbe9!important}
+html body #towerPanel .btd6-path-row .tp-up.poor{background:linear-gradient(180deg,#5b6472,#3a414d)!important;box-shadow:0 3px 0 #22272f!important}
+html body #towerPanel .btd6-path-row .tp-up:active{transform:translateY(2px);box-shadow:none!important}
+html body #towerPanel .tp-sell{border-radius:11px!important;clip-path:none!important;background:linear-gradient(180deg,#e0555f,#9d2531)!important;border:0!important;box-shadow:0 3px 0 #5e131b!important;color:#fff!important}
+body.is-mobile #towerPanel:not(.collapsed)::before{padding:3px 8px!important;margin-bottom:4px!important;font-size:9px!important}
+html body #towerPanel{background-image:var(--tm-tex),linear-gradient(180deg,color-mix(in srgb,var(--tm-dark) 78%,transparent),color-mix(in srgb,var(--tm-dark) 26%,#090d15) 340px)!important;background-size:var(--tm-texsize),var(--tm-texsize),auto!important}
+html body #towerPanel .tp-portrait-wrap img{background:transparent!important}
+html body #towerPanel .tp-head.btd6-head{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px 6px!important}
+html body #towerPanel .tp-title-col{flex:1 0 100%!important}
+html body #towerPanel .tp-head-actions{margin-left:auto}
+html body.is-mobile #towerPanel .tp-title-col{flex:1 1 40%!important}
+html body.is-mobile #towerPanel .tp-title-col .lv,html body.is-mobile #towerPanel .tp-kills,html body.is-mobile #towerPanel .tp-lbl,html body.is-mobile #towerPanel .tp-extra:empty{display:none!important}
+html body.is-mobile #towerPanel .nm{font-size:13px!important;line-height:1.15}
+html body.is-mobile #towerPanel .tp-head-actions button{width:34px!important;height:30px!important;min-height:30px!important}
+html body.is-mobile #towerPanel .tp-stat{padding:2px 5px!important}
+html body.is-mobile #towerPanel .tp-prio{margin:4px 0!important}
+html body.is-mobile #towerPanel .tp-prio button{min-height:28px!important;height:28px!important;padding:0!important}
+html body #towerPanel:not(.collapsed)::before{background:linear-gradient(90deg,color-mix(in srgb,var(--tm-dark) 55%,#05080d),color-mix(in srgb,var(--tm-light) 42%,#05080d),color-mix(in srgb,var(--tm-dark) 55%,#05080d))}

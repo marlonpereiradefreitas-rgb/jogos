@@ -41,6 +41,12 @@
 - 🧟 **Infectados sombrios:** figuras esguias de olhos em brasa.
 - 🌕 **Nova tela inicial:** a cidade sitiada sob a lua de sangue.
 
+## Novidades da v1.0.55
+
+- **Celular em tela cheia:** o mapa ocupa a tela toda, com comandos nas laterais e torres maiores.
+- **Menos lentidão** no celular.
+- **Painel de upgrades novo**, com cores, textura e emblema de cada mapa.
+
 ## Novidades da v1.0.29
 
 - **🤝 Salas online refeitas:** a partida agora segue o relógio de quem criou a sala, então todos veem o mesmo jogo, inclusive em velocidade 2x e 3x.

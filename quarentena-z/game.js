@@ -374,11 +374,14 @@ function getPlatformPref(){
   return 'auto';
 }
 
+let _portrait=null;
+if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('resize',()=>{_portrait=null;});window.addEventListener('orientationchange',()=>{_portrait=null;});}
 function isPortraitBlocked(){
   if(!IS_MOBILE)return false;
+  if(_portrait!==null)return _portrait;
   const sw=typeof window!=='undefined'?(window.innerWidth||1280):1280;
   const sh=typeof window!=='undefined'?(window.innerHeight||720):720;
-  return sh>sw;
+  return (_portrait=sh>sw);
 }
 
 const CFG = {
@@ -979,7 +982,18 @@ function selectMap(id){
     PATH.length=0;PATH_LEN=0;
     for(let i=0;i<PATH_PTS.length-1;i++){const a=PATH_PTS[i],b=PATH_PTS[i+1],len=Math.hypot(b[0]-a[0],b[1]-a[1]);PATH.push({ax:a[0],ay:a[1],bx:b[0],by:b[1],len,start:PATH_LEN,dx:(b[0]-a[0])/len,dy:(b[1]-a[1])/len});PATH_LEN+=len;}
   } else rebuildPath();
-  buildBackground();initWeather();
+  buildBackground();initWeather();applyMapTheme();
+}
+// cada mapa dá cor, textura e emblema próprios ao painel de upgrades
+const MAP_EMBLEM={four:'🏙',suburbio:'🏡',forest:'🌲',clareira:'🔮',industrial:'🏭',ferrovia:'🚂',espiral:'☢',metro:'🚇',cruzamento:'🌉',porto:'⚓',artico:'❄',pantano:'🐊',highway:'🏜',zigzag:'🪖',aneis:'🔥',laboratorio:'🧪',cratera:'🌋',labirinto:'🗝'};
+function applyMapTheme(){
+  const th=window.QZ_MAP_ART&&window.QZ_MAP_ART.themes[activeMap],st=document.documentElement&&document.documentElement.style;
+  if(!th||!st||!st.setProperty||!document.body||!document.body.dataset)return;
+  document.body.dataset.map=activeMap;document.body.dataset.mapStyle=th.style;
+  st.setProperty('--tm-dark',th.c[0]);st.setProperty('--tm-mid',th.c[1]);st.setProperty('--tm-light',th.c[2]);
+  st.setProperty('--tm-edge',th.road[1]);st.setProperty('--tm-accent',th.mark);
+  st.setProperty('--tm-emblem','"'+(MAP_EMBLEM[activeMap]||'◆')+'"');
+  st.setProperty('--tm-name','"'+((MAPS[activeMap]||{}).name||'')+'"');
 }
 function difficultySettings(){return ({easy:{hp:.85,speed:.92,reward:1.12},normal:{hp:1.08,speed:1.03,reward:.96},hard:{hp:1.48,speed:1.16,reward:1.05},apocalypse:{hp:2.05,speed:1.32,reward:1.15}})[activeDifficulty]||{hp:1.08,speed:1.03,reward:.96};}
 
@@ -1027,16 +1041,11 @@ function buildBackground(){
   syncBgCanvas();
 }
 function drawBg(g){g.drawImage(BG,-BG_PAD_X,-BG_PAD_Y,W+BG_PAD_X*2,H+BG_PAD_Y*2);}
-function drawFrame(g){ // moldura neon em volta do mapa
-  const s=VIEW.scale||1, x=-VIEW.ox/s, y=-VIEW.oy/s, w=VIEW.cssW/s||W, h=VIEW.cssH/s||H;
-  g.fillStyle='#070b14';g.fillRect(x,y,w,h);
-  g.strokeStyle='rgba(74,242,255,.07)';g.lineWidth=1;g.beginPath();
-  for(let gx=Math.floor(x/32)*32;gx<x+w;gx+=32){g.moveTo(gx,y);g.lineTo(gx,y+h);}
-  for(let gy=Math.floor(y/32)*32;gy<y+h;gy+=32){g.moveTo(x,gy);g.lineTo(x+w,gy);}
-  g.stroke();
-  for(const [m,a] of [[7,.1],[4,.22],[1.5,.85]]){g.strokeStyle='rgba(74,242,255,'+a+')';g.lineWidth=m*2/s;g.strokeRect(0,0,W,H);}
-  g.strokeStyle='#ff4fd8';g.lineWidth=3/s;
-  for(const [cx,cy,dx,dy] of [[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]]){g.beginPath();g.moveTo(cx-dx*6/s,cy+dy*26);g.lineTo(cx-dx*6/s,cy-dy*6/s);g.lineTo(cx+dx*26,cy-dy*6/s);g.stroke();}
+function drawFrame(g){ // cenário até as bordas; um contorno discreto marca onde dá para construir
+  const sc=VIEW.scale||1, x=-VIEW.ox/sc, y=-VIEW.oy/sc, w=VIEW.cssW/sc||W, h=VIEW.cssH/sc||H;
+  g.fillStyle='#0b1016';g.fillRect(x,y,w,h);
+  drawBg(g);
+  g.save();g.setLineDash([10,8]);g.lineWidth=1.5;g.strokeStyle='rgba(255,255,255,.22)';g.strokeRect(0,0,W,H);g.restore();
 }
 function syncBgCanvas(){
   try{
@@ -1050,9 +1059,6 @@ function syncBgCanvas(){
     bgCtx.setTransform(s,0,0,s,(VIEW&&VIEW.ox?VIEW.ox:0)*(CANVAS_DPR||1),(VIEW&&VIEW.oy?VIEW.oy:0)*(CANVAS_DPR||1));
     bgCtx.imageSmoothingEnabled=true;
     drawFrame(bgCtx);
-    bgCtx.save();bgCtx.beginPath();bgCtx.rect(0,0,W,H);bgCtx.clip();
-    drawBg(bgCtx);
-    bgCtx.restore();
   }catch(_){}
 }
 
@@ -3768,15 +3774,17 @@ const ZCACHE={};
 const ZBOX={w:96,h:92,ox:46,oy:70};
 function zombieSprite(z,moving,tm){
   const isFly=!!z.D.flying;
-  let ph=0;if(moving||isFly)ph=1+(Math.floor((((tm%12.566)+12.566)%12.566)/12.566*16)%16);
+  const N=IS_MOBILE?8:16; // quadros da caminhada
+  let ph=0;if(moving||isFly)ph=1+(Math.floor((((tm%12.566)+12.566)%12.566)/12.566*N)%N);
   const blink=(z.type==='toxic'||z.type==='digger')?(((G.simT*4)|0)%2):z.type==='explosive'?(((G.simT*8)|0)%2):0;
-  const k=z.type+'|'+ph+'|'+blink;
+  // resolução = tamanho que aparece na tela (reduzir imagem grande a cada quadro pesa muito no celular)
+  const q=Math.max(1,Math.min(6,Math.ceil((VIEW.scale||1)*(CANVAS_DPR||1)*(z.D.size||1)*2)/2));
+  const k=z.type+'|'+ph+'|'+blink+'|'+q;
   let c=ZCACHE[k];
   if(!c){
-    const q=Math.min(6,Math.ceil((z.D.size||1)*2)+1); // resolução maior para os grandões
     c=ZCACHE[k]=document.createElement('canvas');c.width=ZBOX.w*q;c.height=ZBOX.h*q;
     const g=c.getContext('2d');g.setTransform(q,0,0,q,ZBOX.ox*q,ZBOX.oy*q);
-    const t2=(moving||isFly)?(ph-1)/16*12.566:0;
+    const t2=(moving||isFly)?(ph-1)/N*12.566:0;
     if(window.QZ_ZOMBIE_ART)window.QZ_ZOMBIE_ART.paint(g,z.type,z.D,(!isFly&&moving)?Math.sin(t2)*2.6:0,(moving||isFly)?Math.sin(t2*(isFly?1:.5))*1.1:0,blink);
   }
   return c;
@@ -3867,6 +3875,8 @@ const TOWER_ACCENT={
   dartgun:'#38bdf8',dino:'#f97316',minefactory:'#fbbf24',portal:'#c084fc'
 };
 const PATH_SKIN_ACCENT=['#f97316','#38bdf8','#a855f7'];
+// torres desenhadas maiores que o espaço que ocupam: fáceis de ver e de tocar
+function towerZoom(){return IS_MOBILE?1.32:1.16;}
 function drawTowerSprite(key,x,y,ang,rec,lvl,spec,tm,tw,pathIdx,tier,paragon,paths){
   const tr=tier||0;
   const pCol=(pathIdx>=0&&PATH_SKIN_ACCENT[pathIdx])?PATH_SKIN_ACCENT[pathIdx]:null;
@@ -3874,6 +3884,7 @@ function drawTowerSprite(key,x,y,ang,rec,lvl,spec,tm,tw,pathIdx,tier,paragon,pat
   const band=spec>=0?SPEC_COL[spec]:(pCol||LVL_COL[Math.min(3,(lvl||1)-1)]);
   if(!window.QZ_TOWER_ART)return;
   ctx.save();ctx.translate(Math.round(x),Math.round(y));
+  ctx.scale(towerZoom(),towerZoom());
   window.QZ_TOWER_ART.draw(ctx,{key,ang,rec,lvl,spec,tm,tw,tier:tr,ac,band,paragon:!!paragon,paths:paths||[0,1,2].map(i=>i===pathIdx?Math.min(5,tr):0)});
   ctx.restore();
 }
@@ -4256,8 +4267,8 @@ function render(){
   if(IS_MOBILE)ctx.shadowBlur=0;
   ctx.save();
   ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
-  if(G.shake>0)ctx.translate((rand(-G.shake,G.shake))|0,(rand(-G.shake,G.shake))|0);
-  ctx.imageSmoothingEnabled=true;drawBg(ctx);ctx.imageSmoothingEnabled=false;
+  if(G.shake>0&&!IS_MOBILE)ctx.translate((rand(-G.shake,G.shake))|0,(rand(-G.shake,G.shake))|0);
+  if(G.shake>0&&!IS_MOBILE){ctx.imageSmoothingEnabled=true;drawBg(ctx);ctx.imageSmoothingEnabled=false;}
   if(G.mode!=='menu'){
     // barra de vida da base usando sprite pré-renderizado em off-screen canvas
     const f=G.life/CFG.baseLife;
@@ -5403,7 +5414,7 @@ function canvasClick(e){
     return;
   }
   // Raio de seleção ampliado no modo mobile para facilitar o toque nas torres
-  let best=null,bd=IS_MOBILE?32:22;
+  let best=null,bd=IS_MOBILE?38:28;
   for(const t of towers){const d=dist(t.x,t.y,M.x,M.y);if(d<bd){bd=d;best=t;}}
   if(best){select(best);Snd.play('ui');return;}
   // Verifica clique em obstáculo destrutível do mapa
@@ -5470,30 +5481,32 @@ function fitCanvas(){
   if(!st||!c)return;
   const aw=Math.floor(st.clientWidth),ah=Math.floor(st.clientHeight);
   if(aw<=0||ah<=0)return;
-  const dpr=IS_MOBILE?Math.min(window.devicePixelRatio||1,1.5):(window.devicePixelRatio||1);
+  const dpr=IS_MOBILE?Math.min(window.devicePixelRatio||1,PERF.low?1:1.35):(window.devicePixelRatio||1);
   CANVAS_DPR=dpr;
   VIEW.cssW=aw;
   VIEW.cssH=ah;
   // Escala uniforme com o mapa inteiro visível; o que sobra da tela vira moldura (nada de terreno estendido).
-  const sc=Math.min(aw/W,ah/H);
-  VIEW.scale=sc>0?sc:1;
-  let oy=(ah-H*VIEW.scale)*0.5;
-  if(IS_MOBILE&&PATH_LEN>0){
-    const box=el=>{const n=$(el);const r=n&&n.getBoundingClientRect?n.getBoundingClientRect():null;return r&&r.height>0&&r.height<ah/3?r:null;};
-    const tb=box('topbar'),bb=box('bottombar');
-    const top=tb?tb.top+tb.height+2:34,bot=ah-(bb?bb.top-2:ah-40);
-    let y0=H,y1=0;
-    for(let d=0;d<=PATH_LEN;d+=12){const q=pathPos(d);if(q.x<0||q.x>W)continue;if(q.y<y0)y0=q.y;if(q.y>y1)y1=q.y;}
-    y0=Math.max(0,y0-30);y1=Math.min(H,y1+30);
-    if(y1>y0&&ah-top-bot>80){
-      VIEW.scale=Math.min(VIEW.scale,(ah-top-bot)/(y1-y0));
-      // centraliza no vão livre, sem afastar o mapa das bordas quando ele já cabe
-      const lo=top-y0*VIEW.scale,hi=ah-bot-y1*VIEW.scale;
-      oy=Math.max(lo,Math.min(hi,(ah-H*VIEW.scale)*0.5));
-    }
+  // O que precisa caber é a pista e a base; o resto do cenário pode passar das bordas.
+  const box=el=>{const n=$(el);const r=n&&n.getBoundingClientRect?n.getBoundingClientRect():null;return r&&r.width>0&&r.height>0?r:null;};
+  let L=0,R0=0,T=0,B=0;
+  const sr=box('stage'),tb=box('topbar'),bb=box('bottombar'),sb=box('sidebar'),mobile=IS_MOBILE&&aw>ah;
+  if(mobile){ // trilhos laterais no celular deitado
+    L=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-l'))||66;
+    R0=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-r'))||74;
+  }else if(sr&&tb&&bb){
+    T=Math.max(0,Math.min(70,tb.bottom-sr.top));B=Math.max(0,Math.min(80,sr.bottom-bb.top));
+    if(sb&&sb.left>sr.left+sr.width/2)R0=Math.max(0,sr.right-sb.left);
   }
-  if(window.QZ_TOWER_ART)window.QZ_TOWER_ART.setScale(Math.ceil(VIEW.scale*dpr*2)/2);
-  VIEW.ox=(aw-W*VIEW.scale)*0.5;
+  let x0=W,x1=0,y0=H,y1=0;
+  for(let d=0;d<=PATH_LEN;d+=12){const q=pathPos(d);if(q.x<0||q.x>W)continue;x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);}
+  if(!(x1>x0&&y1>y0)){x0=0;x1=W;y0=0;y1=H;}
+  x0=Math.max(0,x0-30);x1=Math.min(W,Math.max(x1+30,912));y0=Math.max(0,y0-34);y1=Math.min(H,y1+34);
+  const fw=Math.max(100,aw-L-R0),fh=Math.max(100,ah-T-B);
+  const sc=Math.min(fw/(x1-x0),fh/(y1-y0));
+  VIEW.scale=sc>0?sc:1;
+  const ox=L+fw/2-(x0+x1)/2*VIEW.scale, oy=T+fh/2-(y0+y1)/2*VIEW.scale;
+  if(window.QZ_TOWER_ART)window.QZ_TOWER_ART.setScale(Math.ceil(VIEW.scale*dpr*towerZoom()*2)/2);
+  VIEW.ox=ox;
   VIEW.oy=oy;
   VIEW.padX=0;
   VIEW.padY=0;
@@ -7788,7 +7801,7 @@ function frame(now){
     while(ACC>=STEP){ update(STEP); ACC-=STEP; if(G.mode!=='play')break; if(performance.now()-t0>14){ACC=0;break;} }  // sobrecarga: desacelera em vez de congelar
   }
   PERF.avg=PERF.avg*.97+dt*.03;
-  if(!PERF.low&&G.mode==='play'&&PERF.avg>.034&&++PERF.n>120){PERF.low=true;CFG.weatherN=0;CFG.maxParts=Math.min(CFG.maxParts,300);toast('Modo desempenho ativado: efeitos reduzidos');}
+  if(!PERF.low&&G.mode==='play'&&PERF.avg>.034&&++PERF.n>120){PERF.low=true;CFG.weatherN=0;CFG.maxParts=Math.min(CFG.maxParts,IS_MOBILE?90:300);if(IS_MOBILE)fitCanvas();toast('Modo desempenho ativado: efeitos reduzidos');}
   if(document.body.classList.contains('menu-mode')){
     renderMenuBg(dt);
     return;
