@@ -30,7 +30,11 @@
 
 ---
 
-## ✨ Novidades da v1.0.58
+## ✨ Novidades da v1.0.59
+
+- **Menos lag no celular:** imagens de torres, zumbis e obstáculos são reaproveitadas e criadas aos poucos, a interface atualiza menos vezes e a resolução se ajusta sozinha em aparelhos mais fracos.
+
+## v1.0.58
 
 - **Instalador próprio do Quarentena Z:** janela sem a moldura do Windows, arte do jogo, cenas durante a cópia e desinstalador no mesmo estilo. Atualiza por cima da versão antiga e mantém o progresso salvo.
 

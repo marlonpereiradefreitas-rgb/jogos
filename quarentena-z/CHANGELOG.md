@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.59]
+
+- Celular: obstáculos pré-desenhados; orçamento de imagens novas por quadro (torres e zumbis); cache de torres menor e na resolução da tela; 12 ângulos de mira.
+- Interface atualizada 10 vezes por segundo no celular; botões táticos só mudam quando o estado muda.
+- Resolução adaptativa quando o aparelho não acompanha; círculos de alcance de suporte e gelo só na torre selecionada.
+
 ## [1.0.58]
 
 - Instalador do Windows refeito (`installer/`): interface própria em NSIS no lugar da padrão do electron-builder, com arte gerada a partir do jogo.

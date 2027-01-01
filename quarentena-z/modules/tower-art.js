@@ -12,10 +12,13 @@
   const K = 0.74;            // achatamento do chão (perspectiva)
   const OUT = '#141b26';     // contorno
   // no celular, menos ângulos: cada ângulo novo é uma imagem a mais para gerar no meio da partida
-  const ANG_STEPS = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 16 : 36;
+  const ANG_STEPS = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 12 : 36;
   const BOX = { w: 112, h: 124, ox: 56, oy: 86 }; // área do sprite em unidades do jogo
   const cache = new Map();
-  const MAX_CACHE = 420;
+  const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const MAX_CACHE = TOUCH ? 150 : 420;   // cada imagem ocupa memória de vídeo: no celular, menos
+  const lastByBase = new Map();          // última imagem de cada torre, usada enquanto a nova não é pintada
+  let budget = 99;                       // quantas imagens ainda podem ser pintadas neste quadro
   let spriteScale = 3;
 
   /* ---------- cores ---------- */
@@ -768,15 +771,25 @@
 
   /* ---------- sprites ---------- */
   function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  function sprite(key, fn) {
+  // pega no cache (e marca como usada há pouco); sem orçamento, devolve a anterior da mesma torre
+  function cached(key, base) {
     let c = cache.get(key);
+    if (c) { cache.delete(key); cache.set(key, c); return c; }
+    if (budget <= 0) return lastByBase.get(base) || null;
+    return null;
+  }
+  function sprite(key, fn, base) {
+    let c = cached(key, base);
     if (c) return c;
+    budget--;
+    if (lastByBase.size > 90) lastByBase.clear();
     c = makeCanvas(Math.round(BOX.w * spriteScale), Math.round(BOX.h * spriteScale));
     const g = c.getContext('2d');
     g.setTransform(spriteScale, 0, 0, spriteScale, BOX.ox * spriteScale, BOX.oy * spriteScale);
     fn(g);
     if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
     cache.set(key, c);
+    lastByBase.set(base, c);
     return c;
   }
   function blit(g, img, dy) {
@@ -925,8 +938,10 @@
     const step = def.static ? 0 : ((Math.round((o.ang || 0) / TAU * ANG_STEPS) % ANG_STEPS) + ANG_STEPS) % ANG_STEPS;
     const kick = rec > .55 ? 2 : rec > .2 ? 1 : 0;
     const key = 'asc|' + o.key + '|' + step + '|' + kick + '|' + spriteScale;
-    let c = cache.get(key);
+    const base = 'asc|' + o.key;
+    let c = cached(key, base);
     if (!c) {
+      budget--;
       c = makeCanvas(Math.round(BIG.w * spriteScale), Math.round(BIG.h * spriteScale));
       const sg = c.getContext('2d');
       sg.setTransform(spriteScale, 0, 0, spriteScale, BIG.ox * spriteScale, BIG.oy * spriteScale);
@@ -938,6 +953,7 @@
       });
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
       cache.set(key, c);
+      lastByBase.set(base, c);
     }
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
     g.drawImage(c, -BIG.ox, -BIG.oy, BIG.w, BIG.h); g.imageSmoothingEnabled = sm;
@@ -974,7 +990,7 @@
       mod(2);
       sg.restore();
       drawPips(sg, norm);
-    });
+    }, o.key + '|' + lvl + '|' + o.spec + '|' + tier + '|' + paths.join(''));
     blit(g, img);
     const ang = def.static ? 0 : step / ANG_STEPS * TAU;
     g.save(); g.translate(0, -2);
@@ -1005,7 +1021,8 @@
   window.QZ_TOWER_ART = {
     draw,
     keys: Object.keys(DEFS),
-    setScale(s) { const v = Math.max((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 1.5 : 2, Math.min(3, s)); if (v !== spriteScale) { spriteScale = v; cache.clear(); } },
-    clear() { cache.clear(); }
+    setScale(s) { const v = Math.max((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 1 : 2, Math.min(3, s)); if (v !== spriteScale) { spriteScale = v; cache.clear(); } },
+    clear() { cache.clear(); lastByBase.clear(); },
+    frame(n) { budget = n; }
   };
 })();

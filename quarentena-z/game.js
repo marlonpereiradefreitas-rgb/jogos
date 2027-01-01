@@ -274,6 +274,10 @@ function updateCallinUI() {
     bar.classList.remove('hidden');
   }
 
+  const sig = (IS_MOBILE ? (bar.classList.contains('open') ? 'o' : 'f') : 'p') + '|' + ['napalm','overclock','barricade'].map(k => Math.ceil(callinState[k].cd * 4)).join(',');
+  if (UI.callinSig === sig) return;
+  UI.callinSig = sig;
+
   const cmdB = getActiveCommanderBonuses();
   const cdrMult = (1 - getTechBonus('callin_cdr') * 0.05) * (cmdB.abilityCdMult || 1);
   const items = [
@@ -3778,7 +3782,8 @@ function update(h){
 let ctx=null;
 function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 
-const ZCACHE={};
+const ZCACHE={},ZLAST={};
+let ZBUDGET=99;
 const ZBOX={w:96,h:92,ox:46,oy:70};
 function zombieSprite(z,moving,tm){
   const isFly=!!z.D.flying;
@@ -3790,7 +3795,10 @@ function zombieSprite(z,moving,tm){
   const k=z.type+'|'+ph+'|'+blink+'|'+q;
   let c=ZCACHE[k];
   if(!c){
-    c=ZCACHE[k]=document.createElement('canvas');c.width=ZBOX.w*q;c.height=ZBOX.h*q;
+    const last=ZLAST[z.type];
+    if(ZBUDGET<=0&&last)return last;   // pinta aos poucos: evita engasgo quando a onda chega
+    ZBUDGET--;
+    c=ZCACHE[k]=ZLAST[z.type]=document.createElement('canvas');c.width=ZBOX.w*q;c.height=ZBOX.h*q;
     const g=c.getContext('2d');g.setTransform(q,0,0,q,ZBOX.ox*q,ZBOX.oy*q);
     const t2=(moving||isFly)?(ph-1)/N*12.566:0;
     if(window.QZ_ZOMBIE_ART)window.QZ_ZOMBIE_ART.paint(g,z.type,z.D,(!isFly&&moving)?Math.sin(t2)*2.6:0,(moving||isFly)?Math.sin(t2*(isFly?1:.5))*1.1:0,blink);
@@ -3944,7 +3952,7 @@ function drawTower(t){
     ctx.restore();
   }
   // Se for uma Torre de Suporte, desenha aura tática suave e conexões com torres aliadas quando selecionada
-  if(t.def.role==='support'){
+  if(t.def.role==='support'&&(!IS_MOBILE||G.selected===t)){
     const ac=TOWER_ACCENT[t.key]||'#2be3a1';
     ctx.save();
     ctx.strokeStyle=ac;ctx.globalAlpha=.18+.08*Math.sin(G.simT*3);ctx.lineWidth=1.2;
@@ -3981,7 +3989,7 @@ function drawTower(t){
     ctx.restore();
   }
   if(t.weak>0){ctx.fillStyle='rgba(120,220,60,'+(.22+.12*Math.sin(G.simT*10))+')';ctx.beginPath();ctx.arc(t.x,t.y,18,0,6.283);ctx.fill();R(t.x-3,t.y-26,6,6,'#a6e05a');}
-  if(t.key==='ice'){ctx.strokeStyle='rgba(160,220,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(t.x,t.y,t.s.range,0,6.283);ctx.stroke();}
+  if(t.key==='ice'&&(!IS_MOBILE||G.selected===t)){ctx.strokeStyle='rgba(160,220,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(t.x,t.y,t.s.range,0,6.283);ctx.stroke();}
   if(t.key==='flame'&&t.heat>.05){R(t.x-8,t.y-26,16,3,'#222');R(t.x-8,t.y-26,Math.round(16*t.heat),3,'#ff7a20');}
   if(COOP.active&&typeof t.ownerSlot==='number'){
     ctx.save();
@@ -4009,20 +4017,29 @@ function drawProj(p){
     ctx.strokeStyle='#ffffff';ctx.lineWidth=p.r>=4?1.5:0.9;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx/sp*(l*.65),p.y-p.vy/sp*(l*.65));ctx.stroke();
   }
 }
+const OBCACHE={};
+function obstacleSprite(ob){
+  const q=Math.max(1,Math.min(3,Math.ceil((VIEW.scale||1)*(CANVAS_DPR||1)*4)/4));
+  const k=ob.kind+'|'+ob.cost+'|'+ob.r+'|'+q;
+  let c=OBCACHE[k];
+  if(!c){
+    c=OBCACHE[k]=document.createElement('canvas');c.width=c.height=Math.ceil(80*q);c.q=q;
+    const g=c.getContext('2d');g.setTransform(q,0,0,q,40*q,40*q);
+    if(window.QZ_MAP_ART)window.QZ_MAP_ART.drawObstacle(g,ob.kind);
+    g.fillStyle='rgba(15,23,42,.88)';g.fillRect(-20,ob.r-4,40,12);
+    g.fillStyle='#fde047';g.font='bold 9px "Segoe UI",sans-serif';g.textAlign='center';
+    g.fillText('💥 '+ob.cost+'●',0,ob.r+5);
+  }
+  return c;
+}
 function drawFX(){
   // Obstáculos destrutíveis mediante pagamento em moedas
   for(const ob of obstacles){
     if(ob.cleared)continue;
-    ctx.save();
-    ctx.translate(ob.x,ob.y);
-    if(window.QZ_MAP_ART)window.QZ_MAP_ART.drawObstacle(ctx,ob.kind);
-    if(G.selectedObs===ob){
-      ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,ob.r+4,0,6.283);ctx.stroke();
-    }
-    ctx.fillStyle='rgba(15,23,42,.88)';ctx.fillRect(-20,ob.r-4,40,12);
-    ctx.fillStyle='#fde047';ctx.font='bold 9px "Segoe UI",sans-serif';ctx.textAlign='center';
-    ctx.fillText('💥 '+ob.cost+'●',0,ob.r+5);
-    ctx.restore();
+    const img=obstacleSprite(ob),q=img.q;
+    const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;
+    ctx.drawImage(img,ob.x-40,ob.y-40,img.width/q,img.height/q);ctx.imageSmoothingEnabled=sm;
+    if(G.selectedObs===ob){ctx.strokeStyle='#fbbf24';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ob.x,ob.y,ob.r+4,0,6.283);ctx.stroke();}
   }
   for(const hz of hazards){
     const a=Math.min(1,hz.life/1.2)*(hz.kind==='zt'?.28:.34);
@@ -4269,6 +4286,8 @@ function drawBaseBar(f){ // vida da base em segmentos, logo abaixo da placa
 }
 function render(){
   const c=$('game'),s=VIEW.scale*CANVAS_DPR;
+  ZBUDGET=IS_MOBILE?2:12;
+  if(window.QZ_TOWER_ART&&window.QZ_TOWER_ART.frame)window.QZ_TOWER_ART.frame(IS_MOBILE?2:16);
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);
   ctx.setTransform(s,0,0,s,VIEW.ox*CANVAS_DPR,VIEW.oy*CANVAS_DPR);
   ctx.imageSmoothingEnabled=false;
@@ -5489,13 +5508,14 @@ function applyPlatformMode(pref){
 }
 
 /* --- ajuste de tamanho e densidade de pixels (DPR controlado + proporção 1:1 sem achatamento) --- */
+const MOBILE_DPR=[1.25,1,.8]; // resolução cai um degrau quando o aparelho não acompanha
 function fitCanvas(){
   syncOrientationState();
   const st=$('stage'),c=$('game');
   if(!st||!c)return;
   const aw=Math.floor(st.clientWidth),ah=Math.floor(st.clientHeight);
   if(aw<=0||ah<=0)return;
-  const dpr=IS_MOBILE?Math.min(window.devicePixelRatio||1,PERF.low?1:1.35):(window.devicePixelRatio||1);
+  const dpr=IS_MOBILE?Math.min(window.devicePixelRatio||1,MOBILE_DPR[PERF.level]):(window.devicePixelRatio||1);
   CANVAS_DPR=dpr;
   VIEW.cssW=aw;
   VIEW.cssH=ah;
@@ -5549,7 +5569,7 @@ function fitCanvas(){
 }
 
 function applyQuality(){
-  PERF.low=false;PERF.n=0;PERF.avg=.016;
+  PERF.low=false;PERF.level=0;PERF.n=0;PERF.avg=.016;
   const q=$('qualitySelect')?$('qualitySelect').value:'balanced';
   const baseParts=({high:1200,balanced:900,low:350})[q]||900;
   const baseWeather=({high:110,balanced:55,low:0})[q];
@@ -7792,7 +7812,7 @@ function bindEvents(){
 /* ===================== 12. LOOP PRINCIPAL ===================== */
 let last=0;
 const STEP=1/60;let ACC=0;
-const PERF={avg:.016,n:0,low:false,show:false,fpsCap:60,lastRender:0};
+const PERF={avg:.016,n:0,low:false,level:0,show:false,fpsCap:60,lastRender:0,lastUI:0};
 function frame(now){
   requestAnimationFrame(frame);
   if(PERF.fpsCap===30&&now-PERF.lastRender<31)return;
@@ -7822,12 +7842,22 @@ function frame(now){
     while(ACC>=STEP){ update(STEP); ACC-=STEP; if(G.mode!=='play')break; if(performance.now()-t0>14){ACC=0;break;} }  // sobrecarga: desacelera em vez de congelar
   }
   PERF.avg=PERF.avg*.97+dt*.03;
-  if(!PERF.low&&G.mode==='play'&&PERF.avg>.034&&++PERF.n>120){PERF.low=true;CFG.weatherN=0;CFG.maxParts=Math.min(CFG.maxParts,IS_MOBILE?90:300);if(IS_MOBILE)fitCanvas();toast('Modo desempenho ativado: efeitos reduzidos');}
+  // abaixo de ~40 quadros (celular) por um segundo e meio seguido: reduz efeitos e, se preciso, resolução
+  if(G.mode==='play'&&!G.paused&&dt>0){
+    if(PERF.avg>(IS_MOBILE?.025:.034))PERF.n++;else PERF.n=0;
+    if(PERF.n>(IS_MOBILE?60:120)&&PERF.level<(IS_MOBILE?2:1)){
+      PERF.n=0;PERF.level++;
+      if(!PERF.low){PERF.low=true;CFG.weatherN=0;CFG.maxParts=Math.min(CFG.maxParts,IS_MOBILE?90:300);toast('Modo desempenho ativado: efeitos reduzidos');}
+      if(IS_MOBILE)fitCanvas();
+    }
+  }
   if(document.body.classList.contains('menu-mode')){
     renderMenuBg(dt);
     return;
   }
-  render(); updateUI();
+  render();
+  // os números da interface não precisam mudar 60 vezes por segundo no celular
+  if(!IS_MOBILE||!(now-PERF.lastUI<100)){PERF.lastUI=now;updateUI();}
   if(coopRole()==='guest'&&G.mode==='play'&&LOCK.waiting())drawCoopWaiting();
   if(G.replay){const R=G.replay,pc=Math.min(100,Math.round(G.tick/Math.max(1,R.target)*100));ctx.save();ctx.fillStyle='rgba(4,7,14,.82)';ctx.fillRect(-VIEW.padX,-VIEW.padY,W+VIEW.padX*2,H+VIEW.padY*2);ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='bold 26px "Segoe UI",sans-serif';ctx.fillText('Carregando partida… '+pc+'%',W/2,H/2-8);ctx.fillStyle='#22304d';ctx.fillRect(W/2-150,H/2+12,300,8);ctx.fillStyle='#27c9ff';ctx.fillRect(W/2-150,H/2+12,3*pc,8);ctx.restore();}
   if(G.mode==='play'&&!G.replay){if(!G.paused){PS.time=(PS.time||0)+dt;PS.dirty=true;}drawBanner(dt);drawBossBar();PERF.achT=(PERF.achT||0)+dt;if(PERF.achT>.5){PERF.achT=0;checkAch();}
