@@ -58,14 +58,11 @@
     poly(g, [pts[3], pts[2], pts[1], pts[0], pts[7], low[7], low[0], low[1], low[2], low[3], low[4], pts[4]], side);
     poly(g, pts, top);
   }
-  function dais(g, col) {
-    g.fillStyle = 'rgba(4,6,14,.5)'; g.beginPath(); g.ellipse(4, 12, 34, 17, 0, 0, TAU); g.fill();
-    glow(g, 0, 4, 44, col);
-    hexPad(g, 5, 29, 16, 6, '#1a2134', '#0d111d');
-    ring(g, 0, 5, 25, 13.4, GOLD, 1.5);
-    hexPad(g, -1, 21, 11.6, 5, '#333f62', '#1c2540');
-    ring(g, 0, -1, 15.5, 8.4, col, 1.6);
-    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; orb(g, Math.cos(a) * 25, 5 + Math.sin(a) * 13.4, 1.6, i % 2 ? col : GOLD, i % 2 ? DARK : GOLD2); }
+  function dais(g, col) {   // marca no chão: nada de plataforma, a tropa pisa no solo
+    g.fillStyle = 'rgba(4,6,14,.38)'; g.beginPath(); g.ellipse(3, 10, 30, 14, 0, 0, TAU); g.fill();
+    glow(g, 0, 6, 40, col);
+    ring(g, 0, 7, 27, 13.4, GOLD, 1.5); ring(g, 0, 7, 18, 9, col, 1.6);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; orb(g, Math.cos(a) * 27, 7 + Math.sin(a) * 13.4, 1.6, i % 2 ? col : GOLD, i % 2 ? DARK : GOLD2); }
   }
   function obelisk(g, x, y, h, col) {
     poly(g, [[x - 3.4, y], [x - 2.2, y - h], [x, y - h - 4], [x + 2.2, y - h], [x + 3.4, y]], '#2a3453');

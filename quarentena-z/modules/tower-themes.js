@@ -132,6 +132,17 @@
     g.restore();
   }
 
+  /* o pedaço de chão da tropa: sombra, terra batida e um aro na cor dela, tudo rente ao solo */
+  function ground(g, key, tier) {
+    const t = get(key), rx = 18 + Math.min(tier, 5) * 1.2, ry = rx * .52;
+    g.save();
+    ell(g, 3, 8, rx + 3, ry + 1); g.fillStyle = 'rgba(0,0,0,.26)'; g.fill();
+    ell(g, 0, 5, rx, ry); g.fillStyle = 'rgba(38,30,24,.34)'; g.fill();
+    g.setLineDash([7, 4]); g.lineWidth = 1.7; g.strokeStyle = tier >= 5 ? '#ffd84a' : t.c1; g.globalAlpha = .9; ell(g, 0, 5, rx - 1.5, ry - 1); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    if (tier >= 3) glyph(g, t.el, 0, 5 + ry - 1.5, 3.6, t.c1);
+    g.restore();
+  }
+
   /* coroa atrás da torre: nível 2 em diante; muito maior nas ascensões */
   function backdrop(g, key, tier, asc) {
     if (tier < 2 && !asc) return;
@@ -237,7 +248,7 @@
     g.restore();
   }
 
-  const api = { THEMES, get, glyph, pedestal, backdrop, aura, strike, shade };
+  const api = { THEMES, get, glyph, pedestal, ground, backdrop, aura, strike, shade };
   root.QZ_THEMES = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

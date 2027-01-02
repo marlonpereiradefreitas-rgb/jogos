@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.120]
+
+- **Tropas no chão:** nenhuma fica mais em cima de torre ou pedestal; cada uma pisa no solo com os apetrechos ao redor.
+- **Domadora de Feras:** também no chão, maior, entre presas e estandartes; a Rainha das Feras fica de pé entre crânios.
+- **Ascensões:** a plataforma virou uma marca luminosa no solo.
+
 ## [1.0.110]
 
 - **Torres:** as 26 ganharam um bastião alto em 3D, com um detalhe próprio de cada uma.

@@ -4796,7 +4796,7 @@ function getTowerPortrait(t){
     }
   }
   const hasCompanion=(key==='dino'||key==='minefactory');
-  ctx.save();ctx.translate(hasCompanion?(pg?30:36):60,pg?68:66);const pz=(pg?.62:.84)/towerZoom();ctx.scale(pz,pz);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
+  ctx.save();ctx.translate(hasCompanion?(pg?30:36):60,pg?68:65);const pz=(pg?.7:1.02)/towerZoom();ctx.scale(pz,pz);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
   // No Domador Jurássico, o T-Rex aparece ao lado da torre dentro do retrato
   if(key==='dino'&&(tr>0||pg)&&window.QZ_DINO_ART){
     ctx.save();ctx.translate(pg?86:88,70);ctx.scale(pg?.38:.56,pg?.38:.56);ctx.imageSmoothingEnabled=true;

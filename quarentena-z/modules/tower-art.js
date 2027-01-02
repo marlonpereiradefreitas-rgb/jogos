@@ -747,10 +747,10 @@
   function drawBase(g, o) {
     const S = pen(g, 0);
     const TH = window.QZ_THEMES;
-    if (TH) {   // pedestal e coroa no tema da torre
+    if (TH) {   // chão e coroa no tema da torre
       const t = o.paragon ? 5 : o.tier;
       TH.backdrop(g, o.key, t, false);
-      TH.pedestal(g, o.key, t, false);
+      TH.ground(g, o.key, t);
       return;
     }
     const tier = o.paragon ? 5 : o.tier;
@@ -964,7 +964,7 @@
       if (window.QZ_THEMES) window.QZ_THEMES.backdrop(sg, o.key, 5, true);
       A.paint(sg, o.key, col, hg => {
         const S = pen(hg, step / ANG_STEPS * TAU);
-        hg.save(); hg.translate(0, -5); hg.scale(1.18, 1.18);
+        hg.save(); hg.translate(0, 1); hg.scale(1.24, 1.24);
         def.draw(S, { rc: kick * 2.2, rec: kick * .4, lvl: 4, tier: 5, ac: '#ffd23f', band: '#ffd23f', neon: col });
         hg.restore();
       });
@@ -990,7 +990,7 @@
     const step = def.static ? 0 : ((Math.round((o.ang || 0) / TAU * ANG_STEPS) % ANG_STEPS) + ANG_STEPS) % ANG_STEPS;
     const kick = rec > .55 ? 2 : rec > .2 ? 1 : 0;
     const k = o.key + '|' + step + '|' + kick + '|' + lvl + '|' + o.spec + '|' + tier + '|' + o.ac + '|' + (o.paragon ? 1 : 0) + '|' + paths.join('');
-    const F = window.QZ_FORGE, tamer = F && o.key === 'dino', lift = F && !tamer && o.key !== 'drone' ? F.height(tier) : 0;
+    const F = window.QZ_FORGE, tamer = F && o.key === 'dino';
     const img = sprite(k, sg => {
       drawBase(sg, norm);
       drawCrown(sg, norm);
@@ -998,8 +998,8 @@
       const S = pen(sg, ang);
       const scale = o.paragon ? 1.16 : tier >= 4 ? 1.08 : 1;
       if (tamer) { F.tamer(sg, { tier, col: dom >= 0 ? PATH_NEON[dom] : neonCol, ang, rec: kick * .4 }); gloss(sg); drawPips(sg, norm); return; }
-      if (lift) F.body(sg, o.key, tier);
-      sg.save(); sg.translate(0, -2 - lift); sg.scale(scale, scale);
+      if (F && !tamer) F.gear(sg, o.key, tier);
+      sg.save(); sg.translate(0, -2); sg.scale(scale, scale);
       const c = { rc: kick * 2.2, rec: kick * .4, lvl, tier, ac: o.ac, band: o.band, neon: neonCol };
       const mod = i => { const n = Math.min(5, paths[i] || 0); if (n > 0 && def.mods) MODS[def.mods[i]](S, n, PATH_NEON[i]); };
       // peças traseiras/laterais mais distantes vão atrás do corpo; as próximas, na frente
@@ -1015,7 +1015,7 @@
     }, o.key + '|' + lvl + '|' + o.spec + '|' + tier + '|' + paths.join(''));
     blit(g, img);
     const ang = def.static ? 0 : step / ANG_STEPS * TAU;
-    g.save(); g.translate(0, -2 - lift);
+    g.save(); g.translate(0, -2);
     if (!tamer) live(g, norm, o.key === 'drone' ? (o.ang || 0) : ang);
     // evoluções altas: faíscas de energia orbitando na cor de cada linha
     for (let i = 0; i < 3; i++) {
