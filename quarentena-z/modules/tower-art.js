@@ -737,8 +737,22 @@
   };
 
   /* ---------- plataforma ---------- */
+  // acabamento: brilho de cima e sombra embaixo, só sobre o que foi pintado
+  function gloss(g) {
+    g.save(); g.globalCompositeOperation = 'source-atop';
+    const gr = g.createLinearGradient(-22, -52, 16, 14);
+    gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(4,8,22,.24)');
+    g.fillStyle = gr; g.fillRect(-80, -130, 160, 170); g.restore();
+  }
   function drawBase(g, o) {
     const S = pen(g, 0);
+    const TH = window.QZ_THEMES;
+    if (TH) {   // pedestal e coroa no tema da torre
+      const t = o.paragon ? 5 : o.tier;
+      TH.backdrop(g, o.key, t, false);
+      TH.pedestal(g, o.key, t, false);
+      return;
+    }
     const tier = o.paragon ? 5 : o.tier;
     const col = o.paragon ? '#ffd23f' : (tier >= 2 && o.dom >= 0 ? PATH_NEON[o.dom] : o.neon);
     g.fillStyle = 'rgba(4,6,14,.45)';
@@ -945,6 +959,7 @@
       c = makeCanvas(Math.round(BIG.w * spriteScale), Math.round(BIG.h * spriteScale));
       const sg = c.getContext('2d');
       sg.setTransform(spriteScale, 0, 0, spriteScale, BIG.ox * spriteScale, BIG.oy * spriteScale);
+      if (window.QZ_THEMES) window.QZ_THEMES.backdrop(sg, o.key, 5, true);
       A.paint(sg, o.key, col, hg => {
         const S = pen(hg, step / ANG_STEPS * TAU);
         hg.save(); hg.translate(0, -5); hg.scale(1.18, 1.18);
@@ -989,6 +1004,7 @@
       if (!rearBehind) mod(1);
       mod(2);
       sg.restore();
+      gloss(sg);
       drawPips(sg, norm);
     }, o.key + '|' + lvl + '|' + o.spec + '|' + tier + '|' + paths.join(''));
     blit(g, img);

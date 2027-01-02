@@ -1094,6 +1094,7 @@
     roadTrim(g, themed, th);
     mechanics(g, env, th);
     scenery(g, env, th);
+    if (env.ponds && window.QZ_WATER) window.QZ_WATER.paint(g, env.id, env.extRng);
     gate(g, env);
     // a base domina o fim da pista: um pouco maior e com sombra longa no chão
     g.save();

@@ -21,6 +21,8 @@ module.exports=function load(file){
   if(fs.existsSync(modes))vm.runInContext(fs.readFileSync(modes,'utf8'),ctx,{filename:modes});
   const sig=require('path').join(require('path').dirname(file),'modules','signatures.js');
   if(fs.existsSync(sig))vm.runInContext(fs.readFileSync(sig,'utf8'),ctx,{filename:sig});
+  const water=require('path').join(require('path').dirname(file),'modules','water.js');
+  if(fs.existsSync(water))vm.runInContext(fs.readFileSync(water,'utf8'),ctx,{filename:water});
   vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
   return {ZTD:win.ZTD,els,errors,frame:(t)=>{const f=raf;raf=null;f(t);},getRaf:()=>raf};
 };

@@ -49,7 +49,7 @@ assert(onIce > normal * 1.4 && onSnow < normal * 0.7, 'velocidades: ' + [onIce, 
 // plataforma de energia fortalece
 start('usina');
 const pad = M.MAPS.usina.pads[0];
-const on = Z.placeTower('gunner', pad[0], pad[1]), off = Z.placeTower('gunner', 200, 420);
+const on = Z.placeTower('gunner', pad[0], pad[1]), off = [[330,450],[420,440],[370,300],[200,270],[460,330]].reduce((a,[x,y])=>a||(!Z.validSpot(x,y)&&Math.hypot(x-pad[0],y-pad[1])>80&&Z.placeTower('gunner',x,y)),null);   // (200,420) agora é lago
 assert(on && off, 'dá para construir na plataforma e fora');
 assert(on.s.dmg > off.s.dmg * 1.25 && on.s.range > off.s.range * 1.15, 'bônus da plataforma');
 

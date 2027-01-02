@@ -77,7 +77,6 @@
       g.save(); g.translate(w * .5 - (beast ? 0 : 8 * w / 100), h * .82); g.scale(w / 118 * zoom, w / 118 * zoom);
       window.QZ_DINO_ART.paint(g, { beast, t: .8, tier: level, bite: .25 }); g.restore();
     } else {
-      if (level >= 3 && key !== 'drone') { g.save(); g.translate(w * .5, h * .76); g.scale(w / 58 * zoom, w / 58 * zoom); window.QZ_ASCENSION_ART.dais(g, PATH_COLORS[path], level, .8); g.restore(); }
       A.paint(g, key, { x: w * .5, y: h * .76, k: w / 58 * zoom, paths: pathsFor(path, level), tier: level, path: level ? path : -1, tm: .8 });
     }
   }
