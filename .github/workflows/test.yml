@@ -33,5 +33,6 @@ jobs:
       - run: node tools/test-beasts.js game.js
       - run: node tools/test-goat.js
       - run: node tools/test-xp.js
+      - run: node tools/test-balance.js
       - run: node tools/test-backend.js
       - run: node tools/test-pages-files.js

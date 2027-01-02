@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.190]
+
+- **Equilíbrio das torres:** as linhas fortes demais (minas, dardos, lança-chamas, demolição, railgun e canhão antitanque) causam menos dano, e as fracas (veneno, médicas, ácido, tesla) causam mais. Os preços não mudaram.
+- **Equilíbrio das ascensões:** as mais fracas ficaram mais fortes e as dominantes, um pouco menos.
+- Partidas salvas em versões anteriores continuam com os valores antigos.
+
 ## [1.0.180]
 
 - **XP das torres:** cada torre começa com 0 XP; o XP libera os upgrades, que depois são comprados com moedas.

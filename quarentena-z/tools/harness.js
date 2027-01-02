@@ -15,6 +15,8 @@ module.exports=function load(file){
   // os obstáculos fazem parte das regras: o teste carrega o mesmo módulo que a página
   const obs=require('path').join(require('path').dirname(file),'modules','map-obstacles.js');
   if(fs.existsSync(obs))vm.runInContext(fs.readFileSync(obs,'utf8'),ctx,{filename:obs});
+  const bal=require('path').join(require('path').dirname(file),'modules','balance.js');
+  if(fs.existsSync(bal))vm.runInContext(fs.readFileSync(bal,'utf8'),ctx,{filename:bal});
   const goat=require('path').join(require('path').dirname(file),'modules','goat-map.js');
   if(fs.existsSync(goat))vm.runInContext(fs.readFileSync(goat,'utf8'),ctx,{filename:goat});
   const mech=require('path').join(require('path').dirname(file),'modules','map-mechanics.js');

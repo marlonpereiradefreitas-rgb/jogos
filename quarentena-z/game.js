@@ -1971,6 +1971,7 @@ class Tower {
     if(this._teslaBoost)this.s.dmg*=1.8;
     if(this._supportBoost)this.s.rate*=1.45;
     if(this.paragon)applyParagonStats(this);
+    if(G.rules>=6&&window.QZ_BALANCE)window.QZ_BALANCE.apply(this.s,window.QZ_BALANCE.factor(this.key,this.pathLevels||[0,0,0],!!this.paragon));
     if(MECH.onPad(activeMap,this.x,this.y)){this.s.dmg*=1.3;if(this.key!=='sniper')this.s.range*=1.2;}
     if(MECH.inDark(activeMap,this.x,this.y))this.s.range*=.75;
   }
@@ -5925,7 +5926,7 @@ function resetGame(seed){
   updateWeatherUI(null);
   G.paused=false;G.speed=1;G.placing=null;G.targeting=null;G.selected=null;G.selectedObs=null;G.won=false;G.mode='play';
   for(const a of [towers,zombies,projs,parts,popups,rings,bolts,hazards,mines,bombs,areas,allies,portals,sigFx,supFx])a.length=0;
-  G.rules=G._pendingRules||5;G._pendingRules=0;DINO_COST=G.rules>=5?260:520;
+  G.rules=G._pendingRules||6;G._pendingRules=0;DINO_COST=G.rules>=5?260:520;
   if(BG_PONDS!==(G.rules>=5))buildBackground();
   spawnMapObstacles();
   WM.reset();
