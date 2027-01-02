@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.170]
+
+- **Botões no celular:** Configurações e Início durante a partida ganharam tamanho de dedo.
+- **Mapas carregam mais rápido no celular:** o cenário é pintado na resolução da tela e gasta menos memória.
+
 ## [1.0.160]
 
 - **Seleção de mapas instantânea:** as miniaturas agora vêm prontas; no celular a tela levava vários segundos para abrir.

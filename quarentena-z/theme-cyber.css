@@ -562,3 +562,11 @@ body.mode-noPowers #callinBar,body.mode-noPowers .callin-bar{opacity:.4}
 .map-card.special{border-color:#ffd65a!important;box-shadow:0 0 0 1px #ffd65a,0 0 22px rgba(255,214,90,.35)}
 .map-card.special::after{content:'🐐 ESPECIAL';position:absolute;top:6px;left:6px;z-index:3;padding:2px 8px;border-radius:6px;background:linear-gradient(90deg,#ffe27a,#d99a12);color:#2a1a02;font:800 10px system-ui;letter-spacing:.06em;pointer-events:none}
 .map-card.special b{color:#ffe08a}
+
+/* celular deitado: Configurações e Início dividem o trilho em partes iguais, com tamanho de dedo */
+@media (orientation:landscape){
+  html body.is-mobile:not(.menu-mode) #topbar .grp #btnInGameSettings,html body.is-mobile:not(.menu-mode) #topbar .grp #btnInGameHome{flex:1 1 0!important;width:auto!important;min-width:32px!important}
+}
+@media (orientation:landscape) and (min-height:341px){
+  html body.is-mobile:not(.menu-mode) #topbar .grp #btnInGameSettings,html body.is-mobile:not(.menu-mode) #topbar .grp #btnInGameHome{height:34px!important;min-height:34px!important}
+}

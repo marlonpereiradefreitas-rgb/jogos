@@ -1061,7 +1061,8 @@ function nearestPathProg(x,y){ // progresso (distância ao longo do caminho) do 
 let BG = null, BG_PONDS = true;
 const BG_PAD_X = 360;
 const BG_PAD_Y = 120;
-const BG_SCALE=(Math.min(window.innerWidth||1280,window.innerHeight||720)<=600)?1.5:2;
+// o cenário é pintado na resolução que a tela realmente mostra: no celular, menor (carrega mais rápido e gasta menos memória)
+const BG_SCALE=(Math.min(window.innerWidth||1280,window.innerHeight||720)<=600)?1.2:((window.devicePixelRatio||1)>1?2:1.5);
 const OBCACHE={},DARK_CACHE={};
 function buildBackground(){
   const c=document.createElement('canvas');

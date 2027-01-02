@@ -81,6 +81,8 @@ async function same(a,b,label){
 (async()=>{
   const env=await boot();
   const host=await env.client('Marlon',{lag:90}),guest=await env.client('Amigo',{lag:90});
+  // QZ_MAP=bode repete o roteiro em outro mapa
+  if(process.env.QZ_MAP)await host.page.evaluate(id=>{const m=document.getElementById('mapSelect');m.value=id;m.dispatchEvent(new Event('change'));},process.env.QZ_MAP);
   await host.page.click('#btnHomeCoop');await sleep(1500);
   const code=(await host.page.textContent('#coopRoomCodeDisplay')).trim();
 
@@ -111,6 +113,12 @@ async function same(a,b,label){
   ok(await host.page.evaluate(()=>ZTD.G.speed===3)&&await guest.page.evaluate(()=>ZTD.G.speed===3),'velocidade 3x vale para os dois');
   await sleep(6000);
   await same(host,guest,'após 3x com latência');
+  if(process.env.QZ_MAP==='bode'){
+    // o convidado toca o sino e vale para os dois
+    await sleep(1000);await guest.page.evaluate(()=>{ZTD.dispatch({type:'wave'});});await sleep(1500);
+    await guest.page.evaluate(()=>ZTD.dispatch({type:'bell'}));await sleep(2500);
+    await same(host,guest,'após o convidado tocar o Sino do Bode');
+  }
 
   guest.net.drop=true;await sleep(4000);
   
