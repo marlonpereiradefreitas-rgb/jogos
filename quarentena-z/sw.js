@@ -16,6 +16,7 @@ const APP_SHELL = [
   './modules/btd6-ui.js?v=19.90',
   './modules/ascension-art.js?v=19.90',
   './modules/water.js?v=19.90',
+  './modules/medals.js?v=19.90',
   './modules/tower-themes.js?v=19.90',
   './modules/tower-art.js?v=19.90',
   './modules/map-art.js?v=19.90',

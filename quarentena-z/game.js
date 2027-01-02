@@ -4206,6 +4206,7 @@ function drawFog(){
 let CLOUD=null;
 const SKY_OPEN=k=>k!=='metro'&&k!=='lab';
 function drawAmbientGround(m,t){
+  if(PERF.res==='low')return;
   const sky=m.skin||activeMap;
   if(m.blocked)for(let j=0;j<m.blocked.length;j++){const [bx,by,bw,bh]=m.blocked[j];
     ctx.strokeStyle=sky==='volcano'?'rgba(255,190,90,.6)':'rgba(225,245,255,.5)';ctx.lineWidth=1.4;
@@ -4415,7 +4416,7 @@ function drawFX(){
   drawObstacles();
   drawFog();
   drawSignatures();
-  drawBirds();
+  if(PERF.res!=='low')drawBirds();
   for(const hz of hazards){
     const a=Math.min(1,hz.life/1.2)*(hz.kind==='zt'?.28:.34);
     ctx.fillStyle=hz.kind==='zt'?'rgba(120,200,50,'+a+')':'rgba(80,220,60,'+a+')';
@@ -4581,7 +4582,16 @@ function drawPreview(){
       ctx.beginPath();ctx.arc(endX,endY,5,0,6.283);ctx.fill();
       ctx.restore();
     }
-    // 4. Raio de Patrulha em Tempo Real para o Domador Jurássico (dino)
+    // 4. Água ao alcance: sem ela a fera da água não pode ser comprada ali
+    if(G.placing==='dino'&&WATER){
+      const R=TOWERS.dino.base.range*1.22, near=WATER.nearest(activeMap,MAPS[activeMap],M.x,M.y,R);
+      ctx.save();ctx.lineWidth=2.4;ctx.setLineDash([7,5]);ctx.strokeStyle='#38bdf8';
+      for(const b of WATER.bodies(activeMap,MAPS[activeMap])){ctx.beginPath();if(b.k==='r')ctx.rect(b.x,b.y,b.w,b.h);else ctx.ellipse(b.x,b.y,b.rx+7,b.ry+6,0,0,6.283);ctx.stroke();}
+      ctx.setLineDash([]);ctx.font='800 12px system-ui,sans-serif';ctx.textAlign='center';ctx.lineWidth=3.5;ctx.strokeStyle='#04101f';
+      const msg=near?'💧 Água ao alcance':'Sem água ao alcance: só terra ou ar';
+      ctx.strokeText(msg,M.x,M.y+38);ctx.fillStyle=near?'#7dd3fc':'#fcd34d';ctx.fillText(msg,M.x,M.y+38);ctx.restore();
+    }
+    // 5. Raio de Patrulha em Tempo Real para o Domador Jurássico (dino)
     if(G.placing==='dino'){
       const np=nearestPathProg(M.x,M.y);pathPos(np.d,_pp,np.lane);
       ctx.save();
@@ -4647,6 +4657,34 @@ function drawBaseBar(f){ // vida da base em segmentos, logo abaixo da placa
     if(part>0){R(sx+1,y,Math.max(1,Math.round((w/n-2)*part)),7,col);R(sx+1,y,Math.max(1,Math.round((w/n-2)*part)),2,'rgba(255,255,255,.45)');}
   }
 }
+/* placa com o nome: torre selecionada (toque ou clique) e, no PC, a que está sob o mouse */
+function drawTowerName(t){
+  const name=(t.paragon?'✦ ':'')+t.def.name, sub=t.paragon?'ASCENSÃO':t.tier?'Nível '+t.tier:'Base';
+  const th=window.QZ_THEMES&&window.QZ_THEMES.get(t.key), col=t.paragon?'#ffd84a':th?th.c1:'#7dd3fc';
+  const k=Math.max(1,Math.min(1.9,.95/((VIEW&&VIEW.scale)||1)));
+  ctx.save();ctx.imageSmoothingEnabled=true;
+  ctx.font='800 13px system-ui,"Segoe UI",sans-serif';const w1=ctx.measureText(name).width;
+  ctx.font='700 9.5px system-ui,"Segoe UI",sans-serif';const w=Math.max(w1,ctx.measureText(sub).width)+22, h=31;
+  const tall=(t.paragon?84:56)*towerZoom()/1.25;
+  let x=Math.max(w*k/2+4,Math.min(W-w*k/2-4,t.x)), y=t.y-tall-h*k/2, below=false;
+  if(y-h*k/2<4){y=t.y+30+h*k/2;below=true;}
+  ctx.translate(x,y);ctx.scale(k,k);
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-w/2,-h/2,w,h,9);else ctx.rect(-w/2,-h/2,w,h);
+  ctx.fillStyle='rgba(8,12,24,.92)';ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle=col;ctx.stroke();
+  const ax=(t.x-x)/k, ay=below?-h/2:h/2, d=below?-6:6;
+  ctx.beginPath();ctx.moveTo(ax-6,ay);ctx.lineTo(ax,ay+d);ctx.lineTo(ax+6,ay);ctx.fillStyle=col;ctx.fill();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='800 13px system-ui,"Segoe UI",sans-serif';ctx.fillStyle='#fff';ctx.fillText(name,0,-5.5);
+  ctx.font='700 9.5px system-ui,"Segoe UI",sans-serif';ctx.fillStyle=col;ctx.fillText(sub,0,8.5);
+  ctx.restore();
+}
+function drawTowerNames(){
+  if(G.mode!=='play'||G.placing)return;
+  let hover=null;
+  if(!IS_MOBILE&&M.in)for(const t of towers)if(dist(t.x,t.y,M.x,M.y)<CFG.towerR+6){hover=t;break;}
+  if(G.selected&&towers.includes(G.selected))drawTowerName(G.selected);
+  if(hover&&hover!==G.selected)drawTowerName(hover);
+}
 function render(){
   const c=$('game'),s=VIEW.scale*CANVAS_DPR;
   ZBUDGET=IS_MOBILE?2:12;
@@ -4682,6 +4720,7 @@ function render(){
     }
     ctx.restore();
   }
+  drawTowerNames();
   if(G.selected){
     drawLoSShadows(G.selected.x,G.selected.y,G.selected.s.range,G.selected);
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.strokeStyle='rgba(39,201,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,G.selected.s.range,0,6.283);ctx.fill();ctx.stroke();
@@ -5127,7 +5166,11 @@ function sellTower(t,remote){
 
 function extrasText(t){
   const s=t.s,a=[];
-  if(s.dinoDmg)a.push('Dino '+Math.round(s.dinoDmg)+' dano');
+  if(s.dinoDmg){
+    const b=beastOf(t);
+    if(b<0)a.push('Sem fera: compre uma linha',waterFor(t)?'Água ao alcance':'Sem água ao alcance');
+    else a.push(['Fera da terra','Fera da água','Fera do ar'][b]+' '+Math.round(s.dinoDmg)+' dano',['Pisão a cada 4 mordidas','Engole os feridos · só na água','Pega voadores e camuflados'][b]);
+  }
   if(s.maxStacks)a.push('Acumula '+Math.round(s.maxStacks)+'x minas');
   if(s.warpBack)a.push('Recuo '+Math.round(s.warpBack)+'m');
   if(s.auraDmg)a.push('Aura +'+Math.round(s.auraDmg*100)+'% dano');
@@ -5678,6 +5721,7 @@ function refreshSecrets(){
     for(const sid of ['mapSelect','settingsMap']){const o=$(sid)&&$(sid).querySelector&&$(sid).querySelector('option[value="'+id+'"]');if(o){o.disabled=locked;o.textContent=locked?'🔒 Mapa secreto':m.name;}}
   }
 }
+const MEDALS=window.QZ_MEDALS||null;
 function renderMapMedals(){
   const medals=career.medals||{};
   const defs=[
@@ -5699,8 +5743,8 @@ function renderMapMedals(){
     const modes=(career.modeMedals||{})[mKey]||{};
     bar.innerHTML=defs.map(d=>{
       const won=!!mRec[d.k];
-      return '<span class="map-medal '+d.cls+(won?' won':' locked')+'" title="Medalha '+d.lbl+(won?' (Conquistada!)':' (Não vencida)')+'">'+d.ico+'</span>';
-    }).join('')+'<span class="mode-medals">'+MODES.IDS.filter(k=>k!=='padrao').map(k=>'<span class="mode-medal'+(modes[k]?' won':'')+'" style="--c:'+MODES.MODES[k].color+'" title="'+MODES.MODES[k].name+(modes[k]?' (conquistada!)':'')+'">'+MODES.MODES[k].ico+'</span>').join('')+'</span>';
+      return '<span class="map-medal '+d.cls+(won?' won':' locked')+'" title="Medalha '+d.lbl+(won?' (Conquistada!)':' (Não vencida)')+'">'+(MEDALS?MEDALS.svg(d.k,won):d.ico)+'</span>';
+    }).join('')+'<span class="mode-medals">'+MODES.IDS.filter(k=>k!=='padrao').map(k=>'<span class="mode-medal'+(modes[k]?' won':'')+'" style="--c:'+MODES.MODES[k].color+'" title="'+MODES.MODES[k].name+(modes[k]?' (conquistada!)':'')+'">'+(MEDALS?MEDALS.svg(k,!!modes[k]):MODES.MODES[k].ico)+'</span>').join('')+'</span>';
   });
   refreshSecrets();
 }
@@ -5924,13 +5968,21 @@ function applyPlatformMode(pref){
 
 /* --- ajuste de tamanho e densidade de pixels (DPR controlado + proporção 1:1 sem achatamento) --- */
 const MOBILE_DPR=[1.25,1,.8]; // resolução cai um degrau quando o aparelho não acompanha
+// pixels desenhados por ponto da tela, conforme a resolução escolhida
+function renderDpr(){
+  const dev=window.devicePixelRatio||1, auto=IS_MOBILE?Math.min(dev,MOBILE_DPR[PERF.level]):dev;
+  if(PERF.res==='high')return Math.min(dev,IS_MOBILE?2:2.5);
+  if(PERF.res==='medium')return Math.min(auto,IS_MOBILE?.95:1);
+  if(PERF.res==='low')return Math.min(auto,IS_MOBILE?.66:.7);
+  return auto;
+}
 function fitCanvas(){
   syncOrientationState();
   const st=$('stage'),c=$('game');
   if(!st||!c)return;
   const aw=Math.floor(st.clientWidth),ah=Math.floor(st.clientHeight);
   if(aw<=0||ah<=0)return;
-  const dpr=IS_MOBILE?Math.min(window.devicePixelRatio||1,MOBILE_DPR[PERF.level]):(window.devicePixelRatio||1);
+  const dpr=renderDpr();
   CANVAS_DPR=dpr;
   VIEW.cssW=aw;
   VIEW.cssH=ah;
@@ -5986,8 +6038,9 @@ function fitCanvas(){
 function applyQuality(){
   PERF.low=false;PERF.level=0;PERF.n=0;PERF.avg=.016;
   const q=$('qualitySelect')?$('qualitySelect').value:'balanced';
-  const baseParts=({high:1200,balanced:900,low:350})[q]||900;
-  const baseWeather=({high:110,balanced:55,low:0})[q];
+  PERF.res=q;
+  const baseParts=({high:1200,balanced:900,medium:450,low:160})[q]||900;
+  const baseWeather=({high:110,balanced:55,medium:28,low:0})[q];
   const wVal=baseWeather===undefined?55:baseWeather;
   // Em modo Mobile, corta pela metade o limite de partículas e clima para garantir 60 FPS estáveis
   CFG.maxParts=IS_MOBILE?Math.floor(baseParts*0.5):baseParts;
@@ -8103,7 +8156,7 @@ function bindEvents(){
     syncMapCards($('mapSelect').value);syncDiffPills($('difficultySelect').value);
     $('vol').value=$('settingsVolume').value;Snd.init();Snd.vol=+$('settingsVolume').value/100;Snd.apply();
     if($('settingsPlatform'))applyPlatformMode($('settingsPlatform').value);
-    applyQuality();
+    applyQuality();fitCanvas();
     if($('fpsCapSelect'))PERF.fpsCap=+$('fpsCapSelect').value===30?30:60;
     try{localStorage.setItem('ztd_v5_volume',$('settingsVolume').value);localStorage.setItem('ztd_v5_quality',$('qualitySelect').value);localStorage.setItem('ztd_v5_map',$('settingsMap').value);localStorage.setItem('ztd_v5_difficulty',$('settingsDifficulty').value);if($('fpsCapSelect'))localStorage.setItem('ztd_v5_fpscap',$('fpsCapSelect').value);}catch(e){}
     toast('Configurações salvas!','good');
@@ -8239,7 +8292,7 @@ function bindEvents(){
 /* ===================== 12. LOOP PRINCIPAL ===================== */
 let last=0;
 const STEP=1/60;let ACC=0;
-const PERF={avg:.016,n:0,low:false,level:0,show:false,fpsCap:60,lastRender:0,lastUI:0};
+const PERF={res:'balanced',avg:.016,n:0,low:false,level:0,show:false,fpsCap:60,lastRender:0,lastUI:0};
 function frame(now){
   requestAnimationFrame(frame);
   if(PERF.fpsCap===30&&now-PERF.lastRender<31)return;
@@ -8270,7 +8323,7 @@ function frame(now){
   }
   PERF.avg=PERF.avg*.97+dt*.03;
   // abaixo de ~40 quadros (celular) por um segundo e meio seguido: reduz efeitos e, se preciso, resolução
-  if(G.mode==='play'&&!G.paused&&dt>0){
+  if(PERF.res==='balanced'&&G.mode==='play'&&!G.paused&&dt>0){
     if(PERF.avg>(IS_MOBILE?.025:.034))PERF.n++;else PERF.n=0;
     if(PERF.n>(IS_MOBILE?60:120)&&PERF.level<(IS_MOBILE?2:1)){
       PERF.n=0;PERF.level++;
@@ -8306,6 +8359,7 @@ function init(){
   $('mapSelect').value=career.lastMap; $('difficultySelect').value=career.lastDifficulty;
   document.querySelectorAll('.map-card').forEach(c=>c.classList.toggle('selected',c.dataset.map===career.lastMap));
   try{$('qualitySelect').value=localStorage.getItem('ztd_v5_quality')||'balanced';if($('fpsCapSelect')){$('fpsCapSelect').value=localStorage.getItem('ztd_v5_fpscap')||'60';PERF.fpsCap=+$('fpsCapSelect').value===30?30:60;}$('settingsMap').value=localStorage.getItem('ztd_v5_map')||career.lastMap;$('settingsDifficulty').value=localStorage.getItem('ztd_v5_difficulty')||career.lastDifficulty;const sv=localStorage.getItem('ztd_v5_volume');if(sv!==null){$('vol').value=sv;$('settingsVolume').value=sv;Snd.vol=+sv/100;}Snd.musicMuted=localStorage.getItem('ztd_v19_music_muted')==='1';}catch(e){}
+  applyQuality();fitCanvas();
   applyPlatformMode(getPlatformPref());
   activeDifficulty=career.lastDifficulty; selectMap(career.lastMap);
   TOWER_ORDER.forEach(k=>{
