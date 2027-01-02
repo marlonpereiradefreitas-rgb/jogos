@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Tower defense de sobrevivência contra hordas de infectados.</b><br>
-  26 torres especializadas · 3 linhas de evolução · 30 zonas de operação · Co-op de 2 a 4 jogadores · Funciona no PC, no celular e como app instalável.
+  26 torres especializadas · 3 linhas de evolução · 31 zonas de operação · Co-op de 2 a 4 jogadores · Funciona no PC, no celular e como app instalável.
 </p>
 
 <p align="center">
@@ -30,7 +30,14 @@
 
 ---
 
-## ✨ Novidades da v1.0.130
+## ✨ Novidades da v1.0.140
+
+- **Mapa especial Morro do Bode (31 mapas):** uma homenagem com cenário de fazenda na montanha, curral com a estátua do Bode e rebanho pastando.
+- **Sino do Bode:** toque no sino durante a onda e um bode gigante desce a trilha atropelando a horda. Recarrega em 45 s.
+- **Bode Dourado:** aparece nas ondas 4, 8, 12... Toque nele antes que fuja para ganhar moedas.
+- **Penhascos, Bode Negro e 2 conquistas:** torres nos penhascos ficam mais fortes, os chefes viram Bode Negro e há 2 conquistas secretas novas (85 no total).
+
+## v1.0.130
 
 - **Visual realista:** sem contorno de desenho, com materiais foscos, granulado, luz e sombra.
 - **Tropas:** combatentes em proporção humana, com botas, colete e capacete, sobre chão batido com cascalho.
@@ -70,7 +77,7 @@
 - **Torres e ascensões:** pedestal nobre a partir do nível 3 e aura animada nas ascensões.
 - **7 mapas novos, 30 no total:** névoa, apagão, veios de ouro, três entradas e 3 mapas secretos.
 - **Cenários animados:** sombras de nuvens, aves e ondas na água.
-- **6 modos de jogo, medalhas e 83 conquistas**, várias delas secretas.
+- **6 modos de jogo, medalhas e 85 conquistas**, várias delas secretas.
 
 ## v1.0.80
 
@@ -189,7 +196,7 @@ Histórico completo em [quarentena-z/CHANGELOG.md](quarentena-z/CHANGELOG.md).
 - **Clima dinâmico** que altera as ondas (tempestade EMP, chuva ácida, nevasca, névoa tóxica).
 - **Laboratório Alfa**: pesquisa permanente de vantagens com Biocélulas.
 - **Bestiário e 3 Comandantes** desbloqueáveis até o nível 15.
-- **83 conquistas** e ranking global.
+- **85 conquistas** e ranking global.
 - **Modo Co-op 2–4 jogadores** com salas por código, doações e divisão de setores.
 
 ---

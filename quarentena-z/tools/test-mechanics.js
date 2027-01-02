@@ -10,7 +10,7 @@ const start = (id, seed) => { Z.selectMap(id); Z.resetGame(seed || 99); Z.G.mode
 const run = s => { for (let i = 0; i < s * 60; i++) Z.update(1 / 60); };
 const put = (id, dist, lane) => { const z = Z.acquireZombie('common', 1); z.lane = lane || 0; z.dist = dist; z.off = 0; z.place(); z.hp = z.max = 1e7; Z.zombies.push(z); return z; };
 
-assert(M.IDS.length === 12, 'doze mapas com mecânica');
+assert(M.IDS.length === 13, 'treze mapas com mecânica');
 for (const id of M.IDS) assert(Z.MAPS[id] && Z.MAPS[id].tip, 'mapa registrado: ' + id);
 
 // todos os mapas novos têm onde construir e terminam na base
@@ -110,3 +110,17 @@ for (const id of M.IDS) {
   assert.strictEqual(play(), play(), id + ': determinístico');
 }
 console.log('Mecânicas OK: ' + M.IDS.length + ' mapas novos');
+
+// Morro do Bode: sino em recarga, área do sino livre e mesma partida com os toques do jogador
+start('bode');
+assert(Z.validSpot(480, 310), 'não constrói em cima do sino');
+assert(!Z.dispatch({ type: 'bell' }), 'sem onda o sino não toca');
+Z.dispatch({ type: 'wave' }); run(6);
+const before = Z.zombies.reduce((a, q) => a + q.dist, 0);
+assert(Z.dispatch({ type: 'bell' }), 'sino toca na onda'); assert(!Z.dispatch({ type: 'bell' }), 'recarregando');
+run(3);
+assert(Z.zombies.length === 0 || Z.zombies.some(q => q.hp < q.max), 'o bode atropela');
+assert(before > 0);
+const goatPlay = () => { start('bode', 4321); Z.dispatch({ type: 'place', key: 'gunner', x: 260, y: 290 }); for (let i = 0; i < 4; i++) Z.dispatch({ type: 'wave' }); run(8); const m = Z.G.money; assert(Z.dispatch({ type: 'gold' }), 'dourado capturado'); assert(Z.G.money > m, 'paga'); Z.dispatch({ type: 'bell' }); run(10); return Z.stateHash(); };
+assert.strictEqual(goatPlay(), goatPlay(), 'bode: determinístico');
+console.log('Morro do Bode OK');

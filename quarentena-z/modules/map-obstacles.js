@@ -9,6 +9,10 @@
 
   /* [tipo, x, y, r, l, a, h, custo, nome] */
   const LAYOUT = {
+    bode: [
+      ['boulder', 262, 398, 38, 0, 0, 44, 300, 'Pedra Cabeça de Bode'],
+      ['oak', 548, 340, 30, 0, 0, 56, 350, 'Figueira Velha'],
+      ['boulder', 696, 540, 42, 0, 0, 46, 350, 'Rocha do Cume']],
     bifurcacao: [
       ['ruin', 330, 320, 42, 0, 0, 49, 350, 'Prédio do Canteiro Central'],
       ['bus', 130, 320, 30, 34, 0, 34, 300, 'Ônibus Atravessado']],

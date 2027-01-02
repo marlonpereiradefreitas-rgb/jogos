@@ -37,7 +37,7 @@ srv.listen(0, async () => {
     return {
       towers: Object.entries(window.ZTD.TOWERS).map(([key, t]) => ({ key, name: t.name, cost: t.cost, text: t.short, role: t.role === 'support' ? 'support' : 'combat', type: t.dtype })),
       zombies: cards.map((c, i) => { const z = window.ZTD.ZOMBIES[keys[i]]; return { key: keys[i], name: z.name, hp: z.hp, speed: z.speed, armor: Math.round((z.armor || 0) * 100), boss: !!z.boss, wave: c.querySelector('small').textContent, tip: c.querySelector('.bst-tip').textContent }; }),
-      maps: Object.entries(window.ZTD.MAPS).filter(([, m]) => !m.secret).map(([key, m]) => ({ key, name: m.name }))
+      maps: Object.entries(window.ZTD.MAPS).filter(([, m]) => !m.secret).sort((a, b) => !!b[1].special - !!a[1].special).map(([key, m]) => ({ key, name: m.name }))
     };
   });
   for (const t of data.towers) { const a = asc[t.key]; if (a && a.title) { t.asc = a.title; t.perks = a.perks; } }

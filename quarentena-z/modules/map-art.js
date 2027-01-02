@@ -641,6 +641,7 @@
       aneis: [['hazard', 16, 5], ['pipe', 22, 4], ['vent', 18, 4], ['barrel', 11, 2]],
       laboratorio: [['server', 16, 7], ['vent', 18, 4], ['gcrystal', 15, 2]],
       cratera: [['obsidian', 16, 8], ['lrock', 14, 5]],
+      bode: [['pine', 18, 6], ['tree', 22, 5], ['rock', 14, 3]],
       labirinto: [['brazier', 15, 7], ['prock', 14, 4], ['pcrystal', 15, 2]]
     };
     const variants = {
@@ -659,6 +660,7 @@
       if (x < 100 && y < 70) return false;
       if (inBlocked(env, x, y, r + 14)) return false;
       if (mechAt(env.map, x, y, r + 8)) return false;
+      if ((env.map.clear || []).some(c => Math.hypot(c[0] - x, c[1] - y) < c[2] + r)) return false;
       // o cenário não se amontoa nos obstáculos demolíveis
       if (solid.some(o => window.QZ_OBSTACLES.distance(o, x, y) < r + 12)) return false;
       return !items.some(it => Math.hypot(it.x - x, it.y - y) < it.r + r);
@@ -1137,13 +1139,18 @@
     mechanics(g, env, th);
     scenery(g, env, th);
     if (env.ponds && window.QZ_WATER) window.QZ_WATER.paint(g, env.id, env.extRng);
+    const goat = env.id === 'bode' && window.QZ_GOAT;
+    if (goat) {
+      const solid = window.QZ_OBSTACLES ? window.QZ_OBSTACLES.build(env.id) : [];
+      goat.scenery(g, Object.assign({}, env, { clear: (x, y, m) => env.distToPath(x, y) > m && Math.hypot(x - goat.BELL.x, y - goat.BELL.y) > 60 && !solid.some(o => window.QZ_OBSTACLES.distance(o, x, y) < 22) }));
+    }
     gate(g, env);
     // a base domina o fim da pista: um pouco maior e com sombra longa no chão
     g.save();
     for (let i = 5; i >= 1; i--) { g.fillStyle = 'rgba(2,6,18,.07)'; g.beginPath(); g.ellipse(892 + i * 9, 318 + i * 4, 92, 34, 0, 0, TAU); g.fill(); }
     g.translate(902, 318); g.scale(1.14, 1.14); g.translate(-902, -318);
-    citadel(g, themed, th);
-    fortress(g, themed, th);
+    if (goat) goat.base(g);
+    else { citadel(g, themed, th); fortress(g, themed, th); }
     g.restore();
     lighting(g, env);
     // granulação fina: textura de foto em vez de cor chapada

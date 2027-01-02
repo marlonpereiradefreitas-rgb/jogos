@@ -4,16 +4,16 @@ global.__store={};
 let T=load(file),Z=T.ZTD,t=0;const errs=new Set();const frame=()=>{t+=16;try{T.frame(t)}catch(e){errs.add(e.message.slice(0,80))}};
 frame();
 const ACH=Z.achievements();
-chk(ACH.length===83,'83 conquistas ('+ACH.length+')');
-chk(ACH.filter(a=>a.secret).length===20,'20 secretas ('+ACH.filter(a=>a.secret).length+')');
-chk(new Set(ACH.map(a=>a.id)).size===83&&new Set(ACH.map(a=>a.name)).size===83,'ids e nomes únicos');
+chk(ACH.length===85,'85 conquistas ('+ACH.length+')');
+chk(ACH.filter(a=>a.secret).length===22,'22 secretas ('+ACH.filter(a=>a.secret).length+')');
+chk(new Set(ACH.map(a=>a.id)).size===85&&new Set(ACH.map(a=>a.name)).size===85,'ids e nomes únicos');
 chk(ACH.every(a=>/^[a-z0-9_]+$/.test(a.id)),'ids válidos para a Steam (a-z, 0-9, _)');
 // tela
 T.els.btnHomeAch._l.click();let html=T.els.achList.innerHTML;
-chk((html.match(/class="ach-item/g)||[]).length===83,'tela mostra 83 cartões');
+chk((html.match(/class="ach-item/g)||[]).length===85,'tela mostra 85 cartões');
 const secretNames=ACH.filter(a=>a.secret).map(a=>a.name);
 chk(secretNames.every(n=>!html.includes(n)),'nomes das secretas NÃO aparecem enquanto bloqueadas');
-chk((html.match(/Conquista secreta/g)||[]).length===20,'20 cartões "Conquista secreta" com dica');
+chk((html.match(/Conquista secreta/g)||[]).length===22,'22 cartões "Conquista secreta" com dica');
 chk(/ach-prog/.test(html),'barras de progresso presentes');
 console.log('   contador:',T.els.achCount.textContent);
 // jogar
@@ -39,7 +39,7 @@ html=T.els.achList.innerHTML;chk(html.includes('Curioso')&&html.includes('Todo H
 Z.psSave();const killsA=JSON.parse(global.__store['ztd_v19_stats']).kills;
 // persistência em nova sessão
 T=load(file);Z=T.ZTD;t=0;frame();T.els.btnHomeAch._l.click();
-chk(Z.ps().kills===killsA&&/\b\d+ \/ 83/.test(T.els.achCount.textContent),'persiste ao reabrir o jogo ('+T.els.achCount.textContent+', kills '+Z.ps().kills+')');
+chk(Z.ps().kills===killsA&&/\b\d+ \/ 85/.test(T.els.achCount.textContent),'persiste ao reabrir o jogo ('+T.els.achCount.textContent+', kills '+Z.ps().kills+')');
 // carregar save não conta estatística em dobro
 T.els.mapSelect.value='four';T.els.btnPlay._l.click();
 const f2=(()=>{let gx=30,gy=30;return()=>{for(let n=0;n<9000;n++){gx+=34;if(gx>780){gx=30;gy+=34;if(gy>600)gy=30}if(!Z.validSpot(gx,gy))return[gx,gy]}}})();

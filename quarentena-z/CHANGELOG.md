@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.140]
+
+- **Mapa especial Morro do Bode (31 mapas):** uma homenagem com cenário de fazenda na montanha, curral com a estátua do Bode e rebanho pastando.
+- **Sino do Bode:** toque no sino durante a onda e um bode gigante desce a trilha atropelando a horda. Recarrega em 45 s.
+- **Bode Dourado:** aparece nas ondas 4, 8, 12... Toque nele antes que fuja para ganhar moedas.
+- **Penhascos, Bode Negro e 2 conquistas:** torres nos penhascos ficam mais fortes, os chefes viram Bode Negro e há 2 conquistas secretas novas (85 no total).
+
 ## [1.0.130]
 
 - **Visual realista:** sem contorno de desenho, com materiais foscos, granulado, luz e sombra.

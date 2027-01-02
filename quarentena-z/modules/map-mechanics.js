@@ -65,6 +65,16 @@
       lanes: [[[[-25, 200], [160, 200], [160, 520], [380, 520], [380, 110], [600, 110], [600, 500], [760, 500], [760, 320], [850, 320]]]],
       veins: [[70, 350], [270, 200], [270, 360], [490, 250], [490, 420], [690, 180]], veinR: 28, veinPay: 40
     },
+    bode: {
+      name: 'Morro do Bode', skin: 'clareira', like: 'forest', diff: 'normal', desc: 'Toque o sino e o bode atropela a horda', base: 'CURRAL', special: true,
+      theme: { c: ['#4f6128', '#677c34', '#889a48'], mark: '#ffd65a' },
+      tip: '🐐 Toque no SINO quando a trilha encher: o bode desce atropelando. Toque no Bode Dourado antes que ele fuja. Os penhascos dão força às torres.',
+      lanes: [
+        [[[-25, 130], [180, 130], [180, 480], [340, 480], [340, 190], [620, 190], [620, 450], [760, 450], [760, 320], [850, 320]]]
+      ],
+      pads: [[260, 290], [480, 128], [480, 440], [692, 268]], padR: 27,
+      clear: [[480, 310, 56], [300, 600, 84], [76, 310, 70]]
+    },
     tridente: {
       name: 'Tripla Ameaça', skin: 'industrial', like: 'cruzamento', diff: 'hard', desc: 'Três entradas ao mesmo tempo', base: 'BUNKER',
       theme: { c: ['#3d2f45', '#4e3c57', '#644d6e'], mark: '#f9a8d4' },

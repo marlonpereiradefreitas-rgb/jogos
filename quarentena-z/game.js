@@ -1109,6 +1109,7 @@ const G = {
   shake:0, flash:0, flashCol:'#f00',
   placing:null, targeting:null, selected:null, selectedObs:null, won:false
 };
+const GOAT=window.QZ_GOAT||null, goatS=GOAT?GOAT.create():null;
 const towers=[], zombies=[], projs=[], parts=[], popups=[], rings=[], bolts=[], hazards=[], mines=[], bombs=[], areas=[], allies=[], obstacles=[], portals=[];
 let uid=0;
 const M = {x:0,y:0,in:false};
@@ -1408,6 +1409,8 @@ const Snd = {
       case 'err':this.tone('sawtooth',160,100,.15,.12);break;
       case 'up':this.tone('square',500,900,.12,.09);setTimeout(()=>{if(this.ac)this.tone('square',700,1200,.12,.09);},90);break;
       case 'build':this.tone('square',200,320,.08,.10);this.noise(.1,.15,900);break;
+      case 'bell':this.tone('sine',660,640,1.4,.3);this.tone('sine',1320,1290,.9,.14);this.tone('triangle',1980,1900,.5,.08);break;
+      case 'baa':for(let i=0;i<5;i++)setTimeout(()=>this.tone('sawtooth',i%2?330:390,i%2?300:360,.1,.09),180+i*80);break;
       case 'horn':this.tone('sawtooth',170,150,.5,.16);break;
       case 'power':this.noise(.6,.4,1200);this.tone('sawtooth',300,90,.5,.15);break;
       case 'alarm':this.alarm();break;
@@ -2682,6 +2685,8 @@ const CMDS={
     return setPortalExit(t,c.x,c.y);
   },
   clearObs:c=>clearObstacle(c.id,c.remote),
+  bell:()=>ringGoatBell(),
+  gold:()=>catchGoldGoat(),
   donate:c=>donateCoopCoins(c.toSlot|0,+c.pct,c.remote,c.fromSlot,c.amount),
   callin:c=>triggerCommanderCallin(c.callin,c.remote),
   wave:()=>WM.send(),
@@ -2713,7 +2718,7 @@ const CMDS={
   }
 };
 /* ===================== CO-OP ONLINE: SINCRONIZAÇÃO PELO RELÓGIO DO HOST ===================== */
-const GUEST_CMDS=new Set(['place','up','paragon','ability','sell','prio','aim','portal_exit','clearObs','donate','callin','wave','power','auto','pause','restart','speed']);
+const GUEST_CMDS=new Set(['place','up','paragon','ability','sell','prio','aim','portal_exit','clearObs','bell','gold','donate','callin','wave','power','auto','pause','restart','speed']);
 const OWNED_CMDS=new Set(['up','paragon','ability','sell','prio','aim','portal_exit']);
 const LOCK=window.QZ_LOCKSTEP?window.QZ_LOCKSTEP.create({
   send:m=>{if(window.QZ_NET_MP)window.QZ_NET_MP.sendWsMessage(m);},
@@ -2781,6 +2786,8 @@ function coopRuleCheck(c,slot){
     if(!POWERS[c.key])return 'Poder desconhecido.';
     if(c.key==='repair'&&G.life>=getMaxBaseLife())return 'A base já está com vida máxima.';
   }
+  if(c.type==='bell'&&!(goatS&&goatS.cd<=0&&!goatS.charge&&WM.state==='active'))return 'O sino ainda está recarregando.';
+  if(c.type==='gold'&&!(goatS&&goatS.gold))return 'O Bode Dourado já fugiu.';
   if(c.type==='clearObs'&&!obstacles.some(x=>x.id===c.id&&!x.cleared))return 'Obstáculo já removido.';
   return null;
 }
@@ -2999,6 +3006,7 @@ try{
   }
 }catch(e){PS={};}
 PS.maps=PS.maps||{};
+function psMax(k,v){if(!G.replay&&v>(PS[k]||0)){PS[k]=v;PS.dirty=true;}}
 function psAdd(k,n){if(G.replay)return;PS[k]=(PS[k]||0)+(n===undefined?1:n);PS.dirty=true;}
 function psSave(){if(!PS.dirty)return;PS.dirty=false;try{const c=Object.assign({},PS);delete c.dirty;const js=JSON.stringify(c);localStorage.setItem(PS_KEY,js);localStorage.setItem(PS_KEY+'_sig',computeLocalSig('stats',js));}catch(e){}}
 function psGameStart(){psAdd('games');PS.maps[activeMap]=1;PS.dirty=true;}
@@ -3078,6 +3086,8 @@ const ACH=[
  A('s_vale','Secretas','Terra que o Tempo Esqueceu','Jogue no Vale Perdido',()=>!!PS.maps.valeperdido,null,{secret:true,hint:'Quem caça muito acha fósseis.'}),
  A('s_lua','Secretas','Um Pequeno Passo','Jogue na Base Lunar',()=>!!PS.maps.lunar,null,{secret:true,hint:'A primeira vitória leva longe.'}),
  A('s_coracao','Secretas','No Centro de Tudo','Jogue no Coração do Vírus',()=>!!PS.maps.coracao,null,{secret:true,hint:'Medalhas abrem a última porta.'}),
+ A('s_pastor','Secretas','Pastor de Ouro','Capture 3 Bodes Dourados na mesma partida',()=>!!(goatS&&goatS.caught>=3),null,{secret:true,run:true,hint:'Algo brilha no morro.'}),
+ A('s_chifrada','Secretas','Chifrada Certeira','Toque o Sino do Bode 10 vezes na mesma partida',()=>!!(goatS&&goatS.rings>=10),null,{secret:true,run:true,hint:'Quem tem sino vai a Roma.'}),
  A('s_ouro','Secretas','Febre do Ouro','Ocupe 5 veios de ouro ao mesmo tempo',()=>towers.filter(t=>MECH.onVein(activeMap,t.x,t.y)).length>=5,null,{secret:true,run:true,hint:'Ganância no garimpo.'}),
  A('s_breu','Secretas','Filho da Noite','Na Cidade Apagada, chegue à onda 10 sem torre na luz',()=>activeMap==='apagao'&&WM.num>=10&&towers.length>0&&towers.every(t=>MECH.inDark(activeMap,t.x,t.y)),null,{secret:true,run:true,hint:'Apague a esperança na cidade sem luz.'}),
  A('s_trio','Secretas','Santíssima Trindade','Chegue à onda 20 com no máximo 3 torres',()=>WM.num>=20&&towers.length<=3&&G.life>0,null,{secret:true,run:true,hint:'Menos é mais.'}),
@@ -3973,6 +3983,7 @@ function update(h){
   }
   updateCallinUI();
   WM.update(h);
+  if(activeMap==='bode'&&GOAT)GOAT.step(goatS,h,goatEnv());
   updateSupportAuras();
   for(const z of zombies)z.update(h);
   for(const t of towers)t.update(h);
@@ -4051,7 +4062,8 @@ function drawZombie(z){
     const bob=moving?Math.abs(Math.sin(tm))*1.6:0;
     ctx.translate(0,-bob);
   }
-  ctx.imageSmoothingEnabled=true;ctx.drawImage(zombieSprite(z,moving,tm),-ZBOX.ox,-ZBOX.oy,ZBOX.w,ZBOX.h);ctx.imageSmoothingEnabled=false;
+  if(D.boss&&activeMap==='bode'&&GOAT)GOAT.boss(ctx,z,G.simT);
+  else{ctx.imageSmoothingEnabled=true;ctx.drawImage(zombieSprite(z,moving,tm),-ZBOX.ox,-ZBOX.oy,ZBOX.w,ZBOX.h);ctx.imageSmoothingEnabled=false;}
   // Feedback visual estilo Bloons: congelamento, lentidão, vulnerabilidade, choque/stun, veneno, queimadura e piscada de dano
   const aura=(fill,line)=>{ctx.beginPath();ctx.ellipse(1,-15,10,17,0,0,6.283);ctx.fillStyle=fill;ctx.fill();if(line){ctx.lineWidth=1;ctx.strokeStyle=line;ctx.stroke();}};
   if(z.freezeT>0){
@@ -4225,6 +4237,36 @@ function drawBirds(){
   for(let i=0;i<5;i++){const x=x0-dir*(i*17),y=y0+(i%2?1:-1)*Math.ceil(i/2)*11+Math.sin(t*2+i)*3,f=Math.sin(t*11+i*1.3)*4.5;
     ctx.beginPath();ctx.moveTo(x-7,y-f);ctx.quadraticCurveTo(x-3,y-1,x,y+1);ctx.quadraticCurveTo(x+3,y-1,x+7,y-f);ctx.stroke();}
   ctx.restore();
+}
+/* Morro do Bode: o que a regra do mapa pode mexer no jogo */
+function goatEnv(){
+  return {wave:WM.num,active:WM.state==='active',zombies,pathLen:PATH_LEN,
+    hurt:(z,d)=>applyDamage(z,d,'phys',null),stun:(z,s)=>stunZ(z,s),move:(z,d)=>{z.dist=d;z.place();},
+    reward:(coins,d)=>{const p=pathPos(d,{});G.money+=coins;G.earned+=coins;coinBump();FX.popup(p.x,p.y-30,'+'+coins+' BODE DOURADO','#ffd34d',true);FX.ring(p.x,p.y,6,60,.5,'#ffd34d',3);}};
+}
+function ringGoatBell(){
+  if(!GOAT||activeMap!=='bode'||!GOAT.ring(goatS,goatEnv()))return false;
+  G.shake=Math.max(G.shake,7);Snd.play('bell');Snd.play('baa');toast('🐐 O BODE DESCEU O MORRO!','good');
+  return true;
+}
+function catchGoldGoat(){
+  if(!GOAT||activeMap!=='bode')return false;
+  const pay=GOAT.catchGold(goatS,goatEnv());
+  if(!pay)return false;
+  Snd.play('coin');Snd.play('baa');psMax('goldGoats',goatS.caught);toast('🐐 Bode Dourado capturado! +'+pay+' moedas','good');
+  return true;
+}
+/* toque no cenário do morro: o dourado primeiro, depois o sino */
+function goatTap(){
+  if(!GOAT||activeMap!=='bode')return false;
+  if(goatS.gold){const p=pathPos(goatS.gold.d,{});if(dist(p.x,p.y-8,M.x,M.y)<(IS_MOBILE?52:40)){dispatch({type:'gold'});return true;}}
+  if(dist(GOAT.BELL.x,GOAT.BELL.y-10,M.x,M.y)<(IS_MOBILE?52:44)){
+    if(WM.state!=='active')toast('O sino só chama o bode durante a onda.');
+    else if(goatS.cd>0)toast('O sino recarrega em '+Math.ceil(goatS.cd)+' s.');
+    else dispatch({type:'bell'});
+    return true;
+  }
+  return false;
 }
 function drawMechanics(){
   const m=MAPS[activeMap];if(!m)return;
@@ -4513,6 +4555,7 @@ function validSpot(x,y){
       if(O.onStructure(activeMap,x,y,CFG.towerR*.6))return 'Não dá para construir sobre a construção';
     }
   }
+  if(activeMap==='bode'&&GOAT&&dist(x,y,GOAT.BELL.x,GOAT.BELL.y)<CFG.towerR+34)return 'O Sino do Bode fica aqui';
   for(const [bx,by,bw,bh] of (MAPS[activeMap].blocked||[]))if(x>bx-14&&x<bx+bw+14&&y>by-14&&y<by+bh+14)return 'Terreno bloqueado (água)';
   if(G.rules>=5&&WATER&&WATER.covers(activeMap,x,y,CFG.towerR*.8))return 'Terreno bloqueado (água)';
   for(const ob of obstacles)if(!ob.cleared&&obstacleDist(ob,x,y)<CFG.towerR)return 'Obstáculo no terreno (toque nele para demolir)';
@@ -4726,6 +4769,7 @@ function render(){
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.strokeStyle='rgba(39,201,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(G.selected.x,G.selected.y,G.selected.s.range,0,6.283);ctx.fill();ctx.stroke();
   }
   drawMechanics();
+  if(activeMap==='bode'&&GOAT)GOAT.live(ctx,goatS,G.simT,WM.state==='active');
   for(const t of towers)drawTowerShadow(t);
   for(const t of towers.length>1?towers.slice().sort((a,b)=>a.y-b.y):towers)drawTower(t);   // a de baixo cobre a de cima
   if(window.QZ_TOWER_ART&&window.QZ_TOWER_ART.frame)window.QZ_TOWER_ART.frame(1e9); // o limite vale só para o campo (menu e retratos ficam livres)
@@ -4734,6 +4778,7 @@ function render(){
   for(let i=0;i<zombies.length;i++)_renderZombies[i]=zombies[i];
   _renderZombies.sort((a,b)=>a.y-b.y);   // buffer reutilizável: evita alocar array por frame
   for(let i=0;i<_renderZombies.length;i++)drawZombie(_renderZombies[i]);
+  if(activeMap==='bode'&&GOAT){const ang=d=>{const p=pathPos(d,{});p.a=Math.atan2(p.dy,p.dx);return p;};GOAT.gold(ctx,goatS,G.simT,ang);GOAT.charge(ctx,goatS,G.simT,ang);}
   for(const p of projs)drawProj(p);
   drawEffects();
   drawPreview();
@@ -5829,6 +5874,7 @@ function resetGame(seed){
   if(BG_PONDS!==(G.rules>=5))buildBackground();
   spawnMapObstacles();
   WM.reset();
+  if(GOAT)GOAT.reset(goatS);
   for(const k of POWER_ORDER){powerState[k].owned=false;powerState[k].cd=0;} powerState.supply.uses=0;powerState.supply.nextAt=0;
   SecurityGuard.syncVault();
   OnlineAPI.startRunTicket(activeMap,activeDifficulty,G.seed);
@@ -5894,6 +5940,7 @@ function canvasClick(e){
     else if(t&&e.shiftKey&&G.money<TOWERS[key].cost){G.placing=null;setHint('');}
     return;
   }
+  if(goatTap())return;
   // Raio de seleção ampliado no modo mobile para facilitar o toque nas torres
   let best=null,bd=IS_MOBILE?38:28;
   for(const t of towers){const d=dist(t.x,t.y,M.x,M.y);if(d<bd){bd=d;best=t;}}
@@ -6336,7 +6383,8 @@ function registerExtraMaps(){
     for(const sid of ['mapSelect','settingsMap']){const o=document.createElement('option');o.value=id;o.textContent=m.name;$(sid).appendChild(o);}
     const card=document.createElement('button');card.className='map-card';card.dataset.map=id;card.dataset.diff=m.diff||'normal';
     card.innerHTML='<span class="map-thumb" role="img" aria-label="'+m.name+'"><em class="map-diff-badge diff-'+(m.diff||'normal')+'">'+lab[m.diff]+'</em></span><b>'+m.name.toUpperCase()+'</b><small>'+lab[m.diff]+' · '+m.desc+'</small>';
-    host.appendChild(card);}
+    if(m.special){card.classList.add('special');}
+    if(m.special&&host.insertBefore)host.insertBefore(card,host.firstChild);else host.appendChild(card);}
   host.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.map-card.locked');if(!c)return;e.stopPropagation();e.preventDefault();toast('🔒 Mapa secreto: '+MAPS[c.dataset.map].secret.hint,'bad');Snd.play('err');},true);
   // quantos obstáculos cada mapa tem
   if(window.QZ_OBSTACLES)document.querySelectorAll('.map-card').forEach(card=>{
