@@ -1460,6 +1460,8 @@ function evaluateElementalCombo(z,incomingDtype){
 /* golpe próprio de cada linha: a partir do nível 3, em intervalos fixos (tempo da simulação, sem sorteio) */
 const SIGS=window.QZ_SIGS||null;
 const sigFx=[];
+// golpes desenhados ao mesmo tempo (só aparência): menos no celular e quando o aparelho não acompanha
+function fxCap(){return PERF.res==='low'?6:IS_MOBILE?(PERF.level?7:14):(PERF.low?24:40);}
 let _inSig=false;
 function towerSignature(t){
   if(!SIGS||!t||!t.pathLevels)return null;
@@ -1495,7 +1497,7 @@ function fireSignature(t,z){
   else if(s.effect==='execute'){hit(z,z.hp<z.max*.5?2:1,'energy');}
   else{const l=[z,...nearZombies(x,y,R,z,5)];fx.pts=l.slice(1).map(q=>[q.x,q.y]);for(const q of l)hit(q,1,'phys');}
   _inSig=false;
-  if(sigFx.length<40)sigFx.push(fx);
+  if(sigFx.length<fxCap())sigFx.push(fx);
   psAdd('sigs');
   if(G.simT>=(t._sigLabel||0)){t._sigLabel=G.simT+9;FX.popup(t.x,t.y-46,s.name,s.color,true);}
 }
@@ -1517,7 +1519,7 @@ function supreme(t){
   for(const q of group){ if(q.dead||q.reached)continue; applyDamage(q,dmg,'energy',{owner:t}); if(th.el==='life')continue; const f=SUPREME_HIT[th.el]; if(f&&!q.dead)f(q,dmg); }
   _inSig=false;
   if(th.el==='life')G.life=Math.min(getMaxBaseLife(),G.life+2);
-  if(supFx.length<8)supFx.push({key:t.key,x,y,sx:t.x,sy:t.y,r:SUPREME_R,t:0,life:1.15});
+  if(supFx.length<(IS_MOBILE?3:8))supFx.push({key:t.key,x,y,sx:t.x,sy:t.y,r:SUPREME_R,t:0,life:1.15});
   FX.popup(t.x,t.y-66,'✦ '+th.supreme.toUpperCase()+' ✦',th.c1,true);
   G.shake=Math.max(G.shake,4);t.spawnFlash=.8;
 }
@@ -4003,6 +4005,16 @@ let ctx=null;
 function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 
 const ZCACHE={},ZLAST={};
+let ZSHADOW=null;
+function zombieShadow(){ // as duas sombras de cada infectado, pintadas uma vez só
+  if(!ZSHADOW){
+    ZSHADOW=document.createElement('canvas');ZSHADOW.width=128;ZSHADOW.height=56;
+    const g=ZSHADOW.getContext('2d');if(g){g.setTransform(4,0,0,4,40,24);
+      g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(7,2,12,3.6,.2,0,6.283);g.fill();
+      g.fillStyle='rgba(0,0,0,.36)';g.beginPath();g.ellipse(0,0,7.5,3,0,0,6.283);g.fill();}
+  }
+  return ZSHADOW;
+}
 let ZBUDGET=99;
 const ZBOX={w:96,h:92,ox:46,oy:70};
 function zombieSprite(z,moving,tm){
@@ -4056,8 +4068,7 @@ function drawZombie(z){
     // Inclinação suave de voo planado
     ctx.rotate(0.14+Math.cos(G.simT*3.4+z.phase)*0.05);
   } else {
-    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(7*s,2*s,12*s,3.6*s,.2,0,6.283);ctx.fill();
-    ctx.fillStyle='rgba(0,0,0,.36)';ctx.beginPath();ctx.ellipse(0,0,7.5*s,3*s,0,0,6.283);ctx.fill();
+    ctx.imageSmoothingEnabled=true;ctx.drawImage(zombieShadow(),-10*s,-6*s,32*s,14*s);
     ctx.scale(z.face*s,s);
     const bob=moving?Math.abs(Math.sin(tm))*1.6:0;
     ctx.translate(0,-bob);
@@ -4090,7 +4101,7 @@ function drawZombie(z){
   if(z.hp<z.max||D.big){
     const bw=D.boss?66:Math.round(16+s*7),bx=Math.round(z.x-bw/2),by=Math.round(z.y-14*s-10-flyOff-(D.boss?6:0)),bh=D.boss?7:4,f=Math.max(0,z.hp/z.max);
     const col=f>.5?'#3dffa0':f>.25?'#ffb02a':'#ff3b5c', k=bh/2+1;
-    const cap=(x0,w,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x0+k*.6,by-1);ctx.lineTo(x0+w,by-1);ctx.lineTo(x0+w-k*.6,by+bh+1);ctx.lineTo(x0,by+bh+1);ctx.closePath();ctx.fill();};
+    const cap=(x0,w,c)=>{ctx.fillStyle=c;if(IS_MOBILE&&!D.boss){ctx.fillRect(x0,by-1,w,bh+2);return;}ctx.beginPath();ctx.moveTo(x0+k*.6,by-1);ctx.lineTo(x0+w,by-1);ctx.lineTo(x0+w-k*.6,by+bh+1);ctx.lineTo(x0,by+bh+1);ctx.closePath();ctx.fill();};
     cap(bx-2,bw+4,'rgba(5,8,17,.92)');
     if(f>0){cap(bx,Math.max(k,bw*f),col);R(bx+2,by,Math.max(0,Math.round(bw*f)-4),1,'rgba(255,255,255,.55)');}
     if(D.boss||D.big){ctx.fillStyle='rgba(5,8,17,.75)';for(let t=1;t<(D.boss?10:4);t++)ctx.fillRect(Math.round(bx+bw*t/(D.boss?10:4)),by-1,1,bh+2);}
@@ -4320,6 +4331,30 @@ function drawMechanics(){
   }
   ctx.restore();
 }
+/* A aura de cada ascensão tem centenas de traços: ela é pintada em uma imagem e repintada
+   poucas vezes por segundo (a cada quadro só é copiada), o que deixa o jogo bem mais leve. */
+const AURA={x:66,top:100,h:150};
+const auraCache=new WeakMap();
+let auraBudget=2;
+function auraSprite(TH,t){
+  const q=IS_MOBILE?(PERF.level||PERF.res==='low'?.9:1.3):(PERF.res==='low'?1:2);
+  let a=auraCache.get(t);
+  if(!a||a.q!==q){
+    const mk=()=>{const c=document.createElement('canvas');c.width=Math.ceil(AURA.x*2*q);c.height=Math.ceil(AURA.h*q);return c;};
+    a={q,back:mk(),front:mk(),at:-1e9};auraCache.set(t,a);
+  }
+  const fps=IS_MOBILE?(PERF.level?7:10):(PERF.low?12:20), now=performance.now(), age=now-a.at;
+  if(a.at<0||(age>1000/fps&&auraBudget>0)){
+    auraBudget--;a.at=now;
+    for(const back of [true,false]){
+      const g=(back?a.back:a.front).getContext('2d');if(!g)continue;
+      g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,a.back.width,a.back.height);g.setTransform(q,0,0,q,AURA.x*q,AURA.top*q);
+      TH.aura(g,t.key,G.simT+t.id,back);
+    }
+  }
+  return a;
+}
+function blitAura(c,t,z){const sm=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=true;ctx.drawImage(c,t.x-AURA.x*z,t.y-AURA.top*z,AURA.x*2*z,AURA.h*z);ctx.imageSmoothingEnabled=sm;}
 function drawTower(t){
   // Se for Torre Direcional (dartgun), desenha linha de mira laser travada quando selecionada (ou sutil sempre)
   if(t.key==='dartgun'&&Number.isFinite(t.aimX)&&Number.isFinite(t.aimY)){
@@ -4374,9 +4409,10 @@ function drawTower(t){
   const gc=t.paragon?'#ffd24a':TIER_GLOW[Math.min(5,t.tier)];
   if(gc){const gs=glowSprite(gc,t.paragon?34:26,t.paragon?'66':'38');ctx.drawImage(gs,Math.round(t.x-gs.width/2),Math.round(t.y-gs.height/2));}
   const TH=window.QZ_THEMES, auraZ=towerZoom()*1.18;
-  if(TH&&t.paragon){ctx.save();ctx.translate(t.x,t.y);ctx.scale(auraZ,auraZ);TH.aura(ctx,t.key,G.simT+t.id,true);ctx.restore();}
+  const aura=TH&&t.paragon?auraSprite(TH,t):null;
+  if(aura)blitAura(aura.back,t,auraZ);
   drawTowerSprite(t.key,t.x,t.y,t.angle,t.recoil,t.level,t.spec,G.simT,Math.max(t.pulse||0,t.spawnFlash||0),pIdx,t.tier,t.paragon,t.pathLevels);
-  if(TH&&t.paragon){ctx.save();ctx.translate(t.x,t.y);ctx.scale(auraZ,auraZ);TH.aura(ctx,t.key,G.simT+t.id,false);ctx.restore();}
+  if(aura)blitAura(aura.front,t,auraZ);
   if(t._dino)drawDinoCompanion(t);
   if(t.weak>0){ctx.fillStyle='rgba(120,220,60,'+(.22+.12*Math.sin(G.simT*10))+')';ctx.beginPath();ctx.arc(t.x,t.y,18,0,6.283);ctx.fill();R(t.x-3,t.y-26,6,6,'#a6e05a');}
   if(t.key==='ice'&&(!IS_MOBILE||G.selected===t)){ctx.strokeStyle='rgba(160,220,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(t.x,t.y,t.s.range,0,6.283);ctx.stroke();}
@@ -4731,6 +4767,7 @@ function drawTowerNames(){
 function render(){
   const c=$('game'),s=VIEW.scale*CANVAS_DPR;
   ZBUDGET=IS_MOBILE?2:12;
+  auraBudget=IS_MOBILE?2:6;
   if(window.QZ_TOWER_ART&&window.QZ_TOWER_ART.frame)window.QZ_TOWER_ART.frame(IS_MOBILE?2:16);
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);
   ctx.setTransform(s,0,0,s,VIEW.ox*CANVAS_DPR,VIEW.oy*CANVAS_DPR);
@@ -4738,8 +4775,8 @@ function render(){
   if(IS_MOBILE)ctx.shadowBlur=0;
   ctx.save();
   ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
-  if(G.shake>0&&!IS_MOBILE)ctx.translate((rand(-G.shake,G.shake))|0,(rand(-G.shake,G.shake))|0);
-  if(G.shake>0&&!IS_MOBILE){ctx.imageSmoothingEnabled=true;drawBg(ctx);ctx.imageSmoothingEnabled=false;}
+  if(G.shake>0&&!IS_MOBILE&&!PERF.low)ctx.translate((rand(-G.shake,G.shake))|0,(rand(-G.shake,G.shake))|0);
+  if(G.shake>0&&!IS_MOBILE&&!PERF.low){ctx.imageSmoothingEnabled=true;drawBg(ctx);ctx.imageSmoothingEnabled=false;}
   if(G.mode!=='menu'){
     // barra de vida da base usando sprite pré-renderizado em off-screen canvas
     const f=G.life/CFG.baseLife;
@@ -6015,9 +6052,10 @@ function applyPlatformMode(pref){
 
 /* --- ajuste de tamanho e densidade de pixels (DPR controlado + proporção 1:1 sem achatamento) --- */
 const MOBILE_DPR=[1.25,1,.8]; // resolução cai um degrau quando o aparelho não acompanha
+const DESKTOP_DPR=[2,1.25,.8]; // no computador fraco: primeiro os efeitos, depois a resolução
 // pixels desenhados por ponto da tela, conforme a resolução escolhida
 function renderDpr(){
-  const dev=window.devicePixelRatio||1, auto=IS_MOBILE?Math.min(dev,MOBILE_DPR[PERF.level]):dev;
+  const dev=window.devicePixelRatio||1, auto=IS_MOBILE?Math.min(dev,MOBILE_DPR[PERF.level]):Math.min(dev,DESKTOP_DPR[PERF.level]);
   if(PERF.res==='high')return Math.min(dev,IS_MOBILE?2:2.5);
   if(PERF.res==='medium')return Math.min(auto,IS_MOBILE?.95:1);
   if(PERF.res==='low')return Math.min(auto,IS_MOBILE?.66:.7);
@@ -8373,10 +8411,10 @@ function frame(now){
   // abaixo de ~40 quadros (celular) por um segundo e meio seguido: reduz efeitos e, se preciso, resolução
   if(PERF.res==='balanced'&&G.mode==='play'&&!G.paused&&dt>0){
     if(PERF.avg>(IS_MOBILE?.025:.034))PERF.n++;else PERF.n=0;
-    if(PERF.n>(IS_MOBILE?60:120)&&PERF.level<(IS_MOBILE?2:1)){
+    if(PERF.n>(IS_MOBILE?60:90)&&PERF.level<2){
       PERF.n=0;PERF.level++;
       if(!PERF.low){PERF.low=true;CFG.weatherN=0;CFG.maxParts=Math.min(CFG.maxParts,IS_MOBILE?90:300);toast('Modo desempenho ativado: efeitos reduzidos');}
-      if(IS_MOBILE)fitCanvas();
+      fitCanvas();
     }
   }
   if(document.body.classList.contains('menu-mode')){

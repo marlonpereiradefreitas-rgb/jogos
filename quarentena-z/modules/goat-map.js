@@ -179,12 +179,23 @@
   }
 
   /* ---------------- o que se mexe ---------------- */
+  // o rebanho é pintado uma vez por pose e depois só copiado
+  const GRAZE = {};
+  function grazing(coat, f) {
+    const k = coat + f;
+    if (!GRAZE[k]) {
+      const c = GRAZE[k] = document.createElement('canvas'); c.width = 96; c.height = 104;
+      const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 48, 92); goat(g, { coat, t: f / 4, run: false });
+    }
+    return GRAZE[k];
+  }
   const HERD = [[70, 330, 'branco', 1], [96, 385, 'pardo', -1], [330, 60, 'malhado', 1], [660, 600, 'branco', -1], [905, 520, 'pardo', -1]];
   function live(g, S, t, active) {
     // rebanho pastando
     for (let i = 0; i < HERD.length; i++) {
       const [x, y, coat, face] = HERD[i], walk = Math.sin(t * .23 + i * 2.1), dx = walk * 16, moving = Math.abs(Math.cos(t * .23 + i * 2.1)) > .55;
-      g.save(); g.translate(x + dx, y); g.scale((moving ? (Math.cos(t * .23 + i * 2.1) > 0 ? 1 : -1) : face) * .8, .8); goat(g, { coat, t: t * .55 + i, run: false }); g.restore();
+      g.save(); g.translate(x + dx, y); g.scale((moving ? (Math.cos(t * .23 + i * 2.1) > 0 ? 1 : -1) : face) * .8, .8);
+      g.drawImage(grazing(coat, Math.floor((t * .55 + i) * 4) % 12), -24, -46, 48, 52); g.restore();
     }
     // o sino
     const { x, y } = BELL, ready = S.cd <= 0 && !S.charge, swing = S.charge ? Math.sin(t * 16) * .5 : ready && active ? Math.sin(t * 3) * .16 : 0;

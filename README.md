@@ -30,7 +30,13 @@
 
 ---
 
-## ✨ Novidades da v1.0.140
+## ✨ Novidades da v1.0.150
+
+- **Menos lag nas ascensões:** as auras agora são guardadas em imagem e atualizadas poucas vezes por segundo.
+- **Golpes e infectados mais leves:** menos golpes desenhados ao mesmo tempo no celular, e sombras e barras de vida mais baratas.
+- **Computadores fracos:** além de reduzir efeitos, o jogo agora baixa a resolução e desliga o tremor de tela quando não acompanha.
+
+## v1.0.140
 
 - **Mapa especial Morro do Bode (31 mapas):** uma homenagem com cenário de fazenda na montanha, curral com a estátua do Bode e rebanho pastando.
 - **Sino do Bode:** toque no sino durante a onda e um bode gigante desce a trilha atropelando a horda. Recarrega em 45 s.
