@@ -84,6 +84,7 @@
     root.addEventListener('click', e => {
       const go = e.target.closest('[data-go]');
       if (go) { idx = (idx + +go.dataset.go + keys.length) % keys.length; sel = { path: 0, level: 0 }; render(); return; }
+      if (e.target.closest('#arsUnlock')) { if (A.unlock(keys[idx], sel.path)) { sel = { path: sel.path, level: window.QZ_XP.level(keys[idx], sel.path) }; render(); } return; }
       if (e.target.closest('#arsAsc')) { sel = sel.asc ? { path: sel.path, level: sel.level } : { path: sel.path, level: 5, asc: true }; render(); return; }
       if (e.target.closest('.ars-close') || e.target === root) { close(); return; }
       const n = e.target.closest('[data-level]');
@@ -121,7 +122,7 @@
     const xp = A.xp(key), lvl = levelOf(xp);
     $('arsXp').textContent = rankOf(lvl) + ' · Nv. ' + lvl;
     $('arsXpBar').style.width = Math.max(2, (xp - xpFor(lvl)) / (xpFor(lvl + 1) - xpFor(lvl)) * 100).toFixed(1) + '%';
-    $('arsXpText').textContent = xp.toLocaleString('pt-BR') + ' / ' + xpFor(lvl + 1).toLocaleString('pt-BR') + ' XP · próxima patente no nível ' + (Math.floor((lvl - 1) / 2) * 2 + 3);
+    $('arsXpText').textContent = xp.toLocaleString('pt-BR') + ' / ' + xpFor(lvl + 1).toLocaleString('pt-BR') + ' XP ganhos · próxima patente no nível ' + (Math.floor((lvl - 1) / 2) * 2 + 3);
     $('arsAsc').innerHTML = sel.asc ? '◀ Voltar à árvore' : '✦ Ver ascensão';
     $('arsStats').innerHTML = statBars(key);
     $('arsDesc').textContent = DESC[key] || '';
@@ -132,6 +133,12 @@
     $('arsState').textContent = sel.level ? PATH_NAMES[sel.path] + ' · nível ' + sel.level : 'TORRE BASE';
     const cost = up ? (up.choices ? up.choices[0].cost : up.cost) : d.cost;
     $('arsCost').innerHTML = 'Custo em jogo <b>🪙 ' + (cost || 0).toLocaleString('pt-BR') + '</b>' + (up && up.desc ? '<small>' + esc(up.desc) + '</small>' : '');
+    // liberar com XP: sempre o próximo nível da linha escolhida
+    const X = window.QZ_XP, have = X.wallet(key), got = X.level(key, sel.path), need = X.nextCost(key, sel.path);
+    let lock = '<div class="ars-wallet">XP disponível <b>' + have.toLocaleString('pt-BR') + '</b></div>';
+    if (got >= 5) lock += '<small class="ars-done">✔ ' + PATH_NAMES[sel.path] + ' toda liberada</small>';
+    else { const u = paths[sel.path][got], u0 = u.choices ? u.choices[0] : u; lock += '<button type="button" id="arsUnlock" class="ars-unlock"' + (have < need ? ' disabled' : '') + '>🔓 Liberar ' + esc(u0.name) + ' · ' + need + ' XP</button>'; }
+    $('arsCost').innerHTML += lock;
     if (sel.asc) {
       $('arsUp').textContent = asc.title || d.name; $('arsState').textContent = '✦ ASCENSÃO';
       $('arsCost').innerHTML = '<small>Exige 3 torres iguais, uma delas no nível 5.</small>';
@@ -144,7 +151,7 @@
       html += '<div class="ars-row" style="--c:' + PATH_COLORS[p] + '"><div class="ars-row-name">' + (beast ? beast.ico + ' ' + beast.name : PATH_NAMES[p]) + (sig ? '<small>' + S.EFFECTS[sig.effect].ico + ' ' + esc(sig.name) + '</small>' : '') + '</div>';
       for (let l = 1; l <= 5; l++) {
         const u = paths[p][l - 1], name = u.choices ? u.choices.map(c => c.name).join(' / ') : u.name;
-        html += '<button type="button" class="ars-node' + (l === 5 ? ' top' : '') + (sel.path === p && sel.level === l && !sel.asc ? ' sel' : '') + (l >= 3 && sig ? ' sig' : '') + '" data-path="' + p + '" data-level="' + l + '" title="' + esc(name) + '"><canvas width="96" height="96"></canvas><span>' + esc(name) + '</span></button>';
+        html += '<button type="button" class="ars-node' + (window.QZ_XP.unlocked(key, p, l) ? ' got' : ' locked') + (l === 5 ? ' top' : '') + (sel.path === p && sel.level === l && !sel.asc ? ' sel' : '') + (l >= 3 && sig ? ' sig' : '') + '" data-path="' + p + '" data-level="' + l + '" title="' + esc(name) + '"><canvas width="96" height="96"></canvas><span>' + esc(name) + '</span></button>';
       }
       html += '</div>';
     }

@@ -906,42 +906,16 @@
   const STONE = { artico: ['#9fc4dd', '#d9efff', '#2f5f88'], lagogelado: ['#9fc4dd', '#d9efff', '#2f5f88'], cratera: ['#4a3a3e', '#7a5a58', '#c2410c'], lunar: ['#6a6f86', '#a8afc8', '#5b4bb0'],
     forest: ['#6a7258', '#99a584', '#2f6a38'], pantano: ['#5e6648', '#8a9468', '#4f6a24'], clareira: ['#8d86b4', '#d9d4ee', '#6d3fb8'], suburbio: ['#a8947a', '#d8c7a4', '#a83e30'],
     highway: ['#a88a66', '#e2c49a', '#b8402f'], industrial: ['#6f625a', '#a8948a', '#a04a32'], ferrovia: ['#7a6458', '#b49684', '#8a4a2a'], porto: ['#7b8a9a', '#c0ced9', '#1f6a8a'] };
-  function citadel(g, env, th) {
-    const t = props(g, env.rng), [st, hi, roofC] = STONE[env.id] || ['#59637f', '#96a3c4', '#3a4a8a'], gold = '#e8c66a', mark = th.mark;
-    const glow = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col + 'aa'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
-    const grad = (x0, x1, a, b) => { const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, shade(a, .1)); gr.addColorStop(.45, b); gr.addColorStop(1, shade(a, -.4)); return gr; };
-    const solid = (pts, fill, w) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); g.fillStyle = fill; g.fill(); g.lineWidth = w || 1.3; g.strokeStyle = OUT; g.stroke(); };
-    // facho de luz do farol
-    const beam = g.createLinearGradient(0, 196, 0, 60); beam.addColorStop(0, mark + '55'); beam.addColorStop(1, mark + '00');
-    g.fillStyle = beam; g.beginPath(); g.moveTo(876, 196); g.lineTo(856, 60); g.lineTo(916, 60); g.lineTo(894, 196); g.closePath(); g.fill();
-    // muralha com ameias e fiadas de pedra
-    const top = 222, base = 272;
-    solid([[820, base], [820, top], [950, top], [950, base]], grad(820, 950, st, hi));
-    for (let x = 822; x < 946; x += 13) solid([[x, top], [x, top - 9], [x + 8, top - 9], [x + 8, top]], shade(hi, -.05), 1);
-    g.strokeStyle = 'rgba(0,0,0,.24)'; g.lineWidth = 1;
-    for (let y = top + 10, r = 0; y < base; y += 10, r++) { g.beginPath(); g.moveTo(821, y); g.lineTo(949, y); g.stroke(); for (let x = 826 + (r % 2) * 9; x < 948; x += 18) { g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x, y); g.stroke(); } }
-    g.fillStyle = gold; g.fillRect(820, top + 1, 130, 2.4);
-    // torres laterais altas
-    for (const [cx, s] of [[824, -1], [934, 1]]) {
-      solid([[cx - 15, 282], [cx - 12, 192], [cx + 12, 192], [cx + 15, 282]], grad(cx - 15, cx + 15, st, hi), 1.6);
-      solid([[cx - 16, 192], [cx - 16, 182], [cx + 16, 182], [cx + 16, 192]], shade(st, -.1));
-      g.fillStyle = gold; g.fillRect(cx - 16, 189.5, 32, 2.4);
-      solid([[cx - 15, 182], [cx, 142], [cx + 15, 182]], grad(cx - 15, cx + 15, roofC, shade(roofC, .4)), 1.6);
-      g.strokeStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.moveTo(cx, 143); g.lineTo(cx - 6, 181); g.moveTo(cx, 143); g.lineTo(cx + 6, 181); g.stroke();
-      solid([[cx - 2.4, 142], [cx, 128], [cx + 2.4, 142]], gold, 1);
-      solid([[cx, 130], [cx + s * 22, 134], [cx + s * 16, 138], [cx + s * 22, 143], [cx, 141]], mark, 1);
-      for (const y of [206, 234]) { glow(cx, y + 6, 13, mark); solid([[cx - 4, y + 12], [cx - 4, y + 3], [cx, y - 2], [cx + 4, y + 3], [cx + 4, y + 12]], '#fff3c4', 1); g.fillStyle = OUT; g.fillRect(cx - .6, y, 1.2, 12); }
-      // estandarte comprido
-      solid([[cx - 7, 252], [cx + 7, 252], [cx + 7, 278], [cx, 271], [cx - 7, 278]], shade(mark, -.42), 1);
-      g.strokeStyle = gold; g.lineWidth = 1.2; g.strokeRect(cx - 5, 254, 10, 13);
-    }
-    // corpo central com frontão, rosácea e brasão
-    solid([[858, top], [858, 196], [884, 176], [910, 196], [910, top]], grad(858, 910, st, hi), 1.6);
-    g.strokeStyle = gold; g.lineWidth = 2.2; g.beginPath(); g.moveTo(858, 196); g.lineTo(884, 176); g.lineTo(910, 196); g.stroke();
-    glow(884, 204, 30, mark);
-    g.beginPath(); g.arc(884, 204, 11, 0, TAU); g.fillStyle = '#10141f'; g.fill(); g.lineWidth = 2.4; g.strokeStyle = gold; g.stroke();
-    for (let i = 0; i < 8; i++) { const a = i * TAU / 8; solid([[884, 204], [884 + Math.cos(a - .3) * 8.6, 204 + Math.sin(a - .3) * 8.6], [884 + Math.cos(a + .3) * 8.6, 204 + Math.sin(a + .3) * 8.6]], i % 2 ? mark : '#fff3c4', .7); }
-    solid([[877, 176], [884, 158], [891, 176], [884, 183]], mark, 1.2); glow(884, 168, 20, mark);
+  function stronghold(g, env, th, crown, crownScale) {
+    const [stone, hi, roof] = STONE[env.id] || ['#59637f', '#96a3c4', '#3a4a8a'];
+    window.QZ_FORTRESS.paint(g, { stone, hi, roof, mark: th.mark, crown, crownScale });
+    // placa com o nome da base, na cabeceira da ponte
+    const name = env.map.base || BASE_NAMES[env.id] || 'BASE';
+    g.font = 'bold 10px "Segoe UI",sans-serif'; g.textAlign = 'center';
+    const tw = g.measureText(name).width + 18;
+    g.fillStyle = 'rgba(8,12,22,.94)'; g.fillRect(884 - tw / 2, 320, tw, 16);
+    g.strokeStyle = th.mark; g.lineWidth = 1.4; g.strokeRect(884 - tw / 2, 320, tw, 16);
+    g.fillStyle = '#f4f7ff'; g.fillText(name, 884, 331.5); g.textAlign = 'left';
   }
 
   function fortress(g, env, th) {
@@ -958,20 +932,6 @@
     };
     const roof = (x, y, w, h, col) => { t.poly([x + w / 2, y - h, x + w / 2 + 9, y - h - 6, x + w + 9, y - 6, x + w, y], shade(col, -.48)); t.poly([x, y, x + w / 2, y - h, x + w, y], col); t.poly([x + w / 2, y - h, x + w, y, x + w / 2, y], shade(col, -.3), false); };
     const flag = (x, y, h, col) => { g.strokeStyle = '#dfe6f2'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.stroke(); t.poly([x, y - h, x + 18, y - h + 4, x + 14, y - h + 9, x + 18, y - h + 14, x, y - h + 12], col); };
-
-    // pátio nobre: plataforma em dois degraus, filete dourado, pilares, estandartes e tapete de entrada
-    const gold = '#e8c66a';
-    const oct = (d, top) => { const p = [808 + d, 248, 832 + d * .4, 224 + d * .8, 938 - d * .4, 224 + d * .8, 962 - d, 248, 962 - d, 300, 936 - d * .4, 322 - d * .6, 834 + d * .4, 322 - d * .6, 808 + d, 300]; if (top === null) return p; return p; };
-    t.oval(890, 306, 92, 32, 'rgba(0,0,0,.35)');
-    t.poly(oct(0).map((v, i) => i % 2 ? v + 8 : v), '#141a28');
-    t.poly(oct(0), '#3a435c');
-    g.strokeStyle = gold; g.lineWidth = 2.4; g.stroke();
-    t.poly(oct(9), '#262e44'); g.strokeStyle = th.mark; g.lineWidth = 1.6; g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; for (let x = 832; x < 944; x += 16) { g.beginPath(); g.moveTo(x, 236); g.lineTo(x, 314); g.stroke(); }
-    t.poly([868, 296, 902, 296, 912, 334, 858, 334], '#7a1f33'); g.strokeStyle = gold; g.lineWidth = 1.4; g.stroke();
-    const pillar = (x, y) => { t.cylinder(x, y, 7, 22, '#8a90a8', '#c9cde0'); t.rect(x - 8, y - 25, 16, 4, gold); lamp(x, y - 32, th.mark, 3.6); };
-    const banner = (x, y) => { t.rect(x, y - 40, 2, 42, gold); t.poly([x + 2, y - 38, x + 14, y - 38, x + 14, y - 14, x + 8, y - 20, x + 2, y - 14], shade(th.mark, -.35)); t.rect(x + 5, y - 33, 6, 6, gold); };
-    pillar(816, 250); pillar(954, 250); banner(812, 296); banner(944, 296);
 
     if (id === 'four') {
       t.block(832, 276, 104, 30, 34, '#4a5872', '#61728f');
@@ -1095,12 +1055,6 @@
 
     for (const x of [818, 952]) { t.cylinder(x, 314, 6, 14, '#8a90a8', '#c9cde0'); t.rect(x - 7, 297, 14, 3, '#e8c66a'); lamp(x, 292, th.mark, 3); }
     // placa com o nome da base
-    const name = env.map.base || BASE_NAMES[id] || 'BASE';
-    g.font = 'bold 10px "Segoe UI",sans-serif'; g.textAlign = 'center';
-    const tw = g.measureText(name).width + 18;
-    t.rect(884 - tw / 2, 325, tw, 16, 'rgba(8,12,22,.94)');
-    g.strokeStyle = th.mark; g.lineWidth = 1.4; g.strokeRect(884 - tw / 2, 325, tw, 16);
-    g.fillStyle = '#f4f7ff'; g.fillText(name, 884, 336.5); g.textAlign = 'left';
   }
 
   function lighting(g, env) {
@@ -1148,9 +1102,8 @@
     // a base domina o fim da pista: um pouco maior e com sombra longa no chão
     g.save();
     for (let i = 5; i >= 1; i--) { g.fillStyle = 'rgba(2,6,18,.07)'; g.beginPath(); g.ellipse(892 + i * 9, 318 + i * 4, 92, 34, 0, 0, TAU); g.fill(); }
-    g.translate(902, 318); g.scale(1.14, 1.14); g.translate(-902, -318);
-    if (goat) goat.base(g);
-    else { citadel(g, themed, th); fortress(g, themed, th); }
+    g.translate(868, 322); g.scale(1.08, 1.08); g.translate(-884, -322);
+    stronghold(g, env, th, () => { if (goat) goat.base(g); else fortress(g, themed, th); }, goat ? .74 : .92);
     g.restore();
     lighting(g, env);
     // granulação fina: textura de foto em vez de cor chapada

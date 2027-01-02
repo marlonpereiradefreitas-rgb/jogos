@@ -570,3 +570,41 @@ body.mode-noPowers #callinBar,body.mode-noPowers .callin-bar{opacity:.4}
 @media (orientation:landscape) and (min-height:341px){
   html body.is-mobile:not(.menu-mode) #topbar .grp #btnInGameSettings,html body.is-mobile:not(.menu-mode) #topbar .grp #btnInGameHome{height:34px!important;min-height:34px!important}
 }
+
+/* configurações abertas no meio da partida: a HUD sai da frente e o botão de voltar fica sempre à vista */
+body.settings-in-game:not(.menu-mode) #topbar,body.settings-in-game:not(.menu-mode) #bottombar,body.settings-in-game:not(.menu-mode) #mobDock,body.settings-in-game:not(.menu-mode) #sidebar{visibility:hidden!important}
+body.settings-in-game #settingsScreen{position:fixed!important;inset:0!important;overflow:auto!important}
+body.settings-in-game #settingsScreen .settings-box{max-height:none!important;overflow:visible!important}
+body.settings-in-game #settingsScreen .settings-footer-actions{position:sticky;bottom:0;z-index:3;padding:6px 0;background:rgba(10,16,14,.96)}
+/* tela baixa: confirmação, fim de jogo e configurações mais compactos, com os botões à mão */
+@media (orientation:landscape) and (max-height:430px){
+  #homeConfirmModal .confirm-hazard-stripe{height:5px!important}
+  #homeConfirmModal .confirm-modal-header{padding:5px 12px!important}
+  #homeConfirmModal .confirm-alert-icon{font-size:20px!important}
+  #homeConfirmModal .confirm-modal-body{padding:6px 12px!important;gap:5px!important}
+  #homeConfirmModal .confirm-danger-badge{display:none!important}
+  #homeConfirmModal .confirm-modal-lead{font-size:14px!important;margin:2px 0!important}
+  #homeConfirmModal .confirm-run-stats{margin:3px 0!important}
+  #homeConfirmModal .confirm-run-stats>*{padding:3px!important}
+  #homeConfirmModal .confirm-modal-body p:not(.confirm-modal-lead){font-size:11px!important;margin:2px 0!important}
+  #homeConfirmModal button{min-height:38px!important;padding:5px 8px!important}
+  #settingsScreen .screen-kicker,#settingsScreen .settings-box>p{display:none!important}
+  #settingsScreen .settings-box{padding:10px 14px!important}
+  #settingsScreen h1,#settingsScreen h2{font-size:18px!important;margin:0 0 4px!important}
+  #settingsScreen .settings-grid{margin:6px 0!important;gap:6px!important}
+  #endScreen .end-box{padding:10px 16px!important}
+  #endScreen .end-actions{position:sticky;bottom:0;z-index:3;padding:6px 0;background:rgba(10,16,14,.96);display:flex!important;flex-wrap:wrap;gap:6px;justify-content:center}
+  #endScreen .end-actions button{flex:1 1 140px;width:auto!important;margin:0!important;min-height:38px!important;padding:6px 8px!important}
+}
+
+/* upgrade que ainda precisa ser liberado com XP */
+html body #towerPanel .btd6-nc-badge.xp{background:#0e7490;color:#e0f7ff;border:1px solid #67e8f9;font-weight:900;font-size:9px;white-space:nowrap}
+html body #towerPanel .btd6-node-circle.xp .btd6-nc-ico{filter:grayscale(.8) brightness(.75)}
+html body #towerPanel .btd6-path-row .tp-up.xp{background:linear-gradient(180deg,#0e7490,#155e75)!important;box-shadow:0 3px 0 #083344!important;border-color:#67e8f9!important}
+html body #towerPanel .btd6-path-row .tp-up.xp.poor{background:linear-gradient(180deg,#334155,#1e293b)!important;box-shadow:0 3px 0 #0f172a!important;border-color:#475569!important;opacity:.85}
+.ars-wallet{margin-top:6px;font-size:12px;color:#a5f3fc}.ars-wallet b{color:#fff;font-size:15px}
+.ars-unlock{margin-top:5px;width:100%;min-height:34px;border-radius:8px;border:1px solid #67e8f9;background:linear-gradient(180deg,#0e7490,#155e75);color:#fff;font-weight:900;cursor:pointer}
+.ars-unlock[disabled]{background:#1e293b;border-color:#475569;color:#94a3b8;cursor:default}
+.ars-done{display:block;margin-top:5px;color:#86efac}
+#arsenalScreen .ars-node.locked canvas{filter:grayscale(1) brightness(.55)}
+#arsenalScreen .ars-node.locked span::before{content:'🔒 '}

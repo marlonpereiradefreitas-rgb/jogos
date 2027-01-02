@@ -1627,7 +1627,7 @@ function killZombie(z,killerTower){
   z.dead=true; G.kills++; WM.done++; if(z.D.boss)G.stats.bosses++; psAdd('kills'); if(z.D.boss)psAdd('bosses');
   const atk=killerTower||z._lastAttacker;
   if(atk&&typeof atk.kills==='number'){atk.kills++;
-    if(!G.replay&&atk.key){const x=towerXp();x[atk.key]=(x[atk.key]||0)+Math.max(1,Math.round((z.reward||6)/2));_xpDirty=true;}}
+    if(!G.replay&&atk.key&&window.QZ_XP&&ownTower(atk))window.QZ_XP.add(atk.key,Math.max(1,Math.round((z.reward||6)/2)));}
   if(atk&&atk.s){
     if(atk.s.bounty){G.money+=atk.s.bounty;G.earned+=atk.s.bounty;FX.popup(z.x+14,z.y-24,'+'+atk.s.bounty+' bônus','#4ade80');}
     if(atk.s.deathBlast){FX.ring(z.x,z.y,6,atk.s.deathBlast,.3,'#ff7ad9',3);explode(z.x,z.y,atk.s.deathBlast,Math.min(z.max*.25,atk.s.dmg*3),'expl',{owner:atk});}
@@ -2465,6 +2465,8 @@ const WM = {
     if(veins.length){const pay=veins.length*MAPS[activeMap].veinPay;G.money+=pay;for(const t of veins)FX.popup(t.x,t.y-30,'+'+MAPS[activeMap].veinPay,'#ffd34d');}
     FX.popup(W/2,H/2,'+'+bonus+' BÔNUS','#f2c230',true); Snd.play('coin');
     toast('Onda '+this.num+' concluída! +'+bonus+' moedas','good');
+    // XP da onda para cada tipo de torre sua que está em campo (apoio também evolui)
+    if(!G.replay&&window.QZ_XP){const X=window.QZ_XP,keys=new Set(towers.filter(ownTower).map(t=>t.key));for(const k of keys)X.add(k,X.WAVE(this.num));if(keys.size){FX.popup(W/2,H/2+56,'+'+X.WAVE(this.num)+' XP nas suas torres','#7dd3fc',true);X.save();UI.panelKey='';}}
     if(this.num%5===0&&!G.replay){
       career.techPoints=(career.techPoints||0)+1;
       saveCareer();
@@ -4153,16 +4155,23 @@ function drawTowerSprite(key,x,y,ang,rec,lvl,spec,tm,tw,pathIdx,tier,paragon,pat
   window.QZ_TOWER_ART.draw(ctx,{key,ang,rec,lvl,spec,tm,tw,tier:tr,ac,band,paragon:!!paragon,paths:paths||[0,1,2].map(i=>i===pathIdx?Math.min(5,tr):0)});
   ctx.restore();
 }
-/* XP de cada torre, acumulado entre partidas (só cosmético) */
-const TOWER_XP_KEY='qz_towerxp';
-let TOWER_XP=null,_xpDirty=false;
-function towerXp(){if(!TOWER_XP){try{TOWER_XP=JSON.parse(localStorage.getItem(TOWER_XP_KEY))||{};}catch(e){TOWER_XP={};}}return TOWER_XP;}
-function towerXpSave(){if(!_xpDirty)return;_xpDirty=false;try{localStorage.setItem(TOWER_XP_KEY,JSON.stringify(TOWER_XP));}catch(e){}}
+const ownTower=t=>!(COOP.active&&COOP.isMultiplayer)||(t.ownerSlot??0)===(COOP.mySlot??0);
+/* XP de cada torre, acumulado entre partidas: libera os upgrades (modules/tower-xp.js) */
+function towerXp(){return window.QZ_XP?window.QZ_XP.all():{};}
+function towerXpSave(){if(window.QZ_XP)window.QZ_XP.save();}
+/* liberar um upgrade com XP, pelo painel da torre ou pelo Arsenal */
+function unlockUpgrade(key,path){
+  const X=window.QZ_XP;if(!X)return false;
+  if(!X.unlock(key,path)){toast('XP insuficiente: jogue com esta torre para ganhar mais','bad');Snd.play('err');return false;}
+  const u=TOWER_PATHS[key][path][X.level(key,path)-1];
+  toast('🔓 '+(u.choices?u.choices[0].name:u.name)+' liberado!','good');Snd.play('up');UI.panelKey='';return true;
+}
 /* o que a tela de Arsenal usa: só leitura e desenho */
 const ARSENAL_API={
   towers:TOWERS,paths:TOWER_PATHS,
   ascension:k=>ASCENSION_BALANCE[k]||null,
-  xp:k=>Math.floor(+towerXp()[k]||0),
+  xp:k=>window.QZ_XP?window.QZ_XP.total(k):0,
+  unlock:(k,p)=>unlockUpgrade(k,p),
   paint(g,key,o){
     const old=ctx;ctx=g;
     ctx.save();ctx.translate(o.x,o.y);const k=o.k/towerZoom();ctx.scale(k,k);
@@ -4731,7 +4740,7 @@ function getBaseGlowSprite(lv){
 const _renderZombies=[];
 const VIEW={scale:1,ox:0,oy:0,cssW:W,cssH:H,padX:0,padY:0};
 function drawBaseBar(f){ // vida da base em segmentos, logo abaixo da placa
-  const x=834,y=345,w=100,n=10,col=f>.5?'#3dffa0':f>.25?'#ffd23f':'#ff3b5c';
+  const x=818,y=345,w=100,n=10,col=f>.5?'#3dffa0':f>.25?'#ffd23f':'#ff3b5c';
   R(x-3,y-3,w+6,13,'rgba(6,9,18,.92)');R(x-3,y-3,w+6,1,col);
   for(let i=0;i<n;i++){
     const part=Math.max(0,Math.min(1,f*n-i)), sx=x+i*(w/n);
@@ -4786,7 +4795,7 @@ function render(){
     const lv=f>.5?'ok':f>.25?'mid':'low';
     const bgs=getBaseGlowSprite(lv);
     ctx.globalAlpha=.55+.35*Math.sin(G.simT*(f>.5?2:f>.25?4:8));
-    ctx.drawImage(bgs,734,128);
+    ctx.drawImage(bgs,718,128);
     ctx.globalAlpha=1;
     drawBaseBar(f);
   }
@@ -5334,7 +5343,7 @@ function refreshPanel(){
   const upgrades=nextUpgrade(t);
   const sellVal=Math.floor(t.spent*(CFG.sellRatio+getTechBonus('sell_refund')*0.03));
   const aff=upgrades.map(e=>e.path+':'+e.level+':'+(e.up.choices?e.up.choices.map(c=>G.money>=c.cost?1:0).join(''):(G.money>=e.up.cost?1:0))).join('|')||'-';
-  const key=t.id+'|'+t.tier+'|'+t.priority+'|'+aff+'|'+sellVal+'|'+Math.ceil(t.abilityCD)+'|'+t.paragon+'|'+(t.kills||0)+'|'+G.targeting+'|'+UI.panelCollapsed+'|'+(isMyTower?1:0)+'|'+towers.filter(q=>q.key===t.key&&Math.max(...q.pathLevels)>=5).length;
+  const key=t.id+'|'+t.tier+'|'+t.priority+'|'+aff+'|'+sellVal+'|'+Math.ceil(t.abilityCD)+'|'+t.paragon+'|'+(t.kills||0)+'|'+G.targeting+'|'+UI.panelCollapsed+'|'+(isMyTower?1:0)+'|'+(window.QZ_XP?window.QZ_XP.wallet(t.key)+':'+[0,1,2].map(p=>window.QZ_XP.level(t.key,p)):'')+'|'+towers.filter(q=>q.key===t.key&&Math.max(...q.pathLevels)>=5).length;
   if(key===UI.panelKey)return;
   UI.panelKey=key;
   const s=t.s,d=t.def;
@@ -5416,11 +5425,12 @@ function refreshPanel(){
       const uDesc=uItem?uItem.desc:'';
       const isBought=step<lv||t.paragon;
       const isNext=(step===lv)&&!locked&&!t.paragon;
-      const canBuy=isNext&&G.money>=uCost&&isMyTower;
-      const stateCls=isBought?'state-bought':isNext?(isMyTower?(canBuy?'state-available':'state-poor'):'state-locked'):'state-locked';
-      const stLabel=isBought?'✔ Comprado':isNext?(isMyTower?(canBuy?'● Disponível para compra':'✖ Moedas insuficientes'):('🔒 Exclusivo de '+allyName)):'🔒 Bloqueado';
-      const badgeHtml=isBought?'<span class="btd6-nc-badge ok">✓</span>':isNext?(isMyTower?('<span class="btd6-nc-badge cost">'+uCost+'●</span>'):'<span class="btd6-nc-badge lck">🔒</span>'):'<span class="btd6-nc-badge lck">🔒</span>';
-      const actAttr=(isNext&&isMyTower)?(' data-act="up" data-i="0" data-path="'+pi+'"'):' data-act="nodeTip"';
+      const X=window.QZ_XP,needXp=!!(isNext&&isMyTower&&X&&!X.unlocked(t.key,pi,step+1)),xpCost=needXp?X.nextCost(t.key,pi):0;
+      const canBuy=isNext&&G.money>=uCost&&isMyTower&&!needXp;
+      const stateCls=isBought?'state-bought':needXp?(X.wallet(t.key)>=xpCost?'state-available xp':'state-locked xp'):isNext?(isMyTower?(canBuy?'state-available':'state-poor'):'state-locked'):'state-locked';
+      const stLabel=isBought?'✔ Comprado':needXp?('🔒 Liberar com '+xpCost+' XP (você tem '+X.wallet(t.key)+')'):isNext?(isMyTower?(canBuy?'● Disponível para compra':'✖ Moedas insuficientes'):('🔒 Exclusivo de '+allyName)):'🔒 Bloqueado';
+      const badgeHtml=isBought?'<span class="btd6-nc-badge ok">✓</span>':needXp?'<span class="btd6-nc-badge xp">'+xpCost+' XP</span>':isNext?(isMyTower?('<span class="btd6-nc-badge cost">'+uCost+'●</span>'):'<span class="btd6-nc-badge lck">🔒</span>'):'<span class="btd6-nc-badge lck">🔒</span>';
+      const actAttr=needXp?(' data-act="unlock" data-path="'+pi+'"'):(isNext&&isMyTower)?(' data-act="up" data-i="0" data-path="'+pi+'"'):' data-act="nodeTip"';
       const customSvgPath='assets/upgrades/path'+pi+'-lv'+(step+1)+'.svg';
       h+='<button type="button" class="btd6-node-circle '+stateCls+'"'+actAttr
         +' data-up-tip="1"'
@@ -5446,7 +5456,11 @@ function refreshPanel(){
       h+='<div class="tp-path-ally-status">🔒 Apenas o comandante '+escHtml(allyName)+' pode aprimorar esta unidade.</div>';
     } else {
       const up=paths[pi]&&paths[pi][lv];
-      if(up){
+      const X=window.QZ_XP;
+      if(up&&X&&!X.unlocked(t.key,pi,lv+1)){
+        const c=X.nextCost(t.key,pi),have=X.wallet(t.key),u0=up.choices?up.choices[0]:up;
+        h+='<button class="tp-up xp'+(have>=c?'':' poor')+'" data-act="unlock" data-path="'+pi+'"><b>🔓 Liberar '+u0.name+'</b> — '+c+' XP<small>Você tem '+have+' XP de '+d.name+'. '+u0.desc+'</small></button>';
+      }else if(up){
         if(up.choices){
           up.choices.forEach((c,ci)=>{
             h+='<button class="tp-up'+(G.money>=c.cost?'':' poor')+'" data-act="up" data-i="'+ci+'" data-path="'+pi+'"><b>'+c.name+'</b> — '+c.cost+' ●<small>'+c.desc+'</small></button>';
@@ -5630,6 +5644,7 @@ function buildSidebar(){
       if(a==='clearObs'){dispatch({type:'clearObs',id:Number(b.dataset.id)});return;}
       if(a==='arsenal'){const s=G.selected;if(s&&window.QZ_ARSENAL){hideTip();const p=Math.max(0,s.dominantPath);window.QZ_ARSENAL.open(s.key,p,s.pathLevels?s.pathLevels[p]:0);}return;}
       const t=G.selected; if(!t)return;
+      if(a==='unlock'){hideTip();unlockUpgrade(t.key,Number(b.dataset.path));refreshPanel();return;}
       const isMyTower=!COOP.active||!COOP.isMultiplayer||((t.ownerSlot??0)===(COOP.mySlot??0));
       if(!isMyTower&&(a==='up'||a==='paragon'||a==='ability'||a==='sell'||a==='prio'||a==='aim'||a==='portal_exit')){
         toast('Ação negada: Você só pode controlar e evoluir as suas próprias torres!','bad');
@@ -5875,7 +5890,7 @@ function showEnd(victory){
   const waitHost=coopRole()==='guest'; // só quem criou a sala reinicia
   $('btnAgain').disabled=waitHost;
   $('btnAgain').textContent=waitHost?'⏳ AGUARDANDO O HOST REINICIAR':'JOGAR NOVAMENTE';
-  $('endScreen').classList.remove('hidden');
+  setElementHidden($('endScreen'),false);
   if(!victory)Snd.play('hurt');
 }
 function hideEnd(){ $('endScreen').classList.add('hidden'); }
@@ -8158,7 +8173,7 @@ function bindEvents(){
       showScreen('homeScreen');
     }
   });
-  $('btnInGameSettings').addEventListener('click',()=>{if(G.mode!=='play'&&G.mode!=='over')return;if(!(COOP.active&&COOP.isMultiplayer))G.paused=true;$('settingsMap').value=$('mapSelect').value;$('settingsDifficulty').value=$('difficultySelect').value;$('settingsVolume').value=$('vol').value;document.body.classList.add('settings-in-game');$('settingsScreen').classList.remove('hidden');$('homeScreen').classList.add('hidden');$('aboutScreen').classList.add('hidden');$('startScreen').classList.add('hidden');$('btnSettingsReturnGame').classList.remove('hidden');});
+  $('btnInGameSettings').addEventListener('click',()=>{if(G.mode!=='play'&&G.mode!=='over')return;if(!(COOP.active&&COOP.isMultiplayer))G.paused=true;$('settingsMap').value=$('mapSelect').value;$('settingsDifficulty').value=$('difficultySelect').value;$('settingsVolume').value=$('vol').value;document.body.classList.add('settings-in-game');setElementHidden($('settingsScreen'),false);$('homeScreen').classList.add('hidden');$('aboutScreen').classList.add('hidden');$('startScreen').classList.add('hidden');$('btnSettingsReturnGame').classList.remove('hidden');});
   $('btnInGameHome').addEventListener('click',()=>{
     promptDangerHome(()=>{
       leaveCoopSessionIfActive();

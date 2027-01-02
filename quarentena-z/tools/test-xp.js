@@ -1,0 +1,13 @@
+const assert=require('assert');
+const store={};global.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}};
+const X=require('../modules/tower-xp.js');
+assert.strictEqual(X.total('gunner'),0,'começa com 0 de XP');
+assert(!X.unlocked('gunner',0,1),'nada liberado no começo');
+assert(!X.unlock('gunner',0),'sem XP não libera');
+X.add('gunner',45);assert(X.unlock('gunner',0));
+assert(X.unlocked('gunner',0,1)&&!X.unlocked('gunner',0,2)&&!X.unlocked('gunner',1,1));
+assert.strictEqual(X.wallet('gunner'),5);assert.strictEqual(X.total('gunner'),45,'o total ganho não diminui');
+assert.strictEqual(X.wallet('sniper'),0,'cada torre tem o próprio XP');
+X.save();X.reload();assert(X.unlocked('gunner',0,1),'fica salvo');
+X.add('gunner',10000);for(let i=0;i<9;i++)X.unlock('gunner',0);assert.strictEqual(X.level('gunner',0),5);assert.strictEqual(X.nextCost('gunner',0),0);
+console.log('XP OK');

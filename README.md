@@ -30,7 +30,13 @@
 
 ---
 
-## ✨ Novidades da v1.0.170
+## ✨ Novidades da v1.0.180
+
+- **XP das torres:** cada torre começa com 0 XP; o XP libera os upgrades, que depois são comprados com moedas.
+- **Fortalezas 3D:** a base defendida de todos os mapas foi refeita, com muralhas, bastiões, portão e o prédio do mapa no alto.
+- **Correção:** as Configurações voltaram a abrir durante a partida, e o fim de jogo aparece depois de usar Continuar.
+
+## v1.0.170
 
 - **Botões no celular:** Configurações e Início durante a partida ganharam tamanho de dedo.
 - **Mapas carregam mais rápido no celular:** o cenário é pintado na resolução da tela e gasta menos memória.
