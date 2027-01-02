@@ -132,20 +132,26 @@
     g.restore();
   }
 
-  /* o pedaço de chão da tropa: sombra, terra batida e um aro na cor dela, tudo rente ao solo */
+  /* o posto da tropa: chão batido com cascalho e marcas de uso; a cor dela é só uma faixa pintada e gasta */
   function ground(g, key, tier) {
     const t = get(key), rx = 18 + Math.min(tier, 5) * 1.2, ry = rx * .52;
+    let s = hash(key) + 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     g.save();
-    ell(g, 3, 8, rx + 3, ry + 1); g.fillStyle = 'rgba(0,0,0,.26)'; g.fill();
-    ell(g, 0, 5, rx, ry); g.fillStyle = 'rgba(38,30,24,.34)'; g.fill();
-    g.setLineDash([7, 4]); g.lineWidth = 1.7; g.strokeStyle = tier >= 5 ? '#ffd84a' : t.c1; g.globalAlpha = .9; ell(g, 0, 5, rx - 1.5, ry - 1); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
-    if (tier >= 3) glyph(g, t.el, 0, 5 + ry - 1.5, 3.6, t.c1);
+    const edge = (k, dy) => { g.beginPath(); for (let i = 0; i <= 22; i++) { const a = i / 22 * TAU, q = k * (.9 + ((i * 7 + hash(key)) % 5) * .045); g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rx * q, dy + Math.sin(a) * ry * q); } g.closePath(); };
+    ell(g, 3, 8, rx + 4, ry + 2); g.fillStyle = 'rgba(0,0,0,.24)'; g.fill();
+    const dirt = g.createRadialGradient(-4, 2, 2, 0, 5, rx);
+    dirt.addColorStop(0, 'rgba(108,94,74,.9)'); dirt.addColorStop(.7, 'rgba(82,70,54,.82)'); dirt.addColorStop(1, 'rgba(60,52,40,.12)');
+    edge(1.04, 5); g.fillStyle = dirt; g.fill();
+    for (let i = 0; i < 46; i++) { const a = r() * TAU, d = Math.sqrt(r()), x = Math.cos(a) * d * rx, y = 5 + Math.sin(a) * d * ry, q = .5 + r() * 1.1; ell(g, x + .4, y + .5, q, q * .6); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill(); ell(g, x, y, q, q * .6); g.fillStyle = r() < .5 ? '#8d8372' : '#5f574a'; g.fill(); }
+    g.lineWidth = 1.5; g.strokeStyle = tier >= 5 ? '#c9a23a' : t.c1; g.globalAlpha = .6;
+    for (let i = 0; i < Math.max(1, Math.min(5, tier)); i++) { const a = Math.PI * .32 + i * .17; g.beginPath(); g.ellipse(0, 5, rx - 2.5, ry - 1.5, 0, a, a + .1); g.stroke(); }
+    g.globalAlpha = 1;
     g.restore();
   }
 
   /* coroa atrás da torre: nível 2 em diante; muito maior nas ascensões */
   function backdrop(g, key, tier, asc) {
-    if (tier < 2 && !asc) return;
+    if (!asc) return;   // sem coroa de desenho: só as ascensões têm aparato atrás
     const t = get(key), h = hash(key);
     g.save(); g.lineJoin = 'round';
     const pairs = asc ? 4 : tier - 1 > 3 ? 3 : tier - 1;
@@ -181,15 +187,6 @@
       g.globalAlpha = 1;
       for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + h, r1 = 26 + (i % 3) * 5, r2 = 46 + (i % 2) * 10; const crack = () => { g.beginPath(); g.moveTo(Math.cos(a) * r1, 6 + Math.sin(a) * r1 * .5); g.lineTo(Math.cos(a + .14) * (r1 + r2) / 2, 6 + Math.sin(a + .14) * (r1 + r2) / 4); g.lineTo(Math.cos(a - .04) * r2, 6 + Math.sin(a - .04) * r2 * .5); };
         crack(); g.strokeStyle = '#05030a'; g.lineWidth = 3.4; g.stroke(); crack(); g.strokeStyle = c; g.globalAlpha = .45 + .5 * pulse; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 1; }
-      const ey = key === 'dino' ? -104 : -76;
-      glow(g, 0, ey + 10, 30, '#05030a', .85);
-      for (const s of [-1, 1]) { glow(g, s * 13, ey, 9, c, .6 + .4 * pulse); g.fillStyle = c; path(g, [[s * 5, ey + 4], [s * 21, ey - 6], [s * 16, ey + 3]]); g.fill(); dot(g, s * 12, ey + .5, 1.4, '#ffffff'); }
-      // selo do chão: dois aros, polígono e emblemas girando
-      g.strokeStyle = '#ffd84a'; g.lineWidth = 1.5; ell(g, 0, 6, 33, 16.5); g.stroke();
-      g.strokeStyle = c; g.lineWidth = 1.2; ell(g, 0, 6, 40 + pulse * 2.5, 20 + pulse * 1.2); g.stroke();
-      const k = 3 + h % 4; g.globalAlpha = .75; g.beginPath();
-      for (let i = 0; i <= k; i++) { const a = tm * .5 * dir + i * TAU * (k > 4 ? 2 : 1) / k, x = Math.cos(a) * 33, y = 6 + Math.sin(a) * 16.5; g[i ? 'lineTo' : 'moveTo'](x, y); } g.stroke(); g.globalAlpha = 1;
-      for (let i = 0; i < k; i++) { const a = tm * .5 * dir + i * TAU / k; glyph(g, el, Math.cos(a) * 40, 6 + Math.sin(a) * 20, 4.6, i % 2 ? c : '#fff3b0'); }
     }
     const orbit = (i, r, y0, ry) => { const a = tm * 1.9 * sp * dir + i * TAU / n; return [Math.cos(a) * r, y0 + Math.sin(a) * ry, Math.sin(a)]; };
     const half = i => (orbit(i, 1, 0, 1)[2] > 0) !== back;   // metade passa atrás, metade na frente
@@ -213,13 +210,6 @@
         if (!back) { g.globalAlpha = .6; g.strokeStyle = c; g.lineWidth = 1; const y = 8 - ((tm * .7) % 1) * 58; ell(g, 0, y, 24, 9); g.stroke(); g.globalAlpha = 1; } break;
       case 'life': if (!back) for (let i = 0; i < n; i++) { const u = (tm * .45 * sp + i * .19) % 1, x = Math.cos(i * 2.4 + tm) * (26 - u * 8); g.globalAlpha = 1 - u; glyph(g, 'life', x, 8 - u * 58, 3.4 + (i % 3), i % 2 ? c : '#ffffff'); g.globalAlpha = 1; } break;
       default: for (let i = 0; i < n; i++) if (half(i)) { const [x, y] = orbit(i, 33, -12, 13); spike(g, 'steel', x, y + 6, 12, 4, t, 1); }
-    }
-    if (!back) {   // brasão flutuando no alto
-      const y = (key === 'dino' ? -98 : -62) + Math.sin(tm * 2.2) * 2.4;
-      glow(g, 0, y, 14, c, .7);
-      fill(g, [[0, y - 9], [9, y - 4], [6, y + 7], [0, y + 11], [-6, y + 7], [-9, y - 4]], '#141a2a', 2);
-      path(g, [[0, y - 9], [9, y - 4], [6, y + 7], [0, y + 11], [-6, y + 7], [-9, y - 4]]); g.strokeStyle = '#ffd84a'; g.lineWidth = 1.4; g.stroke();
-      glyph(g, el, 0, y + .6, 6.2, c);
     }
     g.restore();
   }

@@ -9,12 +9,12 @@
 
   function kit(g) {
     const lg = (x0, y0, x1, y1, c) => { const r = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => r.addColorStop(i / (c.length - 1), v)); return r; };
-    const ink = w => { g.lineWidth = w; g.strokeStyle = OUT; g.stroke(); };
+    const ink = w => { g.lineWidth = Math.min(.6, w * .4); g.strokeStyle = 'rgba(8,8,10,.5)'; g.stroke(); };
     const poly = (pts, fill, w) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); g.fillStyle = fill; g.fill(); if (w !== 0) ink(w || 1.2); };
     const blob = (fn, fill, w) => { g.beginPath(); fn(); g.closePath(); g.fillStyle = fill; g.fill(); if (w !== 0) ink(w || 1.3); };
     const oval = (x, y, rx, ry, fill, w) => { g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, TAU); g.fillStyle = fill; g.fill(); if (w) ink(w); };
     const line = (pts, w, c) => { g.beginPath(); pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
-    const rod = (x0, y0, x1, y1, w, c) => { line([[x0, y0], [x1, y1]], w + 1.8, OUT); line([[x0, y0], [x1, y1]], w, c); };
+    const rod = (x0, y0, x1, y1, w, c) => { line([[x0, y0], [x1, y1]], w + .6, 'rgba(8,8,10,.55)'); line([[x0, y0], [x1, y1]], w, c); };
     const glow = (x, y, r, c) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, c + 'cc'); gr.addColorStop(1, c + '00'); oval(x, y, r, r, gr); };
     const lamp = (x, y, r, c) => { glow(x, y, r * 3.2, c); oval(x, y, r, r, c, .9); oval(x - r * .3, y - r * .3, r * .35, r * .35, '#ffffff'); };
     const tank = (x, y, r, h, c) => { poly([[x - r, y], [x - r, y - h], [x + r, y - h], [x + r, y]], lg(x - r, 0, x + r, 0, [mix(c, -.15), mix(c, .45), mix(c, -.45)])); oval(x, y - h, r, r * .5, mix(c, .35), 1); line([[x - r, y - h * .35], [x + r, y - h * .35]], 1.4, OUT); };
@@ -64,46 +64,91 @@
     K.blob(() => { g.moveTo(-w, 6); g.lineTo(-w * .82, -h * .5); g.lineTo(-w * .45, -h); g.lineTo(w * .4, -h * 1.06); g.lineTo(w * .85, -h * .45); g.lineTo(w, 6); g.quadraticCurveTo(0, 14, -w, 6); }, K.lg(-w, -h, w, 8, [c1, c2]), 1.5);
     K.line([[-w * .45, -h], [-w * .28, -h * .45], [-w * .5, 3]], 1, 'rgba(0,0,0,.35)'); K.line([[w * .4, -h], [w * .22, -h * .55], [w * .45, 4]], 1, 'rgba(0,0,0,.35)');
   }
-  /* a guerreira, olhando para +x. o = {tier, col, rec, dread} */
+  /* a guerreira, olhando para +x, em proporção humana (cabeça pequena, pernas longas). o = {tier, col, rec, dread} */
   function huntress(g, K, o) {
-    const n = o.tier, col = o.col, D = o.dread;
-    const armor = D ? ['#4a1018', '#12050a'] : n >= 5 ? ['#fff0b0', '#9a6a10'] : n >= 3 ? ['#c9d4e8', '#46526a'] : ['#b9793c', '#5a3416'];
-    const trim = D ? '#ff2a3a' : n >= 5 ? '#fff7c8' : '#ffd24a', skin = D ? '#c9b8c0' : '#d99a6c';
-    // capa de pele ao vento
-    K.blob(() => { g.moveTo(-3, -27); g.bezierCurveTo(-13, -24, -14, -10, -18 - n * .7, 1); g.lineTo(-13, -2); g.lineTo(-12, 3); g.lineTo(-7, -2); g.lineTo(-4, 2); g.quadraticCurveTo(-2, -12, 3, -26); }, K.lg(-18, -27, 0, 3, D ? ['#6a0a14', '#170205'] : n >= 4 ? ['#8a1c2c', '#2a050c'] : ['#6a4a2a', '#2a1a0c']), 1.3);
-    // pernas e botas
-    K.rod(-2.5, -13, -4, -1, 3.4, mix(armor[1], .1)); K.rod(2.5, -13, 5, -1, 3.4, armor[1]);
-    for (const x of [-4.4, 5.4]) K.poly([[x - 2.4, -5], [x + 2, -5], [x + 4.4, .8], [x - 2.4, .8]], K.lg(x - 2, -5, x + 3, 1, armor), 1);
-    // saiote, tronco e couraça
-    K.poly([[-5.6, -15], [5.6, -15], [7, -9], [2, -11], [0, -7], [-2, -11], [-7, -9]], K.lg(-6, -15, 6, -8, [mix(armor[1], .25), armor[1]]), 1.1);
-    K.blob(() => { g.moveTo(-4.4, -15); g.quadraticCurveTo(-6.4, -22, -5.6, -26); g.lineTo(5.8, -26); g.quadraticCurveTo(6.4, -21, 4.4, -15); }, K.lg(-6, -26, 6, -15, armor), 1.3);
-    K.line([[-4.6, -16], [4.6, -16]], 2, trim); K.poly([[-2.4, -24], [2.8, -24], [.4, -19]], D ? '#ff2a3a' : col, .8);
-    // braço de trás com chicote enrolado
-    K.rod(-5, -24, -10, -17, 2.4, skin); g.beginPath(); g.ellipse(-11, -13, 3.6, 4.6, .3, 0, TAU); g.lineWidth = 2.6; g.strokeStyle = OUT; g.stroke(); g.lineWidth = 1.4; g.strokeStyle = D ? '#ff2a3a' : '#a8682a'; g.stroke();
-    // ombreiras
-    for (const s of [-1, 1]) {
-      K.blob(() => g.ellipse(s * 6.2, -25.4, 3.8 + (n >= 3 ? .9 : 0), 3.1, s * .3, 0, TAU), K.lg(s * 3, -29, s * 10, -22, armor), 1.1);
-      if (n >= 2 || D) K.poly([[s * 7, -27], [s * (11 + n * .9), -31 - n * 1.1], [s * 10, -25]], K.lg(0, -34, 0, -25, ['#fff8e4', '#a89470']), 1);
+    const n = o.tier, col = o.col, D = o.dread, lift = (o.rec || 0) * 3;
+    const skin = D ? ['#d3c6c4', '#8f7f84', '#4f444c'] : ['#e2ae86', '#b57a55', '#6e4430'];
+    const hide = D ? ['#3a1c22', '#1c0d12', '#0a0406'] : ['#8a6240', '#573a24', '#2a1b10'];
+    const metal = D ? ['#8a2a34', '#3a0e16', '#150408'] : n >= 5 ? ['#fbe6a0', '#b3861f', '#54390a'] : n >= 3 ? ['#dbe0e6', '#7d8794', '#333a44'] : ['#c59462', '#86592f', '#3e2812'];
+    const vol = (c, x0, x1) => K.lg(x0, 0, x1, 0, [c[2], c[1], c[0], c[1], c[2]]);
+    const shape = (fn, fill) => { g.beginPath(); fn(); g.closePath(); g.fillStyle = fill; g.fill(); g.lineWidth = .45; g.strokeStyle = 'rgba(8,6,8,.45)'; g.stroke(); };
+    const stroke = (fn, w, c) => { g.beginPath(); fn(); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
+    const bare = (fn, fill) => { g.beginPath(); fn(); g.closePath(); g.fillStyle = fill; g.fill(); };
+    // membro que afina da raiz à ponta, com volume
+    const limb = (pts, w0, w1, c) => {
+      const [p, q, r] = pts;
+      const seg = (a, b, wa, wb) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+        bare(() => { g.moveTo(a[0] + nx * wa, a[1] + ny * wa); g.quadraticCurveTo((a[0] + b[0]) / 2 + nx * wa * 1.12, (a[1] + b[1]) / 2 + ny * wa * 1.12, b[0] + nx * wb, b[1] + ny * wb); g.arc(b[0], b[1], wb, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true); g.lineTo(a[0] - nx * wa, a[1] - ny * wa); g.arc(a[0], a[1], wa, Math.atan2(-ny, -nx), Math.atan2(ny, nx), true); },
+          K.lg(a[0] + nx * wa, a[1] + ny * wa, a[0] - nx * wa, a[1] - ny * wa, [c[2], c[1], c[0], c[1], c[2]])); };
+      const m = (w0 + w1) / 2; seg(p, q, w0, m); seg(q, r, m, w1);
+    };
+    // manto de pele com mechas
+    const cape = D ? ['#3a0810', '#17030a'] : n >= 4 ? ['#6e1620', '#230609'] : ['#6b5136', '#2a1d10'];
+    shape(() => { g.moveTo(-1.5, -34); g.bezierCurveTo(-9, -33, -10, -22, -12 - n * .7, -6); g.lineTo(-10, -8); g.lineTo(-10.5, -3); g.lineTo(-8, -7); g.lineTo(-6.5, -1.5); g.lineTo(-4.5, -8); g.quadraticCurveTo(-2, -20, 2.5, -33); }, K.lg(-12, -34, 2, -2, cape));
+    for (let i = 0; i < 16; i++) { const y = -30 + i * 1.65, x = -3 - (i % 4) * 1.9 - i * .22; stroke(() => { g.moveTo(x, y); g.quadraticCurveTo(x - 1.6, y + 2, x - 2, y + 4); }, .55, i % 2 ? 'rgba(0,0,0,.45)' : 'rgba(255,228,190,.22)'); }
+    // braço de trás, com o chicote enrolado na mão
+    limb([[-3.6, -32], [-7.4, -26], [-7.6, -19.5]], 1.9, 1.1, skin);
+    for (const r of [3.2, 2.4]) stroke(() => g.ellipse(-7.9, -16.5, r * .8, r, .25, 0, TAU), .9, D ? '#a01a28' : '#5a3818');
+    // pernas: calça de couro e botas altas
+    limb([[-2.2, -20], [-4.2, -10.5], [-4.6, -1.8]], 2.9, 1.45, [hide[0], hide[1], hide[2]]);
+    limb([[2, -20], [4.4, -11.5], [4, -1.8]], 3, 1.5, hide);
+    for (const [x, d] of [[-4.6, 1], [4, 1]]) {
+      shape(() => { g.moveTo(x - 2.1, -9); g.lineTo(x + 2, -9); g.quadraticCurveTo(x + 1.6, -3.5, x + 2.4, -2.2); g.quadraticCurveTo(x + 5.6, -1.4, x + 5.4, .6); g.lineTo(x - 1.9, .6); }, vol(hide, x - 3, x + 4));
+      shape(() => { g.moveTo(x - .2, -8.2); g.lineTo(x + 1.8, -8); g.lineTo(x + 2, -3); g.lineTo(x + .2, -2.6); }, vol(metal, x - 1, x + 3));
+      stroke(() => { g.moveTo(x - 2.1, -8.6); g.lineTo(x + 2, -8.6); }, 1.1, hide[2]);
     }
-    // cabelo, rosto
-    K.blob(() => { g.moveTo(-4.4, -33); g.bezierCurveTo(-9, -31, -8, -24, -11, -19); g.quadraticCurveTo(-5, -21, -3, -27); }, D ? '#e8e0f0' : '#8a2a18', 1);
-    K.oval(.4, -31.4, 4.6, 4.9, K.lg(-4, -36, 5, -27, [mix(skin, .22), skin]), 1.2);
-    K.blob(() => { g.moveTo(-4.6, -31); g.quadraticCurveTo(-5.4, -38.4, 1, -37.4); g.quadraticCurveTo(5.8, -36.6, 5, -32.6); g.quadraticCurveTo(1.4, -35.6, -1.4, -33.4); g.quadraticCurveTo(-3, -31, -4.6, -31); }, D ? '#e8e0f0' : '#a8361c', 1);
-    for (const x of [1.4, 4]) { if (D) K.glow(x, -31.4, 3.4, '#ff1a2a'); K.oval(x, -31.4, .85, .7, D ? '#ff2a3a' : OUT); }
-    K.line([[.4, -29.8], [1.8, -28.6]], .8, '#c0392b');
-    // diadema: chifres que crescem
-    const horn = (s, len) => K.blob(() => { g.moveTo(s * 2.6, -35.6); g.quadraticCurveTo(s * (6 + len * .45), -38 - len * .35, s * (4.5 + len * .5), -40 - len); g.quadraticCurveTo(s * (3 + len * .15), -39 - len * .3, s * .6, -36.4); }, K.lg(0, -36, s * 6, -40 - len, D ? ['#3a0a10', '#ff5a4a'] : ['#8a744a', '#fff8e4']), 1);
-    const len = D ? 15 : 2 + n * 1.5; horn(-1, len); horn(1, len);
-    K.poly([[-3.4, -35.4], [0, -39 - (n >= 5 || D ? 4 : 0)], [3.4, -35.4]], K.lg(0, -42, 0, -35, ['#fff3a0', '#b8860b']), .9); K.oval(0, -36.6, 1.1, 1.1, D ? '#ff2a3a' : col);
-    // cajado-lança erguido, com a pedra da fera
-    const lift = (o.rec || 0) * 4;
-    K.rod(5.5, -23, 11.5, -21 - lift, 2.6, skin);
-    K.rod(10.4, -3, 13.6, -45 - lift, 1.7, D ? '#1c0a10' : '#7a5230');
-    K.skull(13.7, -46 - lift, D ? 3.6 : 2.6, D ? '#ff2a3a' : null);
-    for (const s of [-1, 1]) K.blob(() => { g.moveTo(13.7, -49 - lift); g.quadraticCurveTo(13.7 + s * 8, -52 - lift, 13.7 + s * 6, -60 - n - lift); g.quadraticCurveTo(13.7 + s * 3, -54 - lift, 13.7, -52 - lift); }, K.lg(13, -49, 13 + s * 6, -60, ['#8a744a', '#fff8e4']), 1);
-    K.lamp(13.9, -55.5 - lift, 2.4 + n * .15, D ? '#ff2a3a' : col);
-    K.oval(11.8, -21 - lift, 2, 2, skin, 1);
+    // saiote de tiras de couro
+    for (let i = 0; i < 5; i++) { const x = -4.6 + i * 2.35; shape(() => { g.moveTo(x - 1.1, -21); g.lineTo(x + 1.3, -21); g.lineTo(x + 1.6 + (i - 2) * .5, -13.5 - (i % 2)); g.lineTo(x - .4 + (i - 2) * .5, -14.5 - (i % 2)); }, K.lg(x, -21, x, -13, [hide[0], hide[2]])); }
+    // tronco: cintura fina, ombros, couraça
+    shape(() => { g.moveTo(-3.2, -21); g.quadraticCurveTo(-2.9, -25, -4.6, -30); g.quadraticCurveTo(-5, -33.4, -2, -34.4); g.lineTo(2.2, -34.4); g.quadraticCurveTo(5.2, -33.4, 4.8, -30); g.quadraticCurveTo(3, -25, 3.3, -21); }, vol(skin, -6, 6));
+    shape(() => { g.moveTo(-4.5, -30.6); g.quadraticCurveTo(-1.4, -29.4, .1, -31.2); g.quadraticCurveTo(1.8, -29.2, 4.8, -30.4); g.quadraticCurveTo(3.4, -26.6, 3.2, -23.6); g.quadraticCurveTo(0, -22.4, -3, -23.6); g.quadraticCurveTo(-3.2, -26.6, -4.5, -30.6); }, vol(metal, -6, 6));
+    stroke(() => { g.moveTo(0, -30.6); g.lineTo(0, -23.2); }, .5, 'rgba(0,0,0,.45)');
+    stroke(() => { g.moveTo(-3.3, -21.4); g.quadraticCurveTo(0, -20.2, 3.4, -21.4); }, 1.7, hide[2]);
+    K.oval(.2, -20.8, 1.1, 1.1, D ? '#ff2a3a' : col);
+    stroke(() => { g.moveTo(-3.4, -33.6); g.lineTo(3.6, -23.6); }, .8, hide[1]);
+    // colar de presas
+    for (let i = 0; i < 5; i++) { const x = -2.6 + i * 1.3; shape(() => { g.moveTo(x - .5, -34 + Math.abs(i - 2) * -.25); g.lineTo(x + .5, -34 - Math.abs(i - 2) * .25); g.lineTo(x, -31.6 - (i === 2 ? .8 : 0)); }, '#e6dcc2'); }
+    // ombreiras de osso e metal
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 2; k++) shape(() => g.ellipse(s * (4.8 + k * .6), -32.6 + k * 1.7, 2.9 - k * .4 + (n >= 3 ? .4 : 0), 1.9, s * .42, 0, TAU), vol(metal, s * 4.8 - 3, s * 4.8 + 3));
+      if (n >= 2 || D) shape(() => { g.moveTo(s * 5, -33.8); g.quadraticCurveTo(s * (7.4 + n * .3), -35.4, s * (8.4 + n * .7), -38.6 - n * .7); g.quadraticCurveTo(s * 7.4, -34, s * 7, -32.6); }, K.lg(0, -39, 0, -33, ['#f1e8d0', '#8d7c5c']));
+    }
+    // cabelo comprido e trança
+    const hair = D ? ['#e9e4ee', '#9b93a8'] : ['#8e3418', '#3d1206'];
+    shape(() => { g.moveTo(-2.4, -41.4); g.bezierCurveTo(-7, -40, -5.6, -33, -8.8, -27); g.bezierCurveTo(-5, -29, -2.8, -31.6, -1.6, -36); }, K.lg(-8, -41, -1, -29, hair));
+    for (let i = 0; i < 5; i++) stroke(() => { g.moveTo(-2.4 - i * .4, -40 + i); g.quadraticCurveTo(-5.4 - i * .3, -35 + i, -7.4 + i * .8, -29); }, .35, 'rgba(255,220,190,.3)');
+    // pescoço, rosto
+    shape(() => { g.moveTo(-1.2, -37); g.lineTo(1.5, -37); g.lineTo(1.6, -34); g.lineTo(-1.4, -34); }, vol(skin, -2, 2));
+    shape(() => { g.moveTo(-2.7, -40); g.bezierCurveTo(-2.8, -43.6, 2.8, -43.8, 3, -40.4); g.quadraticCurveTo(3.1, -39.2, 3.6, -38.6); g.lineTo(2.9, -38); g.quadraticCurveTo(2.6, -36.4, 1, -36); g.quadraticCurveTo(-2.4, -36, -2.7, -40); }, K.lg(-3, -43, 3.4, -36, [skin[1], skin[0], skin[1]]));
+    stroke(() => { g.moveTo(.2, -40.9); g.quadraticCurveTo(1.6, -41.4, 2.8, -40.7); }, .45, hair[1]);
+    if (D) K.glow(1.7, -40, 3.4, '#ff1a2a');
+    K.oval(1.7, -40, .62, .42, D ? '#ff3a4a' : '#1a100c');
+    stroke(() => { g.moveTo(1.4, -37.6); g.lineTo(2.6, -37.7); }, .5, '#7a2a24');
+    stroke(() => { g.moveTo(.2, -39); g.lineTo(2.4, -38.6); }, .55, D ? '#8a0a16' : col);   // pintura de guerra
+    shape(() => { g.moveTo(-3, -39.6); g.bezierCurveTo(-3.6, -44.8, 2.4, -45.2, 3.3, -41.4); g.quadraticCurveTo(1, -42.8, -.6, -41.8); g.quadraticCurveTo(-1.6, -40, -2, -37.6); g.quadraticCurveTo(-3, -38, -3, -39.6); }, K.lg(-3, -45, 2, -38, hair));
+    // diadema: chifres que varrem para trás, como os de um carneiro de guerra
+    const len = D ? 12 : 3 + n * 1.2;
+    for (const [dx, dy, k] of [[-1.4, -.6, .8], [.6, 0, 1]]) {
+      shape(() => { g.moveTo(dx + 1.4, -43.2 + dy); g.bezierCurveTo(dx - 1, -47 - len * .5 * k + dy, dx - 4 - len * .5 * k, -46 - len * .35 * k + dy, dx - 5 - len * .75 * k, -39.5 - len * .15 * k + dy); g.bezierCurveTo(dx - 3.6 - len * .4 * k, -43 - len * .25 * k + dy, dx - 2.2, -44.4 - len * .14 + dy, dx - 1.4, -42.4 + dy); },
+        K.lg(1, -44, -6 - len, -40, D ? ['#d8503c', '#6a1418', '#1a0406'] : ['#f0e6cc', '#a8926a', '#5a4628']));
+      for (let i = 1; i < 4; i++) stroke(() => { g.moveTo(dx - i * len * .15, -45 - len * .22 * k + dy + i * .3); g.lineTo(dx - .6 - i * len * .15, -43.4 - len * .14 * k + dy + i * .5); }, .4, 'rgba(0,0,0,.4)');
+    }
+    shape(() => { g.moveTo(-2.9, -42.6); g.quadraticCurveTo(.2, -44.6, 3.2, -42.4); g.lineTo(3, -41.6); g.quadraticCurveTo(.2, -43.4, -2.8, -41.8); }, vol(['#fbe6a0', '#b3861f', '#54390a'], -3, 3));
+    K.oval(.4, -43.4, .8, .8, D ? '#ff2a3a' : col);
+    // lança-cajado de madeira, com caveira, penas e a pedra da fera
+    const top = -52 - lift;
+    stroke(() => { g.moveTo(9.4, .4); g.quadraticCurveTo(11.6, -24, 12.4, top); }, 1.6, K.lg(9, 0, 13, 0, D ? ['#2a141a', '#0c0508'] : ['#8a6038', '#43290f']));
+    for (const y of [-14, -30, -34]) stroke(() => { g.moveTo(10.2, y); g.lineTo(12.4, y - 1); }, 1, hide[2]);
+    for (let i = 0; i < 3; i++) shape(() => { g.moveTo(12, top + 7); g.quadraticCurveTo(15 + i, top + 10 + i * 2, 14.4 + i * 1.4, top + 16 + i * 1.6); g.quadraticCurveTo(12.6 + i * .6, top + 12, 12, top + 7); }, i % 2 ? '#e8ddc2' : D ? '#6a0a14' : col);
+    K.skull(12.4, top + 1, D ? 2.9 : 2.2, D ? '#ff2a3a' : null);
+    for (const s of [-1, 1]) shape(() => { g.moveTo(12.4, top - 2); g.quadraticCurveTo(12.4 + s * 5.4, top - 4, 12.4 + s * 4, top - 11 - n * .5); g.quadraticCurveTo(12.4 + s * 2.4, top - 6, 12.4, top - 4.6); }, K.lg(12, top, 12 + s * 5, top - 10, ['#7d6a46', '#f0e6cc']));
+    K.lamp(12.5, top - 7, 1.6 + n * .1, D ? '#ff2a3a' : col);
+    // braço da frente segurando a lança
+    limb([[3.8, -32], [8.6, -27.4], [10.9, -26.4 - lift]], 2, 1.05, skin);
+    shape(() => { g.moveTo(8, -28.8); g.lineTo(10.4, -28 - lift * .6); g.lineTo(10.4, -25.4 - lift * .6); g.lineTo(8, -25.6); }, vol(metal, 7, 11));
+    K.oval(11.1, -26.4 - lift, 1.25, 1.45, skin[1]);
   }
+
   /* a domadora de pé no chão, entre presas e estandartes. o = {tier, col, ang, rec} */
   function tamer(g, o) {
     const K = kit(g), n = Math.min(5, o.tier || 0), col = o.col || '#ff9a3c', face = Math.cos(o.ang || 0) >= 0 ? 1 : -1, h = 8 + n * 1.4;
@@ -113,7 +158,7 @@
     // presas fincadas no chão, ao redor dela
     for (const s of [-1, 1]) K.blob(() => { g.moveTo(s * 13, 8); g.quadraticCurveTo(s * (25 + n), -h * .2, s * (19 + n), -h - 8 - n * 2); g.quadraticCurveTo(s * 19, -h * .35, s * 9, 7); }, K.lg(s * 8, 8, s * 24, -h - 8, ['#8a744a', '#fff8e4']), 1.3);
     if (n >= 1) K.skull(-face * 13, 5, 3.6 + n * .25, n >= 3 ? col : null);
-    g.save(); g.translate(0, 5); g.scale(face * 1.22, 1.22); huntress(g, K, { tier: n, col, rec: o.rec, dread: false }); g.restore();
+    g.save(); g.translate(0, 6); g.scale(face * 1.3, 1.3); huntress(g, K, { tier: n, col, rec: o.rec, dread: false }); g.restore();
     g.restore();
   }
   /* ascensão: a Rainha das Feras de pé entre crânios, com asas de osso */
@@ -134,7 +179,7 @@
     // presas imensas
     for (const s of [-1, 1]) K.blob(() => { g.moveTo(s * 20, 12); g.quadraticCurveTo(s * 46, -8, s * 30, -46); g.quadraticCurveTo(s * 32, -12, s * 13, 10); }, K.lg(s * 12, 12, s * 34, -46, ['#6a5636', '#fff4d8']), 1.6);
     K.glow(0, -46, 30, '#ff3a2a'); K.glow(0, -46, 30, '#ff3a2a');
-    g.save(); g.translate(0, 6); g.scale(face * 1.6, 1.6); huntress(g, K, { tier: 5, col, rec: o.rec, dread: true }); g.restore();
+    g.save(); g.translate(0, 7); g.scale(face * 1.55, 1.55); huntress(g, K, { tier: 5, col, rec: o.rec, dread: true }); g.restore();
     g.restore();
   }
 

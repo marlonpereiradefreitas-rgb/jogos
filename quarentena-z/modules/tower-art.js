@@ -10,7 +10,7 @@
   'use strict';
   const TAU = Math.PI * 2;
   const K = 0.74;            // achatamento do chão (perspectiva)
-  const OUT = '#141b26';     // contorno
+  const OUT = 'rgba(14,15,18,.62)';   // borda fina, quase só sombra
   // no celular, menos ângulos: cada ângulo novo é uma imagem a mais para gerar no meio da partida
   const ANG_STEPS = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 12 : 36;
   const BOX = { w: 116, h: 138, ox: 58, oy: 100 }; // área do sprite em unidades do jogo
@@ -49,7 +49,7 @@
       for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
       g.closePath();
     }
-    function stroke(w, c) { g.lineWidth = w || 1.1; g.strokeStyle = c || OUT; g.stroke(); }
+    function stroke(w, c) { g.lineWidth = (w || 1.1) * .42; g.strokeStyle = c || OUT; g.stroke(); }
 
     // Prisma vertical a partir de um polígono no chão [[x,y],...]
     function prism(poly, z0, h, color, opt) {
@@ -122,7 +122,7 @@
       const p = P(a[0], a[1], a[2]), q = P(b[0], b[1], b[2]);
       g.lineCap = 'round';
       const line = (w, c, dy) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(p[0], p[1] + (dy || 0)); g.lineTo(q[0], q[1] + (dy || 0)); g.stroke(); };
-      line(r * 2 + 2, OUT);
+      line(r * 2 + .7, OUT);
       line(r * 2, shade(color, -.3));
       line(r * 1.35, color, -r * .22);
       line(Math.max(.7, r * .5), shade(color, .45), -r * .48);
@@ -142,7 +142,7 @@
   }
 
   /* ---------- paleta cyberpunk ---------- */
-  const BLK = '#242d45', HULL = '#48557a', HULL2 = '#69779d', STEEL = '#a9b6d4', LITE = '#e3ebfc';
+  const BLK = '#34383a', HULL = '#65705b', HULL2 = '#8f957f', STEEL = '#bcc0c1', LITE = '#eceee8';
   const NEON = {
     gunner: '#c8ff4a', sniper: '#6ff0ff', antitank: '#ff8a2a', archer: '#ffcf4a', boomerang: '#2dffd0',
     radar: '#4aa8ff', shotgun: '#ff6a3d', drone: '#4af2ff', railgun: '#d36bff', beacon: '#ffd84a',
@@ -164,34 +164,46 @@
   function neon(S, a, b, col, w) {
     const p = S.P(a[0], a[1], a[2]), q = S.P(b[0], b[1], b[2]), g = S.g;
     g.lineCap = 'round';
-    for (const [lw, c] of [[(w || 1.2) * 3, col + '40'], [w || 1.2, col], [(w || 1.2) * .4, '#ffffff']]) {
+    for (const [lw, c] of [[(w || 1.2) * 1.8, col + '22'], [(w || 1.2) * .65, col]]) {
       g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke();
     }
   }
   function ringFlat(S, x, y, z, r, col, w) {
     const p = S.P(x, y, z), g = S.g;
-    for (const [lw, c] of [[(w || 1.2) * 3, col + '38'], [w || 1.2, col]]) {
+    for (const [lw, c] of [[(w || 1.2) * 1.8, col + '22'], [(w || 1.2) * .65, col]]) {
       g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); g.ellipse(p[0], p[1], r, r * K, 0, 0, TAU); g.stroke();
     }
   }
   function core(S, x, y, z, r, col) { halo(S, x, y, z, r * 2.6, col); S.ball(x, y, z, r, col); }
 
-  // Operador(a) cibernético: armadura escura, visor neon e implantes
+  // Combatente em proporção humana: pernas, botas, colete com bolsos, braços até a arma e cabeça pequena
   function operative(S, o) {
-    S.g.save(); S.g.scale(1.14, 1.14); S.g.translate(0, .6);
+    S.g.save(); S.g.scale(1.3, 1.3); S.g.translate(0, .4);
     const x = o.x || 0, z = 9, n = o.neon;
-    const coat = o.coat || HULL, hand = o.hand || [8, 2.4];
-    S.cyl(x - 1.5, 0, 5.6, z, 7.4, coat);
-    S.box(x - 6.2, 0, 4, 9, z + .6, 7.6, BLK);
-    neon(S, [x - 8.3, -2.6, z + 8.4], [x - 8.3, 2.6, z + 8.4], n, 1);
-    const far = () => S.tube([x - 1, -4.6, z + 5.6], [hand[0] - 2.5, -1.2, z + 5], 2.1, STEEL);
-    const near = () => S.tube([x - 1, 4.6, z + 5.6], [hand[0], hand[1], z + 5], 2.1, coat);
+    const coat = o.coat || HULL, hand = o.hand || [8, 2.4], cloth = shade(coat, -.18), skin = o.skin || '#a87a5c';
+    const legs = () => { for (const s of [-1, 1]) {
+      S.box(x + .6 + s * .5, s * 3.1, 5.6, 3, .4, 2.2, BLK);                      // bota
+      S.tube([x - .2 + s * .5, s * 3.1, 2.4], [x - 1.2, s * 2.7, 7], 1.55, cloth);   // canela
+      S.tube([x - 1.2, s * 2.7, 7], [x - 1.6, s * 2, z + 2.4], 1.95, cloth);         // coxa
+    } };
+    legs();
+    S.cyl(x - 1.6, 0, 3.5, z + 1.6, 2.2, BLK);                                      // cinturão
+    S.cyl(x - 1.5, 0, 4.1, z + 3.6, 6.2, coat);                                     // tronco
+    S.box(x - 5.6, 0, 3, 6.6, z + 3.4, 6, BLK);                                     // mochila
+    S.box(x + 1.9, 0, 2.2, 6.4, z + 4, 4.6, shade(coat, -.32));                     // colete
+    for (const s of [-2.1, 0, 2.1]) S.box(x + 3.3, s, .9, 1.6, z + 4.2, 2.2, BLK);  // carregadores
+    neon(S, [x + 3.2, -2, z + 8], [x + 3.2, -.6, z + 8], n, .8);
+    const arm = (sy, h, c) => { const el = [(x - 1 + h[0]) / 2 - 1, sy * .92 + h[1] * .12, z + 5.4]; S.tube([x - 1.2, sy, z + 8.8], el, 1.45, c); S.tube(el, [h[0], h[1], z + 5.2], 1.15, c); S.ball(h[0], h[1], z + 5.2, 1.25, skin); };
+    const far = () => arm(-4.2, [hand[0] - 2.5, -1.2], cloth);
+    const near = () => arm(4.2, hand, coat);
     if (S.depth(0, 1) > 0) { far(); if (o.weapon) o.weapon(z + 5); near(); }
     else { near(); if (o.weapon) o.weapon(z + 5); far(); }
-    for (const s of [-5.4, 5.4]) S.ball(x - 1.4, s, z + 7, 2.6, HULL2);          // ombreiras
-    S.ball(x - .5, 0, z + 12, 5.9, o.skin || '#c99a7c');
-    if (o.head) o.head(x - .5, z + 12);
-    if (S.depth(1, 0) > -.45) neon(S, [x + 4.9, -3.2, z + 12.4], [x + 4.9, 3.2, z + 12.4], n, 1.7); // visor
+    for (const s of [-4.2, 4.2]) S.ball(x - 1.3, s, z + 9.2, 1.9, HULL2);           // ombreiras
+    S.cyl(x - .9, 0, 1.4, z + 9.6, 1.6, skin);                                      // pescoço
+    const hx = x - .6, hz = z + 13.4;
+    S.ball(hx, 0, hz, 3.7, skin);
+    if (o.head) { const p = S.P(hx, 0, hz); S.g.save(); S.g.translate(p[0], p[1]); S.g.scale(.64, .64); S.g.translate(-p[0], -p[1]); o.head(hx, hz); S.g.restore(); }
+    if (S.depth(1, 0) > -.45) neon(S, [hx + 3.1, -2, hz + .3], [hx + 3.1, 2, hz + .3], n, 1.1);   // óculos
     S.g.restore();
   }
   const helm = (S, col, n) => (x, z) => {
@@ -739,6 +751,7 @@
   /* ---------- plataforma ---------- */
   // acabamento: brilho de cima e sombra embaixo, só sobre o que foi pintado
   function gloss(g) {
+    if (window.QZ_REAL) { window.QZ_REAL.finish(g.canvas, { desat: .14, grain: .38, light: .7 }); return; }
     g.save(); g.globalCompositeOperation = 'source-atop';
     const gr = g.createLinearGradient(-22, -52, 16, 14);
     gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(.45, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(4,8,22,.24)');
@@ -773,16 +786,6 @@
       }
     }
   }
-  function drawCrown(g, o) { // pilares de luz nas evoluções máximas
-    if (o.tier < 4 && !o.paragon) return;
-    const col = o.paragon || o.tier >= 5 ? '#ffd23f' : o.ac;
-    for (const x of [-17, 17]) {
-      const gr = g.createLinearGradient(0, -2, 0, -30);
-      gr.addColorStop(0, col + 'cc'); gr.addColorStop(1, col + '00');
-      g.fillStyle = gr; g.fillRect(x - 1.4, -30, 2.8, 28);
-    }
-  }
-
   /* ---------- sprites ---------- */
   function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   // pega no cache (e marca como usada há pouco); sem orçamento, devolve a anterior da mesma torre
@@ -969,6 +972,7 @@
         hg.restore();
       });
       }
+      if (window.QZ_REAL) window.QZ_REAL.finish(c, { desat: .18, grain: .36, light: .7 });
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
       cache.set(key, c);
       lastByBase.set(base, c);
@@ -993,7 +997,6 @@
     const F = window.QZ_FORGE, tamer = F && o.key === 'dino';
     const img = sprite(k, sg => {
       drawBase(sg, norm);
-      drawCrown(sg, norm);
       const ang = step / ANG_STEPS * TAU;
       const S = pen(sg, ang);
       const scale = o.paragon ? 1.16 : tier >= 4 ? 1.08 : 1;
@@ -1024,8 +1027,8 @@
       for (let j = 0; j < n - 3; j++) {
         const a = (o.tm || 0) * (1.6 + i * .4) + j * Math.PI + i * 2.1;
         const x = Math.cos(a) * (19 + i * 2), y = -12 - i * 7 + Math.sin(a) * 8;
-        g.fillStyle = PATH_NEON[i] + '55'; g.beginPath(); g.arc(x, y, 3.4, 0, TAU); g.fill();
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 1.2, 0, TAU); g.fill();
+        g.fillStyle = PATH_NEON[i] + '40'; g.beginPath(); g.arc(x, y, 2, 0, TAU); g.fill();
+        g.fillStyle = PATH_NEON[i]; g.beginPath(); g.arc(x, y, .8, 0, TAU); g.fill();
       }
     }
     if (rec > .25 && def.muzzle && o.key !== 'flame' && !tamer) {

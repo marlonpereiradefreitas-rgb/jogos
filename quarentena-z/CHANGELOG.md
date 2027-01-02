@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.130]
+
+- **Visual realista:** sem contorno de desenho, com materiais foscos, granulado, luz e sombra.
+- **Tropas:** combatentes em proporção humana, com botas, colete e capacete, sobre chão batido com cascalho.
+- **Domadora de Feras:** guerreira refeita, com couro, pele, trança, chifres curvos e lança.
+- **Feras:** todas redesenhadas com pele, escamas e penas: T-Rex, piranhas, barracuda, tubarões, orca, megalodon, falcão, coruja, águia, condor, fênix e as três ascensões.
+
 ## [1.0.120]
 
 - **Tropas no chão:** nenhuma fica mais em cima de torre ou pedestal; cada uma pisa no solo com os apetrechos ao redor.

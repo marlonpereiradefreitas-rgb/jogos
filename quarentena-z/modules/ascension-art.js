@@ -2,7 +2,7 @@
  * Coordenadas de tela: (0,0) é o centro da base, y negativo sobe. */
 (function () {
   'use strict';
-  const TAU = Math.PI * 2, OUT = '#141b26', GOLD = '#ffd55a', GOLD2 = '#b9861d', DARK = '#242d45', HULL = '#48557a', STEEL = '#a9b6d4';
+  const TAU = Math.PI * 2, OUT = 'rgba(8,8,12,.5)', GOLD = '#ffd55a', GOLD2 = '#b9861d', DARK = '#242d45', HULL = '#48557a', STEEL = '#a9b6d4';
 
   /* ---------- formas ---------- */
   function poly(g, pts, fill, line, w) {
