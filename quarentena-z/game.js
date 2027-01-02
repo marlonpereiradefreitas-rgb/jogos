@@ -746,7 +746,6 @@ for (const [key,d] of Object.entries(TOWERS)) {
   path0.push(makeBranchUpgrade(d,key,0,5));
   TOWER_PATHS[key]=[path0,[1,2,3,4,5].map(l=>makeBranchUpgrade(d,key,1,l)),[1,2,3,4,5].map(l=>makeBranchUpgrade(d,key,2,l))];
 }
-if(window.QZ_SIGS&&TOWER_PATHS.dino)[1,2].forEach(p=>TOWER_PATHS.dino[p].forEach((u,i)=>{u.name=window.QZ_SIGS.BEASTS[p].ups[i];}));
 /* que fera o domador cria: terra (padrão), água ou ar, pela linha em que mais investiu */
 // qual fera o domador comanda: 0 terra, 1 água, 2 ar; -1 = nenhuma (sem melhoria)
 function beastOf(t){if(t.key!=='dino')return 0;if(G.rules>=5&&!t.tier&&!t.paragon)return -1;const p=t.dominantPath;return p>0?p:0;}
@@ -754,7 +753,7 @@ const WATER=window.QZ_WATER;
 const beastRange=t=>t.s.range*(1+(t._auraRange||0))*1.22;
 // água ao alcance do domador (a fera da água só existe onde há água)
 const waterFor=t=>WATER?WATER.nearest(activeMap,MAPS[activeMap],t.x,t.y,beastRange(t)):null;
-const UP_LABEL={dmg:'dano',rate:'cadência',range:'alcance',pierce:'perfuração',splash:'raio de explosão',armorPen:'penetração de armadura',bigMult:'dano contra pesados',crit:'chance de crítico',critMult:'multiplicador de crítico',pspeed:'velocidade do projétil',burnDps:'dano de queimadura',burnT:'duração da queimadura',chain:'saltos',chainR:'alcance do salto',slow:'lentidão',slowT:'duração da lentidão',stun:'atordoamento (s)',poisonDps:'veneno por segundo',poisonT:'duração do veneno',spreadR:'raio de contágio',auraDmg:'bônus de dano na aura',auraRate:'bônus de cadência na aura',auraRange:'bônus de alcance na aura',income:'moedas por ciclo',vuln:'vulnerabilidade nos zumbis',healBase:'reparo da base por onda',dinoDmg:'dano do dinossauro',allyHp:'vida dos aliados',maxStacks:'acúmulo de minas',warpBack:'recuo dimensional'};
+const UP_LABEL={dmg:'dano',rate:'cadência',range:'alcance',pierce:'perfuração',splash:'raio de explosão',armorPen:'penetração de armadura',bigMult:'dano contra pesados',crit:'chance de crítico',critMult:'multiplicador de crítico',pspeed:'velocidade do projétil',burnDps:'dano de queimadura',burnT:'duração da queimadura',chain:'saltos',chainR:'alcance do salto',slow:'lentidão',slowT:'duração da lentidão',stun:'atordoamento (s)',poisonDps:'veneno por segundo',poisonT:'duração do veneno',spreadR:'raio de contágio',auraDmg:'bônus de dano na aura',auraRate:'bônus de cadência na aura',auraRange:'bônus de alcance na aura',income:'moedas por ciclo',vuln:'vulnerabilidade nos zumbis',healBase:'reparo da base por onda',dinoDmg:'dano da fera',allyHp:'vida dos aliados',maxStacks:'acúmulo de minas',warpBack:'recuo dimensional'};
 const _pc=v=>Math.round(v*100)+'%';
 const UP_FMT={
   multi:v=>'dispara +'+v+' projétil(is) em leque',ricochet:v=>'o tiro ricocheteia em +'+v+' alvos',
@@ -877,6 +876,8 @@ for(const [k,paths] of Object.entries(UPGRADE_SWAPS))for(const [p,lv] of Object.
 const COMBAT_ORDER = ['gunner','dartgun','dino','minefactory','sniper','mortar','flame','tesla','ice','poison','antitank','archer','boomerang','engineer','radar','shotgun','drone','demolition','railgun','medstation','acid'];
 const SUPPORT_ORDER = ['portal','beacon','supplydepot','cryogen','nanomed'];
 const TOWER_ORDER = [...COMBAT_ORDER, ...SUPPORT_ORDER];
+// as linhas 2 e 3 do domador levam o nome das feras de água e de ar
+if(window.QZ_SIGS&&TOWER_PATHS.dino)[1,2].forEach(p=>TOWER_PATHS.dino[p].forEach((u,i)=>{u.name=window.QZ_SIGS.BEASTS[p].ups[i];}));
 const TOWER_ABILITIES = {
   mortar:{name:'Barragem Explosiva',cost:200,cd:28,desc:'Dispara uma barragem na área selecionada.'},
   tesla:{name:'Sobrecarga',cost:140,cd:25,desc:'Dobra o dano elétrico por 6 segundos.'},
@@ -4132,11 +4133,12 @@ function towerXpSave(){if(!_xpDirty)return;_xpDirty=false;try{localStorage.setIt
 /* o que a tela de Arsenal usa: só leitura e desenho */
 const ARSENAL_API={
   towers:TOWERS,paths:TOWER_PATHS,
+  ascension:k=>ASCENSION_BALANCE[k]||null,
   xp:k=>Math.floor(+towerXp()[k]||0),
   paint(g,key,o){
     const old=ctx;ctx=g;
     ctx.save();ctx.translate(o.x,o.y);const k=o.k/towerZoom();ctx.scale(k,k);
-    drawTowerSprite(key,0,0,o.ang===undefined?.6:o.ang,o.rec||0,Math.min(4,(o.tier||0)+1),-1,o.tm||0,0,o.path,o.tier||0,false,o.paths);
+    drawTowerSprite(key,0,0,o.ang===undefined?.6:o.ang,o.rec||0,Math.min(4,(o.tier||0)+1),-1,o.tm||0,0,o.path,o.tier||0,!!o.asc,o.paths);
     ctx.restore();ctx=old;
   },
   zombie(g,type,t,i){if(window.QZ_ZOMBIE_ART)window.QZ_ZOMBIE_ART.paint(g,type,ZOMBIES[type],Math.sin(t*4+i)*2.4,Math.sin(t*2+i),0);},
