@@ -834,6 +834,12 @@
     const map = env.map, rng = env.rng;
     const oval = (x, y, rx, ry, fill, stroke, w) => { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = w || 2; g.stroke(); } };
     for (const z of map.zones || []) {
+      if (z.kind === 'mud') {
+        oval(z.x, z.y + 4, z.rx, z.ry, 'rgba(20,12,4,.4)');
+        oval(z.x, z.y, z.rx, z.ry, 'rgba(92,62,30,.9)', '#3a250f', 3);
+        for (let i = 0; i < 26; i++) { const a = rng() * TAU, d = Math.sqrt(rng()) * .85; oval(z.x + Math.cos(a) * z.rx * d, z.y + Math.sin(a) * z.ry * d, 4 + rng() * 9, 2 + rng() * 4, rng() < .5 ? 'rgba(52,33,14,.7)' : 'rgba(150,112,64,.55)'); }
+        continue;
+      }
       const ice = z.kind === 'ice', gr = g.createRadialGradient(z.x - z.rx * .3, z.y - z.ry * .3, 4, z.x, z.y, Math.max(z.rx, z.ry));
       gr.addColorStop(0, ice ? 'rgba(225,250,255,.86)' : 'rgba(255,255,255,.96)'); gr.addColorStop(1, ice ? 'rgba(70,170,235,.62)' : 'rgba(205,220,240,.82)');
       oval(z.x, z.y + 4, z.rx, z.ry, 'rgba(20,50,90,.28)');
@@ -848,6 +854,12 @@
       }
     }
     for (const f of map.floods || []) {
+      if (map.floodKind === 'meteor') {
+        oval(f.x, f.y + 3, f.rx + 7, f.ry + 7, '#6b6f80', '#242735', 3); oval(f.x, f.y, f.rx, f.ry, '#3a3d4c'); oval(f.x, f.y + 6, f.rx * .66, f.ry * .66, '#272a36');
+        for (let i = 0; i < 16; i++) { const a = rng() * TAU, d = .75 + rng() * .45; oval(f.x + Math.cos(a) * f.rx * d, f.y + Math.sin(a) * f.ry * d, 3 + rng() * 6, 2 + rng() * 4, '#8a8fa2', '#2a2d39', 1); }
+        g.fillStyle = '#ffd0a0'; g.font = 'bold 11px "Segoe UI",sans-serif'; g.textAlign = 'center'; g.fillText('☄ ZONA DE METEOROS', f.x, f.y - f.ry + 20);
+        continue;
+      }
       oval(f.x, f.y, f.rx, f.ry, 'rgba(20,45,60,.42)');
       oval(f.x, f.y + 3, f.rx - 7, f.ry - 7, 'rgba(70,55,35,.5)', 'rgba(15,30,40,.6)', 2);
       g.setLineDash([9, 7]); oval(f.x, f.y, f.rx, f.ry, null, '#5ecbff', 2.4); g.setLineDash([]);
@@ -1068,8 +1080,10 @@
   /* env: {g,id,map,W,H,PADX,PADY,rng,extRng,PATH_PTS,PATH_LEN,pathPos,distToPath} */
   function paint(env) {
     // mapas novos reaproveitam o tema de um mapa parecido
-    const like = env.map.like || env.id, g = env.g, th = THEMES[like] || THEMES.four;
+    const like = env.map.like || env.id, g = env.g;
+    let th = THEMES[like] || THEMES.four;
     const themed = Object.assign({}, env, { id: like });
+    if (env.map.theme) th = Object.assign({}, th, env.map.theme);
     paintGround(g, themed, th);
     groundDetail(g, themed, th);
     terraces(g, env, th);

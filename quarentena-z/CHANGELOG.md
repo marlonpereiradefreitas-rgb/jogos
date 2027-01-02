@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.90]
+
+- **Arsenal:** cada torre tem tela própria com arte grande, XP, árvore de melhorias e prévia animada do ataque (no menu e no painel da torre em partida).
+- **Golpe de cada linha:** a partir do nível 3, cada linha de melhoria de cada torre solta um golpe próprio.
+- **Domador de Feras:** feras da terra, da água e do ar, conforme a linha escolhida.
+- **Torres e ascensões:** pedestal nobre a partir do nível 3 e aura animada nas ascensões.
+- **7 mapas novos, 30 no total:** névoa, apagão, veios de ouro, três entradas e 3 mapas secretos.
+- **Cenários animados:** sombras de nuvens, aves e ondas na água.
+- **6 modos de jogo, medalhas e 83 conquistas**, várias delas secretas.
+
 ## [1.0.80]
 
 - `modules/map-mechanics.js`: cinco mapas (bifurcacao, fenda, lagogelado, usina, represa).

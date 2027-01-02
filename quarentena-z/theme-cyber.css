@@ -490,3 +490,38 @@ html body:not(.is-mobile):not(.menu-mode) #hint{bottom:104px!important}
   .ars-node canvas{width:48px;height:48px;border-width:2px}
   .ars-node span{font-size:8.5px}
 }
+
+/* ---------- modos, medalhas e mapas secretos ---------- */
+.mode-label small{display:block;font:700 10px/1.2 inherit;color:#9fc4ff;max-width:210px;text-transform:none;letter-spacing:0}
+#modeSelect{min-width:170px}
+.mode-medals{display:flex;gap:2px;margin-left:5px;padding-left:5px;border-left:1px solid rgba(255,255,255,.25)}
+.mode-medal{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;font-size:10px;background:rgba(6,12,26,.75);border:1.5px solid rgba(255,255,255,.18);filter:grayscale(1);opacity:.45}
+.mode-medal.won{filter:none;opacity:1;border-color:var(--c);box-shadow:0 0 8px var(--c);background:rgba(255,255,255,.14)}
+.map-card.locked{filter:saturate(.15) brightness(.6);cursor:not-allowed}
+.map-card.locked .map-thumb{filter:blur(5px) brightness(.55)}
+.map-card.locked .map-thumb::after{content:"🔒";position:absolute;inset:0;display:grid;place-items:center;font-size:34px;filter:none}
+body.mode-noPowers #callinBar,body.mode-noPowers .callin-bar{opacity:.4}
+@media (max-height:500px){.mode-label small{display:none}.mode-medal{width:12px;height:12px;font-size:7px;border-width:1px}.mode-medals{margin-left:2px;padding-left:2px;gap:1px}}
+
+/* medalhas nos cartões dos mapas: discos metálicos com fita */
+.map-card .map-medals{display:flex;justify-content:center;align-items:center;gap:6px;padding-top:7px}
+.map-card .map-medal{position:relative;display:grid;place-items:center;width:23px;height:23px;margin:0 0 3px;padding:0;border-radius:50%;font:900 12px/1 sans-serif;opacity:1;filter:none;color:rgba(255,255,255,.28);background:#17213a;border:2px dashed rgba(255,255,255,.2);box-shadow:none;transform:none}
+.map-card .map-medal.won{color:#fff;border-style:solid;text-shadow:0 1px 1px rgba(0,0,0,.55)}
+.map-card .map-medal.won::after{content:"";position:absolute;left:50%;bottom:-8px;width:12px;height:8px;transform:translateX(-50%);background:var(--rib);clip-path:polygon(0 0,100% 0,100% 100%,50% 62%,0 100%);z-index:-1}
+.map-card .mm-easy.won{background:radial-gradient(circle at 32% 28%,#ffd9ac,#c9762f 60%,#7a3f10);border-color:#ffbf7d;--rib:#3f9d4a}
+.map-card .mm-normal.won{background:radial-gradient(circle at 32% 28%,#fff,#aeb9cc 60%,#5f6b82);border-color:#e8eefb;--rib:#2f7de0}
+.map-card .mm-hard.won{background:radial-gradient(circle at 32% 28%,#fff6b8,#f2b01e 60%,#8a5a00);border-color:#ffe37a;--rib:#d93636}
+.map-card .mm-apoc.won{background:radial-gradient(circle at 32% 28%,#f3c6ff,#a126d9 60%,#3d0766);border-color:#e79bff;--rib:#111;box-shadow:0 0 12px #c04bff}
+@media (max-height:500px){.map-card .map-medals{gap:2px;padding-top:2px}.map-card .map-medal{width:13px;height:13px;font-size:7px;border-width:1px}.map-card .map-medal.won::after{display:none}}
+
+/* no celular só o modo continua visível na barra (mapa e dificuldade já têm botões) */
+@media (max-height:500px),(max-width:700px){
+  .map-bar .start-options{display:flex!important;width:auto!important;flex:0 0 auto!important;margin:0!important}
+  .map-bar .start-options label:not(.mode-label){display:none!important}
+  .map-bar .start-options .mode-label{min-width:0!important;width:auto!important;font-size:0!important}
+  .map-bar .start-options #modeSelect{min-width:0!important;width:138px!important;min-height:42px!important;font-size:12px!important}
+  .map-page-dots{gap:4px!important;overflow-x:auto;max-width:72vw}
+  .map-page-dot{min-width:30px!important;padding:0 4px!important}
+  .map-page-info{display:none}
+}
+@media (max-height:500px){.tp-arsenal{width:auto!important;margin:2px 0!important;padding:3px 10px!important;font-size:11px!important;min-height:30px!important;border-width:1px}}

@@ -17,6 +17,8 @@ module.exports=function load(file){
   if(fs.existsSync(obs))vm.runInContext(fs.readFileSync(obs,'utf8'),ctx,{filename:obs});
   const mech=require('path').join(require('path').dirname(file),'modules','map-mechanics.js');
   if(fs.existsSync(mech))vm.runInContext(fs.readFileSync(mech,'utf8'),ctx,{filename:mech});
+  const modes=require('path').join(require('path').dirname(file),'modules','modes.js');
+  if(fs.existsSync(modes))vm.runInContext(fs.readFileSync(modes,'utf8'),ctx,{filename:modes});
   const sig=require('path').join(require('path').dirname(file),'modules','signatures.js');
   if(fs.existsSync(sig))vm.runInContext(fs.readFileSync(sig,'utf8'),ctx,{filename:sig});
   vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});

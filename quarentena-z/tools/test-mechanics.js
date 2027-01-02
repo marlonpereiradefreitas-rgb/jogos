@@ -10,7 +10,7 @@ const start = (id, seed) => { Z.selectMap(id); Z.resetGame(seed || 99); Z.G.mode
 const run = s => { for (let i = 0; i < s * 60; i++) Z.update(1 / 60); };
 const put = (id, dist, lane) => { const z = Z.acquireZombie('common', 1); z.lane = lane || 0; z.dist = dist; z.off = 0; z.place(); z.hp = z.max = 1e7; Z.zombies.push(z); return z; };
 
-assert(M.IDS.length === 5, 'cinco mapas com mecânica');
+assert(M.IDS.length === 12, 'doze mapas com mecânica');
 for (const id of M.IDS) assert(Z.MAPS[id] && Z.MAPS[id].tip, 'mapa registrado: ' + id);
 
 // todos os mapas novos têm onde construir e terminam na base
@@ -83,6 +83,26 @@ start('four');
 assert(Z.validSpot(60, 60), 'prédio do cenário recusa torre');
 Z.G.rules = 2;
 assert(!Z.validSpot(60, 60), 'partida antiga continua com a regra antiga');
+
+// névoa esconde de longe, mas não de perto nem de quem vê camuflados
+assert(M.hidden('nevoa', 210, 305, 500, 305) && !M.hidden('nevoa', 210, 305, 260, 305) && !M.hidden('nevoa', 400, 60, 900, 60));
+// escuridão reduz o alcance
+start('apagao');
+const lit = Z.placeTower('gunner', 105, 390), dark = Z.placeTower('gunner', 100, 180);
+assert(lit && dark && dark.s.range < lit.s.range * 0.8, 'alcance menor no escuro');
+// veio de ouro paga no fim da onda
+const wavePay = spot => { start('garimpo'); assert(Z.placeTower('gunner', spot[0], spot[1]), 'torre em ' + spot); Z.WM.reset(); Z.WM.num = 1; Z.WM.state = 'active'; Z.WM.pending.push(1); Z.WM.total = 0; const m = Z.G.money; run(1); return Z.G.money - m; };
+assert.strictEqual(wavePay(M.MAPS.garimpo.veins[0]) - wavePay([70, 90]), M.MAPS.garimpo.veinPay, 'veio paga');
+// três entradas
+start('tridente'); Z.dispatch({ type: 'wave' }); run(8);
+assert(new Set(Z.zombies.map(z => z.lane)).size === 3, 'três entradas usadas');
+// segredos e modos
+assert(!M.unlocked('lunar', { wins: 0 }) && M.unlocked('lunar', { wins: 1 }) && M.unlocked('nevoa', {}));
+const play = mode => { Z.G.selMode = mode; start('four'); return Z; };
+play('ultima'); assert.strictEqual(Z.G.life, 1, 'última vida');
+play('recruta'); assert(!Z.placeTower('antitank', 160, 90) && Z.placeTower('gunner', 160, 90), 'só recrutas');
+play('ferro'); const keep = Z.placeTower('gunner', 160, 90); Z.sellTower(keep); assert(Z.towers.includes(keep), 'ferro não vende');
+play('blindada'); const hard = Z.acquireZombie('common', 1).max; play('padrao'); assert(hard > Z.acquireZombie('common', 1).max * 1.3, 'horda blindada');
 
 // cada mapa novo se repete igual com a mesma semente (salas online)
 for (const id of M.IDS) {

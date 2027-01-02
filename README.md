@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Tower defense de sobrevivência contra hordas de infectados.</b><br>
-  26 torres especializadas · 3 linhas de evolução · 23 zonas de operação · Co-op de 2 a 4 jogadores · Funciona no PC, no celular e como app instalável.
+  26 torres especializadas · 3 linhas de evolução · 30 zonas de operação · Co-op de 2 a 4 jogadores · Funciona no PC, no celular e como app instalável.
 </p>
 
 <p align="center">
@@ -30,7 +30,17 @@
 
 ---
 
-## ✨ Novidades da v1.0.80
+## ✨ Novidades da v1.0.90
+
+- **Arsenal:** cada torre tem tela própria com arte grande, XP, árvore de melhorias e prévia animada do ataque (no menu e no painel da torre em partida).
+- **Golpe de cada linha:** a partir do nível 3, cada linha de melhoria de cada torre solta um golpe próprio.
+- **Domador de Feras:** feras da terra, da água e do ar, conforme a linha escolhida.
+- **Torres e ascensões:** pedestal nobre a partir do nível 3 e aura animada nas ascensões.
+- **7 mapas novos, 30 no total:** névoa, apagão, veios de ouro, três entradas e 3 mapas secretos.
+- **Cenários animados:** sombras de nuvens, aves e ondas na água.
+- **6 modos de jogo, medalhas e 83 conquistas**, várias delas secretas.
+
+## v1.0.80
 
 - **Cinco mapas novos, cada um com uma mecânica:**
   - *Avenida Bifurcada*: duas entradas, a horda se divide.
@@ -147,7 +157,7 @@ Histórico completo em [quarentena-z/CHANGELOG.md](quarentena-z/CHANGELOG.md).
 - **Clima dinâmico** que altera as ondas (tempestade EMP, chuva ácida, nevasca, névoa tóxica).
 - **Laboratório Alfa**: pesquisa permanente de vantagens com Biocélulas.
 - **Bestiário e 3 Comandantes** desbloqueáveis até o nível 15.
-- **50 conquistas** e ranking global.
+- **83 conquistas** e ranking global.
 - **Modo Co-op 2–4 jogadores** com salas por código, doações e divisão de setores.
 
 ---

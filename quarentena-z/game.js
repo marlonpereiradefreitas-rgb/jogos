@@ -101,7 +101,10 @@ function getActiveCommanderBonuses() {
   return snap ? btd.getCommanderBonuses(snap.id, snap.level) : NEUTRAL_CMDR_BONUS;
 }
 
+const MODES=window.QZ_MODES;
+function modeNow(){return MODES.get(typeof G==='object'&&G?G.modeId:'padrao');}
 function getMaxBaseLife() {
+  if(modeNow().life)return modeNow().life;
   const cmdB = getActiveCommanderBonuses();
   return CFG.baseLife + getTechBonus('base_armor') * 5 + (cmdB.baseLifeBonus || 0);
 }
@@ -1002,7 +1005,7 @@ function selectMap(id){
 const MAP_EMBLEM={four:'🏙',suburbio:'🏡',forest:'🌲',clareira:'🔮',industrial:'🏭',ferrovia:'🚂',espiral:'☢',metro:'🚇',cruzamento:'🌉',porto:'⚓',artico:'❄',pantano:'🐊',highway:'🏜',zigzag:'🪖',aneis:'🔥',laboratorio:'🧪',cratera:'🌋',labirinto:'🗝'};
 function applyMapTheme(){
   const like=(MAPS[activeMap]||{}).like||activeMap;
-  const th=window.QZ_MAP_ART&&window.QZ_MAP_ART.themes[like],st=document.documentElement&&document.documentElement.style;
+  const base=window.QZ_MAP_ART&&window.QZ_MAP_ART.themes[like],th=base&&Object.assign({},base,(MAPS[activeMap]||{}).theme),st=document.documentElement&&document.documentElement.style;
   if(!th||!st||!st.setProperty||!document.body||!document.body.dataset)return;
   document.body.dataset.map=activeMap;document.body.dataset.mapStyle=th.style;
   st.setProperty('--tm-dark',th.c[0]);st.setProperty('--tm-mid',th.c[1]);st.setProperty('--tm-light',th.c[2]);
@@ -1482,6 +1485,7 @@ function fireSignature(t,z){
   else{const l=[z,...nearZombies(x,y,R,z,5)];fx.pts=l.slice(1).map(q=>[q.x,q.y]);for(const q of l)hit(q,1,'phys');}
   _inSig=false;
   if(sigFx.length<40)sigFx.push(fx);
+  psAdd('sigs');
   if(G.simT>=(t._sigLabel||0)){t._sigLabel=G.simT+9;FX.popup(t.x,t.y-46,s.name,s.color,true);}
 }
 function drawSignatures(){
@@ -1638,12 +1642,13 @@ class Zombie {
     const w=Math.max(1,wave||1);
     let hp=D.hp*hpMult(w)*diff.hp;
     if(D.boss)hp=D.hp*(1+.44*Math.max(0,w/10-1))*diff.hp;
+    const md=modeNow(); hp*=md.hp||1;
     this.hp=hp; this.max=hp;
-    this.speed=D.speed*spdMult(w)*diff.speed;
+    this.speed=D.speed*spdMult(w)*diff.speed*(md.speed||1);
     // Resistência progressiva das classes de infectados ao longo das 40 ondas
     this.armor=Math.min(0.84,(D.armor||0)+Math.min(0.14,Math.max(0,(w-1)*0.0035)));
     // Economia restrita: recompensa por zumbi abatido reduzida para exigir planejamento financeiro
-    this.reward=Math.max(1,Math.round(D.reward*0.82*(1+.01*(w-1))*diff.reward));
+    this.reward=Math.max(1,Math.round(D.reward*0.82*(1+.01*(w-1))*diff.reward*(md.reward||1)));
     this.dist=0; this.x=-40; this.y=90; this.off=D.size>=2?srand()*6-3:srand()*18-9;   // posição lateral afeta a simulação: usa RNG com semente
     this.slowT=0;this.slowAmt=0;this.freezeT=0;this.stunT=0;this.burnT=0;this.burnDps=0;this.poisonT=0;this.poisonDps=0;
     this.vulnT=0;this.vulnAmt=0;this.turboT=0;this.turboCD=4.5;
@@ -1847,6 +1852,7 @@ function findTarget(t){
     if(z.dead||z.reached)continue;
     if(z.D.camo&&!canCamo)continue;
     if(z.D.flying&&!canAir)continue;
+    if(!canCamo&&MECH.hidden(activeMap,z.x,z.y,t.x,t.y))continue;
     const dx=z.x-t.x,dy=z.y-t.y,d2=dx*dx+dy*dy,rr=r+z.r*.5;
     if(d2>rr*rr)continue;
     if(checkLoS&&obstacleBlocks(t.x,t.y,z.x,z.y))continue;
@@ -1925,6 +1931,7 @@ class Tower {
     if(this._supportBoost)this.s.rate*=1.45;
     if(this.paragon)applyParagonStats(this);
     if(MECH.onPad(activeMap,this.x,this.y)){this.s.dmg*=1.3;if(this.key!=='sniper')this.s.range*=1.2;}
+    if(MECH.inDark(activeMap,this.x,this.y))this.s.range*=.75;
   }
   update(h){
     if(this.abilityCD>0)this.abilityCD=Math.max(0,this.abilityCD-h);
@@ -2334,7 +2341,7 @@ const WM = {
     for(const e of list)this.queue.push({t:this.clock+.5+e.t,type:e.type,wave:this.num});
     this.queue.sort((a,b)=>a.t-b.t);
     this.total+=list.length; if(!this.pending.length)this.lifeMark=G.life; this.pending.push(this.num); this.state='active'; this.prep=null;
-    if(MECH.floodWave(activeMap,this.num))toast('🌊 Enchente! As torres na baixada ficam paradas até a onda acabar.','bad');
+    if(MECH.floodWave(activeMap,this.num))toast(MAPS[activeMap].floodKind==='meteor'?'☄ Chuva de meteoros! Torres nas crateras ficam paradas até a onda acabar.':'🌊 Enchente! As torres na baixada ficam paradas até a onda acabar.','bad');
     const isBoss=(this.num%10===0&&this.num>=10)||this.num===15||this.num===25||this.num===35;
     let weather=null;
     if(this.num>=6){
@@ -2375,6 +2382,8 @@ const WM = {
     for(const t of towers)if(t.s.healBase)totalHeal+=Math.round(t.s.healBase);
     const maxL=getMaxBaseLife();
     if(totalHeal>0&&G.life<maxL){const bf=G.life;G.life=Math.min(maxL,G.life+totalHeal);if(G.life>bf){FX.popup(860,220,'+'+(G.life-bf)+' VIDA (NANO)','#2be3a1',true);syncCoopBase();}}
+    const veins=towers.filter(t=>MECH.onVein(activeMap,t.x,t.y));
+    if(veins.length){const pay=veins.length*MAPS[activeMap].veinPay;G.money+=pay;for(const t of veins)FX.popup(t.x,t.y-30,'+'+MAPS[activeMap].veinPay,'#ffd34d');}
     FX.popup(W/2,H/2,'+'+bonus+' BÔNUS','#f2c230',true); Snd.play('coin');
     toast('Onda '+this.num+' concluída! +'+bonus+' moedas','good');
     if(this.num%5===0&&!G.replay){
@@ -2400,6 +2409,11 @@ const WM = {
       career.medals=career.medals||{};
       career.medals[activeMap]=career.medals[activeMap]||{};
       career.medals[activeMap][activeDifficulty]=true;
+      if(G.modeId!=='padrao'&&!G.replay){
+        career.modeMedals=career.modeMedals||{};career.modeMedals[activeMap]=career.modeMedals[activeMap]||{};
+        career.modeMedals[activeMap][G.modeId]=true;
+        toast('🏅 Medalha '+modeNow().name+' conquistada!','good');
+      }
       saveCareer();
       if(typeof renderMapMedals==='function')renderMapMedals();
       showEnd(true);
@@ -2413,6 +2427,7 @@ const Powers = {
   click(key){
     const P=POWERS[key];
     if(!P||G.mode!=='play')return;
+    if(modeNow().noPowers){toast('Modo '+modeNow().name+': sem poderes.','bad');return;}
     if(key==='supply'){const sp=powerState.supply;
       if(sp.uses>=3){toast('Você já usou os 3 suprimentos desta partida.','bad');return;}
       if(G.simT<sp.nextAt){toast('Suprimentos disponíveis em '+fmtTime(sp.nextAt-G.simT)+'.','bad');return;}}
@@ -2691,6 +2706,7 @@ function coopRuleCheck(c,slot){
     const bad=validSpot(c.x,c.y); COOP.mySlot=mine;
     if(bad)return bad;
   }
+  if(c.type==='callin'&&modeNow().noPowers)return 'Modo '+modeNow().name+': sem chamadas táticas.';
   if(c.type==='callin'&&(!callinState[c.callin]||!CALLIN_DEFS[c.callin]||callinState[c.callin].cd>0))return 'Chamada tática em recarga.';
   if(c.type==='power'){
     if(!POWERS[c.key])return 'Poder desconhecido.';
@@ -2938,7 +2954,7 @@ const ACH=[
  A('towers25','Construção','Cidade Fortificada','Tenha 25 torres ao mesmo tempo',()=>(PS.bestTowers||0)>=25,()=>[PS.bestTowers||0,25]),
  A('towers40','Construção','Muralha Viva','Tenha 40 torres ao mesmo tempo',()=>(PS.bestTowers||0)>=40,()=>[PS.bestTowers||0,40]),
  A('arsenal','Construção','Arsenal Completo','Use 10 tipos de torre na mesma partida',()=>new Set(towers.map(t=>t.key)).size>=10,null,{run:true}),
- A('allkinds','Construção','Colecionador','Use os 18 tipos de torre na mesma partida',()=>new Set(towers.map(t=>t.key)).size>=18,null,{run:true}),
+ A('allkinds','Construção','Colecionador','Use 18 tipos de torre na mesma partida',()=>new Set(towers.map(t=>t.key)).size>=18,null,{run:true}),
  A('upgrades100','Maestria','Engenheiro Chefe','Faça 100 melhorias de torre no total',()=>(PS.upgrades||0)>=100,()=>[PS.upgrades||0,100]),
  A('masterpiece','Maestria','Obra-Prima','Leve uma torre ao nível máximo',()=>towers.some(t=>t.tier>=5),null,{run:true}),
  A('paragon1','Maestria','Ascensão','Crie uma torre Ascendida',()=>(PS.paragons||0)>=1),
@@ -2953,7 +2969,7 @@ const ACH=[
  A('apoc40','Desafio','Sobrevivente do Apocalipse','Chegue à onda 40 na dificuldade Apocalipse',()=>activeDifficulty==='apocalypse'&&WM.num>=40,null,{run:true}),
  A('win1','Desafio','Vitória!','Vença uma partida',()=>(PS.wins||0)>=1),
  A('maps3','Exploração','Viajante','Jogue em 3 mapas diferentes',()=>Object.keys(PS.maps).length>=3,()=>[Object.keys(PS.maps).length,3]),
- A('maps11','Exploração','Cartógrafo','Jogue em todos os 11 mapas',()=>Object.keys(PS.maps).length>=11,()=>[Object.keys(PS.maps).length,11]),
+ A('maps11','Exploração','Cartógrafo','Jogue em 11 mapas diferentes',()=>Object.keys(PS.maps).length>=11,()=>[Object.keys(PS.maps).length,11]),
  A('games10','Exploração','Persistente','Jogue 10 partidas',()=>(PS.games||0)>=10,()=>[PS.games||0,10]),
  A('time60','Exploração','Maratonista','Jogue por 60 minutos no total',()=>(PS.time||0)>=3600,()=>[Math.floor((PS.time||0)/60),60]),
  // ----- secretas -----
@@ -2966,8 +2982,45 @@ const ACH=[
  A('perf','Secretas','Engenheiro de Desempenho','Descubra o medidor de FPS',()=>(PS.f3||0)>0,null,{secret:true,hint:'Uma tecla de função guarda um segredo.'}),
  A('fall','Secretas','Todo Herói Cai','Sofra sua primeira derrota',()=>(PS.losses||0)>=1,null,{secret:true,hint:'Acontece com os melhores.'}),
  A('sea','Secretas','Mar de Mortos','Tenha 200 zumbis na tela ao mesmo tempo',()=>zombies.length>=200,null,{secret:true,run:true,hint:'Deixe a horda crescer.'}),
- A('apocwin','Secretas','Lenda Secreta','Vença uma partida na dificuldade Apocalipse',()=>(PS.winApoc||0)>=1,null,{secret:true,hint:'O desafio máximo.'})
+ A('apocwin','Secretas','Lenda Secreta','Vença uma partida na dificuldade Apocalipse',()=>(PS.winApoc||0)>=1,null,{secret:true,hint:'O desafio máximo.'}),
+ // ----- arsenal e golpes -----
+ A('arsenal_open','Arsenal','Curador do Arsenal','Abra o Arsenal de torres',()=>(PS.arsenalOpen||0)>0),
+ A('sig1','Arsenal','Golpe de Assinatura','Solte o golpe de uma linha de melhoria',()=>(PS.sigs||0)>=1),
+ A('sig500','Arsenal','Mestre dos Golpes','Solte 500 golpes no total',()=>(PS.sigs||0)>=500,()=>[PS.sigs||0,500]),
+ A('xp5000','Arsenal','Torre Veterana','Junte 5.000 de XP com um tipo de torre',()=>maxTowerXp()>=5000,()=>[maxTowerXp(),5000]),
+ A('xp50000','Arsenal','Torre Lendária','Junte 50.000 de XP com um tipo de torre',()=>maxTowerXp()>=50000,()=>[maxTowerXp(),50000]),
+ A('sea_beast','Arsenal','Pescador de Monstros','Crie uma fera da água no nível 3',()=>towers.some(t=>beastOf(t)===1&&t.pathLevels[1]>=3),null,{run:true}),
+ A('air_beast','Arsenal','Falcoeiro','Crie uma fera do ar no nível 3',()=>towers.some(t=>beastOf(t)===2&&t.pathLevels[2]>=3),null,{run:true}),
+ A('zoo','Arsenal','Zoológico Z','Tenha ao mesmo tempo feras de terra, água e ar',()=>new Set(towers.filter(t=>t.key==='dino'&&t.tier>0).map(beastOf)).size>=3,null,{run:true}),
+ // ----- modos e medalhas -----
+ A('medal5','Medalhas','Peito de Ferro','Conquiste 5 medalhas',()=>medalCount()>=5,()=>[medalCount(),5]),
+ A('medal20','Medalhas','Condecorado','Conquiste 20 medalhas',()=>medalCount()>=20,()=>[medalCount(),20]),
+ A('medal60','Medalhas','Marechal','Conquiste 60 medalhas',()=>medalCount()>=60,()=>[medalCount(),60]),
+ ...QZ_MODE_ACH(),
+ // ----- mapas -----
+ A('win_nevoa','Mapas','Olhos na Névoa','Vença no Bosque da Névoa',()=>wonMap('nevoa')),
+ A('win_apagao','Mapas','Luz no Fim','Vença na Cidade Apagada',()=>wonMap('apagao')),
+ A('win_garimpo','Mapas','Corrida do Ouro','Vença no Garimpo Abandonado',()=>wonMap('garimpo')),
+ A('win_tridente','Mapas','Três Contra Um','Vença na Tripla Ameaça',()=>wonMap('tridente')),
+ A('win5maps','Mapas','Libertador','Vença em 5 mapas diferentes',()=>mapsWon()>=5,()=>[mapsWon(),5]),
+ A('win15maps','Mapas','Reconquista','Vença em 15 mapas diferentes',()=>mapsWon()>=15,()=>[mapsWon(),15]),
+ A('maps30','Mapas','Volta ao Mundo','Jogue em 30 mapas diferentes',()=>Object.keys(PS.maps).length>=30,()=>[Object.keys(PS.maps).length,30]),
+ // ----- secretas novas -----
+ A('s_vale','Secretas','Terra que o Tempo Esqueceu','Jogue no Vale Perdido',()=>!!PS.maps.valeperdido,null,{secret:true,hint:'Quem caça muito acha fósseis.'}),
+ A('s_lua','Secretas','Um Pequeno Passo','Jogue na Base Lunar',()=>!!PS.maps.lunar,null,{secret:true,hint:'A primeira vitória leva longe.'}),
+ A('s_coracao','Secretas','No Centro de Tudo','Jogue no Coração do Vírus',()=>!!PS.maps.coracao,null,{secret:true,hint:'Medalhas abrem a última porta.'}),
+ A('s_ouro','Secretas','Febre do Ouro','Ocupe 5 veios de ouro ao mesmo tempo',()=>towers.filter(t=>MECH.onVein(activeMap,t.x,t.y)).length>=5,null,{secret:true,run:true,hint:'Ganância no garimpo.'}),
+ A('s_breu','Secretas','Filho da Noite','Na Cidade Apagada, chegue à onda 10 sem torre na luz',()=>activeMap==='apagao'&&WM.num>=10&&towers.length>0&&towers.every(t=>MECH.inDark(activeMap,t.x,t.y)),null,{secret:true,run:true,hint:'Apague a esperança na cidade sem luz.'}),
+ A('s_trio','Secretas','Santíssima Trindade','Chegue à onda 20 com no máximo 3 torres',()=>WM.num>=20&&towers.length<=3&&G.life>0,null,{secret:true,run:true,hint:'Menos é mais.'}),
+ A('s_solo','Secretas','Irmãos de Armas','Tenha 12 torres, todas do mesmo tipo',()=>towers.length>=12&&new Set(towers.map(t=>t.key)).size===1,null,{secret:true,run:true,hint:'Um exército sem variedade.'}),
+ A('s_aura','Secretas','Aura Máxima','Tenha 2 torres Ascendidas de tipos diferentes',()=>new Set(towers.filter(t=>t.paragon).map(t=>t.key)).size>=2,null,{secret:true,run:true,hint:'Duas presenças que ninguém encara.'}),
+ A('s_cofre','Secretas','Mão de Vaca','Chegue à onda 10 com 5.000 moedas guardadas',()=>WM.num>=10&&G.money>=5000,null,{secret:true,run:true,hint:'Economizar também é uma arte.'}),
+ A('s_allmodes','Secretas','Sem Limites','Conquiste todas as medalhas de modo em um mesmo mapa',()=>Object.values(career.modeMedals||{}).some(m=>MODES.IDS.filter(k=>k!=='padrao').every(k=>m[k])),null,{secret:true,hint:'Domine um lugar de todas as formas.'})
 ];
+function maxTowerXp(){return Math.floor(Math.max(0,...Object.values(towerXp()).map(Number)));}
+function wonMap(id){return [career.medals,career.modeMedals].some(b=>b&&b[id]&&Object.values(b[id]).some(Boolean));}
+function mapsWon(){return Object.keys(MAPS).filter(wonMap).length;}
+function QZ_MODE_ACH(){return MODES.IDS.filter(id=>id!=='padrao').map(id=>A('mode_'+id,'Modos',MODES.MODES[id].name,'Vença no modo '+MODES.MODES[id].name,()=>Object.values(career.modeMedals||{}).some(m=>m[id])));}
 let ACH_DONE=null;
 function achLoad(){
   if(!ACH_DONE){
@@ -3010,7 +3063,7 @@ function computeSaveSig(obj){
 }
 function saveGame(){if(G.replay||G.mode!=='play'||(COOP.active&&COOP.isMultiplayer))return;
   try{
-    const payload={v:1,r:G.rules,map:activeMap,diff:activeDifficulty,seed:G.seed,auto0:G.auto0,ticks:G.tick,wave:WM.num,log:CMDLOG};
+    const payload={v:1,r:G.rules,m:G.modeId,map:activeMap,diff:activeDifficulty,seed:G.seed,auto0:G.auto0,ticks:G.tick,wave:WM.num,log:CMDLOG};
     if(G.runCmd)payload.runCmd=G.runCmd;
     if(G.runTechPerks)payload.runTech=G.runTechPerks;
     payload.sig=computeSaveSig(payload);
@@ -3703,7 +3756,7 @@ function leaveCoopSessionIfActive(){
 function loadSave(){const d=readSave();if(!d)return;leaveCoopSessionIfActive();Snd.init();document.body.classList.remove('menu-mode');document.body.classList.remove('settings-in-game');
   document.querySelectorAll('.screen').forEach(el=>setElementHidden(el,true));
   activeDifficulty=d.diff;selectMap(d.map);G.auto=d.auto0;$('chkAuto').checked=d.auto0;
-  G._pendingRunCmd=d.runCmd||null;G._pendingRunTech=d.runTech||null;G._pendingRules=d.r||1;
+  G._pendingRunCmd=d.runCmd||null;G._pendingRunTech=d.runTech||null;G._pendingRules=d.r||1;G.selMode=MODES.get(d.m)===MODES.get('padrao')?'padrao':d.m;syncModeSelect();
   resetGame(d.seed);G.replay={log:d.log,i:0,target:d.ticks};fitCanvas();}
 function stepReplay(){const R=G.replay,t0=performance.now();
   while(performance.now()-t0<22){while(R.i<R.log.length&&R.log[R.i].tick<=G.tick)dispatch(R.log[R.i++]);if(G.tick>=R.target)break;update(STEP);if(G.mode!=='play')break;}
@@ -4018,7 +4071,7 @@ const ARSENAL_API={
     ctx.restore();ctx=old;
   },
   zombie(g,type,t,i){if(window.QZ_ZOMBIE_ART)window.QZ_ZOMBIE_ART.paint(g,type,ZOMBIES[type],Math.sin(t*4+i)*2.4,Math.sin(t*2+i),0);},
-  pause(){const was=G.paused;if(G.mode==='play')G.paused=true;return()=>{G.paused=was;};}
+  pause(){psAdd('arsenalOpen');setTimeout(checkAch,50);const was=G.paused;if(G.mode==='play')G.paused=true;return()=>{G.paused=was;};}
 };
 const GLOW_CACHE={};
 function glowSprite(c,r,a){const k=c+r+a;let g=GLOW_CACHE[k];if(!g){g=GLOW_CACHE[k]=document.createElement('canvas');g.width=g.height=r*2;const x=g.getContext('2d'),gr=x.createRadialGradient(r,r,4,r,r,r);gr.addColorStop(0,c+a);gr.addColorStop(1,c+'00');x.fillStyle=gr;x.fillRect(0,0,r*2,r*2);}return g;}
@@ -4056,11 +4109,76 @@ function drawTowerShadow(t){
 /* torre na baixada durante a enchente fica desligada até a onda acabar */
 function floodActive(){return WM.state==='active'&&WM.pending.some(n=>MECH.floodWave(activeMap,n));}
 function towerFlooded(t){return !!MAPS[activeMap].floods&&MECH.inFlood(activeMap,t.x,t.y)&&floodActive();}
+/* escuridão com buracos de luz, montada uma vez por mapa */
+const DARK_CACHE={};
+function darkLayer(id){
+  let c=DARK_CACHE[id];if(c)return c;
+  c=DARK_CACHE[id]=document.createElement('canvas');c.width=W;c.height=H;
+  const g=c.getContext('2d');g.fillStyle='rgba(2,4,14,.56)';g.fillRect(0,0,W,H);g.globalCompositeOperation='destination-out';
+  for(const l of MAPS[id].lights){const r=g.createRadialGradient(l.x,l.y,l.r*.55,l.x,l.y,l.r*1.08);r.addColorStop(0,'rgba(0,0,0,1)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.beginPath();g.arc(l.x,l.y,l.r*1.08,0,6.283);g.fill();}
+  return c;
+}
+/* névoa por cima de tudo, em bolhas que se movem devagar */
+let FOG_PUFF=null;
+function drawFog(){
+  const m=MAPS[activeMap];if(!m||!m.fog)return;
+  if(!FOG_PUFF){FOG_PUFF=document.createElement('canvas');FOG_PUFF.width=FOG_PUFF.height=128;const g=FOG_PUFF.getContext('2d'),r=g.createRadialGradient(64,64,6,64,64,64);r.addColorStop(0,'rgba(214,232,230,.55)');r.addColorStop(1,'rgba(214,232,230,0)');g.fillStyle=r;g.fillRect(0,0,128,128);}
+  const t=G.simT;
+  for(const f of m.fog)for(let i=0;i<6;i++){const a=i*1.047+t*.16*(i%2?1:-1),x=f.x+Math.cos(a)*f.rx*.45,y=f.y+Math.sin(a)*f.ry*.45,w=f.rx*1.25,h=f.ry*.95;ctx.drawImage(FOG_PUFF,x-w/2,y-h/2,w,h);}
+}
+/* vida no cenário: sombras de nuvens passando, ondas na água/lava e um bando de aves */
+let CLOUD=null;
+const SKY_OPEN=k=>k!=='metro'&&k!=='lab';
+function drawAmbientGround(m,t){
+  const sky=m.skin||activeMap;
+  if(m.blocked)for(let j=0;j<m.blocked.length;j++){const [bx,by,bw,bh]=m.blocked[j];
+    ctx.strokeStyle=sky==='volcano'?'rgba(255,190,90,.6)':'rgba(225,245,255,.5)';ctx.lineWidth=1.4;
+    for(let i=0;i<4;i++){const u=(t*.28+i/4+j*.37)%1,x=bx+bw*(.25+((i*.31+j*.17)%.5)),y=by+bh*(.22+((i*.23)%.56));ctx.globalAlpha=(1-u)*.8;ctx.beginPath();ctx.ellipse(x,y,3+u*15,1.5+u*7,0,0,6.283);ctx.stroke();}
+    ctx.globalAlpha=1;}
+  if(IS_MOBILE||!SKY_OPEN(sky)||!CFG.weatherN)return;
+  if(!CLOUD){CLOUD=document.createElement('canvas');CLOUD.width=256;CLOUD.height=160;const g=CLOUD.getContext('2d');
+    for(const [x,y,r] of [[80,90,62],[130,70,58],[180,95,55],[120,100,60]]){const gr=g.createRadialGradient(x,y,6,x,y,r);gr.addColorStop(0,'rgba(8,14,30,.13)');gr.addColorStop(1,'rgba(8,14,30,0)');g.fillStyle=gr;g.fillRect(0,0,256,160);}}
+  for(let i=0;i<3;i++){const x=((t*(9+i*3)+i*437)%(W+420))-330,y=40+i*190+Math.sin(t*.07+i*2)*30;ctx.drawImage(CLOUD,x,y,340,212);}
+}
+function drawBirds(){
+  const m=MAPS[activeMap];if(!m||!CFG.weatherN||!SKY_OPEN(m.skin||activeMap))return;
+  const t=G.simT,cycle=(t%23)/9;if(cycle>1)return;
+  const dir=Math.floor(t/23)%2?-1:1,x0=dir>0?-60+cycle*(W+120):W+60-cycle*(W+120),y0=110+(Math.floor(t/23)*97%330);
+  ctx.save();ctx.strokeStyle='rgba(12,16,28,.75)';ctx.lineWidth=1.8;ctx.lineCap='round';
+  for(let i=0;i<5;i++){const x=x0-dir*(i*17),y=y0+(i%2?1:-1)*Math.ceil(i/2)*11+Math.sin(t*2+i)*3,f=Math.sin(t*11+i*1.3)*4.5;
+    ctx.beginPath();ctx.moveTo(x-7,y-f);ctx.quadraticCurveTo(x-3,y-1,x,y+1);ctx.quadraticCurveTo(x+3,y-1,x+7,y-f);ctx.stroke();}
+  ctx.restore();
+}
 function drawMechanics(){
   const m=MAPS[activeMap];if(!m)return;
   const t=G.simT;
   ctx.save();
-  if(m.floods&&floodActive()){
+  drawAmbientGround(m,t);
+  if(m.zones)for(const z of m.zones)if(z.kind==='mud'){
+    ctx.fillStyle='rgba(74,48,22,.62)';ctx.beginPath();ctx.ellipse(z.x,z.y,z.rx,z.ry,0,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(150,110,60,.8)';for(let i=0;i<5;i++){const k=(t*.45+i*.2)%1;ctx.globalAlpha=1-k;ctx.beginPath();ctx.arc(z.x+Math.sin(i*5.1)*z.rx*.6,z.y+Math.cos(i*3.3)*z.ry*.6,2+k*4,0,6.283);ctx.fill();}ctx.globalAlpha=1;
+  }
+  if(m.lights){
+    ctx.drawImage(darkLayer(activeMap),0,0);
+    ctx.globalCompositeOperation='lighter';
+    for(const l of m.lights){const f=.85+.15*Math.sin(t*7+l.x)*Math.sin(t*2.3+l.y);ctx.strokeStyle='rgba(253,230,138,'+(.28*f)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(l.x,l.y,l.r,0,6.283);ctx.stroke();
+      ctx.fillStyle='rgba(255,220,120,'+(.5*f)+')';ctx.beginPath();ctx.arc(l.x,l.y,6,0,6.283);ctx.fill();ctx.fillStyle='#fffbe6';ctx.beginPath();ctx.arc(l.x,l.y,2.6,0,6.283);ctx.fill();}
+    ctx.globalCompositeOperation='source-over';
+  }
+  if(m.veins)for(const [x,y] of m.veins){
+    ctx.fillStyle='rgba(40,26,8,.55)';ctx.beginPath();ctx.ellipse(x,y+3,m.veinR,m.veinR*.6,0,0,6.283);ctx.fill();
+    for(let i=0;i<7;i++){const a=i*2.3,d=(i%3)*6+4,px=x+Math.cos(a)*d,py=y+Math.sin(a)*d*.6,s=4+(i%3)*1.6;
+      ctx.fillStyle=i%2?'#ffd34d':'#f2a81d';ctx.strokeStyle='#5a3a05';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py-s);ctx.lineTo(px+s*.8,py);ctx.lineTo(px,py+s*.6);ctx.lineTo(px-s*.8,py);ctx.closePath();ctx.fill();ctx.stroke();}
+    const k=(t*.8+x*.01)%1;ctx.strokeStyle='#fff7c2';ctx.globalAlpha=Math.sin(k*3.14159);ctx.lineWidth=1.4;const sx=x+Math.sin(x)*12,sy=y-8;ctx.beginPath();ctx.moveTo(sx-5,sy);ctx.lineTo(sx+5,sy);ctx.moveTo(sx,sy-5);ctx.lineTo(sx,sy+5);ctx.stroke();ctx.globalAlpha=1;
+  }
+  if(m.floodKind==='meteor'){
+    for(const f of m.floods){
+      ctx.strokeStyle='rgba(20,18,28,.55)';ctx.lineWidth=5;ctx.fillStyle='rgba(20,18,28,.28)';ctx.beginPath();ctx.ellipse(f.x,f.y,f.rx,f.ry,0,0,6.283);ctx.fill();ctx.stroke();
+      if(floodActive())for(let i=0;i<4;i++){const k=(t*.9+i/4)%1,x=f.x+Math.sin(i*4.7)*f.rx*.6,y=f.y+Math.cos(i*2.9)*f.ry*.6;
+        if(k<.75){const u=k/.75,px=x+(1-u)*90,py=y-(1-u)*180;ctx.strokeStyle='rgba(255,140,40,.8)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(px+18,py-36);ctx.lineTo(px,py);ctx.stroke();ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(px,py,6,0,6.283);ctx.fill();}
+        else{const u=(k-.75)/.25;ctx.globalAlpha=1-u;ctx.fillStyle='#ff9a3c';ctx.beginPath();ctx.ellipse(x,y,8+u*30,5+u*18,0,0,6.283);ctx.fill();ctx.globalAlpha=1;}}
+    }
+  } else if(m.floods&&floodActive()){
     for(const f of m.floods){
       ctx.fillStyle='rgba(40,140,220,.52)';ctx.beginPath();ctx.ellipse(f.x,f.y,f.rx*1.04,f.ry*1.04,0,0,6.283);ctx.fill();
       ctx.strokeStyle='rgba(220,245,255,.7)';ctx.lineWidth=2;
@@ -4221,7 +4339,9 @@ function drawObstacles(){
 }
 function drawFX(){
   drawObstacles();
+  drawFog();
   drawSignatures();
+  drawBirds();
   for(const hz of hazards){
     const a=Math.min(1,hz.life/1.2)*(hz.kind==='zt'?.28:.34);
     ctx.fillStyle=hz.kind==='zt'?'rgba(120,200,50,'+a+')':'rgba(80,220,60,'+a+')';
@@ -4638,6 +4758,7 @@ function placeTower(key,x,y,playerSlot,remote,tid){
   if(!Number.isFinite(x)||!Number.isFinite(y))return null;
   const isRemote=!!remote;
   if(!isRemote){
+    if(!MODES.allows(G.modeId,d)){toast('Modo '+modeNow().name+': esta torre não está liberada.','bad');Snd.play('err');return null;}
     if(!Number.isFinite(G.money)||G.money<d.cost){noMoney();return null;}
     const bad=validSpot(x,y); if(bad){toast(bad,'bad');Snd.play('err');return null;}
     G.money-=d.cost;
@@ -4907,6 +5028,7 @@ function sellTower(t,remote){
   if(COOP.active&&COOP.isMultiplayer&&!isRemote){
     if((t.ownerSlot??0)!==(COOP.mySlot??0))return;
   }
+  if(modeNow().noSell){toast('Modo '+modeNow().name+': não dá para vender torres.','bad');return;}
   if(t.tier>=5)psAdd('soldMax');
   const refundRatio=CFG.sellRatio+getTechBonus('sell_refund')*0.03;
   const refund=Math.floor(t.spent*refundRatio);
@@ -5384,7 +5506,7 @@ function updateUI(){
     prog=WM.total?WM.done/WM.total:0;
     txt='Onda '+WM.num+' — '+WM.remaining()+' restantes ('+Math.round(prog*100)+'%)';
   } else if(WM.prep!==null){prog=1-Math.max(0,WM.prep)/CFG.prepTime;txt='Próxima onda em '+Math.ceil(Math.max(0,WM.prep))+'s — '+describeWave(WM.num+1);}
-  else txt=(WM.num===0?'Monte sua defesa e inicie a onda 1: ':'Próxima (onda '+(WM.num+1)+'): ')+(MECH.floodWave(activeMap,WM.num+1)?'🌊 ENCHENTE · ':'')+describeWave(WM.num+1);
+  else txt=(WM.num===0?'Monte sua defesa e inicie a onda 1: ':'Próxima (onda '+(WM.num+1)+'): ')+(MECH.floodWave(activeMap,WM.num+1)?(MAPS[activeMap].floodKind==='meteor'?'☄ METEOROS · ':'🌊 ENCHENTE · '):'')+describeWave(WM.num+1);
   setText('progTxt',txt);
   const pw=Math.round(prog*100)+'%'; if(UI.cache.pw!==pw){UI.cache.pw=pw;$('progBar').style.width=pw;}
   setText('btnNext','▶ Iniciar onda '+(WM.num+1));
@@ -5421,6 +5543,7 @@ function loadCareer(){
           if(Number.isFinite(d.techPoints)&&d.techPoints>=0&&d.techPoints<=999999)career.techPoints=Math.floor(d.techPoints);
           if(d.techPerks&&typeof d.techPerks==='object')career.techPerks=d.techPerks;
           if(['vance','elena','marcus'].includes(d.activeCommander))career.activeCommander=d.activeCommander;
+          if(d.modeMedals&&typeof d.modeMedals==='object')career.modeMedals=d.modeMedals;
           if(d.commanderXp&&typeof d.commanderXp==='object')career.commanderXp=Object.assign({vance:0,elena:0,marcus:0},d.commanderXp);
         }
       }
@@ -5437,6 +5560,7 @@ function saveCareer(){
       lastMap:MAPS[career.lastMap]?career.lastMap:'four',
       lastDifficulty:['easy','normal','hard','apocalypse'].includes(career.lastDifficulty)?career.lastDifficulty:'normal',
       medals:career.medals&&typeof career.medals==='object'?career.medals:{},
+      modeMedals:career.modeMedals&&typeof career.modeMedals==='object'?career.modeMedals:{},
       techPoints:Math.max(0,Math.min(999999,Math.floor(career.techPoints||0))),
       techPerks:(career.techPerks&&typeof career.techPerks==='object')?career.techPerks:{},
       activeCommander:['vance','elena','marcus'].includes(career.activeCommander)?career.activeCommander:'vance',
@@ -5448,12 +5572,35 @@ function saveCareer(){
   }catch(e){toast('Não foi possível salvar o recorde neste navegador.','bad');}
   updateCareerLabel();
 }
+function syncModeSelect(){
+  const sel=$('modeSelect');if(!sel)return;
+  if(!sel._filled&&(sel._filled=true))for(const id of MODES.IDS){const o=document.createElement('option');o.value=id;o.textContent=MODES.MODES[id].ico+' '+MODES.MODES[id].name;sel.appendChild(o);}
+  sel.value=MODES.MODES[G.selMode]?G.selMode:'padrao';
+  if($('modeDesc'))$('modeDesc').textContent=MODES.get(sel.value).desc;
+}
+/* progresso que libera os mapas secretos */
+function medalCount(){
+  let n=0;for(const box of [career.medals,career.modeMedals])for(const m of Object.values(box||{}))n+=Object.values(m||{}).filter(Boolean).length;
+  return n;
+}
+function secretProgress(){return {kills:PS.kills||0,wins:PS.wins||0,medals:medalCount()};}
+function mapLocked(id){return !MECH.unlocked(id,secretProgress());}
+function refreshSecrets(){
+  for(const id of MECH.IDS){const m=MAPS[id];if(!m.secret)continue;const locked=mapLocked(id);
+    const card=document.querySelector('.map-card[data-map="'+id+'"]');
+    if(card){card.classList.toggle('locked',locked);card.title=locked?'Mapa secreto: '+m.secret.hint:m.name;
+      const b=card.querySelector('b'),sm=card.querySelector('small');
+      if(b){b.textContent=locked?'??? MAPA SECRETO':m.name.toUpperCase();}
+      if(sm){sm.textContent=locked?'🔒 '+m.secret.hint:'★ '+m.desc;}}
+    for(const sid of ['mapSelect','settingsMap']){const o=$(sid)&&$(sid).querySelector&&$(sid).querySelector('option[value="'+id+'"]');if(o){o.disabled=locked;o.textContent=locked?'🔒 Mapa secreto':m.name;}}
+  }
+}
 function renderMapMedals(){
   const medals=career.medals||{};
   const defs=[
-    {k:'easy',lbl:'Fácil',ico:'🥉',cls:'mm-easy'},
-    {k:'normal',lbl:'Normal',ico:'🥈',cls:'mm-normal'},
-    {k:'hard',lbl:'Difícil',ico:'🥇',cls:'mm-hard'},
+    {k:'easy',lbl:'Fácil',ico:'★',cls:'mm-easy'},
+    {k:'normal',lbl:'Normal',ico:'★',cls:'mm-normal'},
+    {k:'hard',lbl:'Difícil',ico:'★',cls:'mm-hard'},
     {k:'apocalypse',lbl:'Apocalipse',ico:'☣',cls:'mm-apoc'}
   ];
   document.querySelectorAll('.map-card').forEach(card=>{
@@ -5466,11 +5613,13 @@ function renderMapMedals(){
       bar.className='map-medals';
       card.appendChild(bar);
     }
+    const modes=(career.modeMedals||{})[mKey]||{};
     bar.innerHTML=defs.map(d=>{
       const won=!!mRec[d.k];
       return '<span class="map-medal '+d.cls+(won?' won':' locked')+'" title="Medalha '+d.lbl+(won?' (Conquistada!)':' (Não vencida)')+'">'+d.ico+'</span>';
-    }).join('');
+    }).join('')+'<span class="mode-medals">'+MODES.IDS.filter(k=>k!=='padrao').map(k=>'<span class="mode-medal'+(modes[k]?' won':'')+'" style="--c:'+MODES.MODES[k].color+'" title="'+MODES.MODES[k].name+(modes[k]?' (conquistada!)':'')+'">'+MODES.MODES[k].ico+'</span>').join('')+'</span>';
   });
+  refreshSecrets();
 }
 function updateCareerLabel(){
   const el=$('careerRecord');
@@ -5536,6 +5685,8 @@ function resetGame(seed){
   COOP._aiSeq=0;COOP._guestSeq={};
   G.auto0=G.auto;ACC=0;G.replay=null;G.combo=0;G.comboT=0;G.newAch=[];G.stats={bosses:0,leaks:0,paragons:0};G.banner=null;G.tips=null;
   try{if(!localStorage.getItem('ztd_v19_tut'))G.tips=[[3,'Escolha uma torre na lista à direita e clique no mapa para construir.'],[30,'Clique numa torre construída para melhorá-la: são 3 caminhos de upgrade.'],[70,'Camuflados e voadores só são atacados por Radar e Drone.'],[140,'3 torres iguais no nível máximo do mesmo caminho formam uma ASCENSÃO.']];}catch(e){}
+  G.modeId=(COOP.active&&COOP.isMultiplayer)?'padrao':(MODES.MODES[G.selMode]?G.selMode:'padrao');
+  if(document.body.classList)document.body.classList.toggle('mode-noPowers',!!modeNow().noPowers);
   const cmdB=getActiveCommanderBonuses();
   const extraMoney=getTechBonus('initial_coins')*50+(cmdB.startMoneyBonus||0);
   if(COOP.active)for(const p of COOP.players||[])if(p)p.money=CFG.startMoney+extraMoney;
@@ -6049,6 +6200,7 @@ function registerExtraMaps(){
     const card=document.createElement('button');card.className='map-card';card.dataset.map=id;card.dataset.diff=m.diff||'normal';
     card.innerHTML='<span class="map-thumb" role="img" aria-label="'+m.name+'"><em class="map-diff-badge diff-'+(m.diff||'normal')+'">'+lab[m.diff]+'</em></span><b>'+m.name.toUpperCase()+'</b><small>'+lab[m.diff]+' · '+m.desc+'</small>';
     host.appendChild(card);}
+  host.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.map-card.locked');if(!c)return;e.stopPropagation();e.preventDefault();toast('🔒 Mapa secreto: '+MAPS[c.dataset.map].secret.hint,'bad');Snd.play('err');},true);
   // quantos obstáculos cada mapa tem
   if(window.QZ_OBSTACLES)document.querySelectorAll('.map-card').forEach(card=>{
     const n=(window.QZ_OBSTACLES.LAYOUT[card.dataset.map]||[]).length,small=card.querySelector&&card.querySelector('small');
@@ -7848,6 +8000,8 @@ function bindEvents(){
       startGameOperation();
     }
   }));
+  syncModeSelect();
+  if($('modeSelect'))$('modeSelect').addEventListener('change',e=>{G.selMode=e.target.value;syncModeSelect();Snd.play('ui');});
   $('mapSelect').addEventListener('change',e=>{syncMapCards(e.target.value);renderMapPagination(true);Snd.play('ui');});
   $('difficultySelect').addEventListener('change',e=>{syncDiffPills(e.target.value);Snd.play('ui');});
   document.querySelectorAll('.diff-pill').forEach(pill=>pill.addEventListener('click',()=>{

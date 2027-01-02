@@ -18,10 +18,10 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon.svg">
 <title>Quarentena Z — Tower Defense de Zumbis</title>
-<link rel="stylesheet" href="style.css?v=19.80">
-<link rel="stylesheet" href="theme-v19.css?v=19.80">
-<link rel="stylesheet" href="theme-cyber.css?v=19.80">
-<link rel="stylesheet" href="home.css?v=19.80">
+<link rel="stylesheet" href="style.css?v=19.90">
+<link rel="stylesheet" href="theme-v19.css?v=19.90">
+<link rel="stylesheet" href="theme-cyber.css?v=19.90">
+<link rel="stylesheet" href="home.css?v=19.90">
 </head>
 <body class="menu-mode">
 <div id="app">
@@ -234,7 +234,7 @@
             <div class="qz-logo">
               <p class="qz-kicker">PERÍMETRO Z-19 · A NOITE NÃO ACABOU</p>
               <h1><span>QUARENTENA</span><em>Z</em></h1>
-              <p class="qz-tag">26 torres · 22 infectados · 23 cidades para defender</p>
+              <p class="qz-tag">26 torres · 22 infectados · 30 cidades para defender</p>
             </div>
             <nav class="qz-actions" aria-label="Menu principal">
               <button id="btnHomeContinue" class="qz-btn qz-continue hidden"><span class="qz-btn-title">⏵ CONTINUAR</span><small id="continueSub">Retomar partida salva</small></button>
@@ -251,7 +251,7 @@
               <button id="btnHomeBestiary" class="qz-tile" title="22 infectados e 3 Comandantes"><span class="qz-ico">☣️</span><span class="qz-lbl">Bestiário</span><small class="qz-sr" id="homeBestiarySub">22 infectados e 3 Comandantes</small></button>
               <button id="btnHomeArsenal" class="qz-tile" title="Torres, melhorias e ataques"><span class="qz-ico">🗼</span><span class="qz-lbl">Arsenal</span><small class="qz-sr">Torres, melhorias e ataques</small></button>
               <button id="btnHomeRank" class="qz-tile" title="Placar global"><span class="qz-ico">👑</span><span class="qz-lbl">Ranking</span><small class="qz-sr" id="homeRankSub">Placar global</small></button>
-              <button id="btnHomeAch" class="qz-tile" title="50 medalhas e desafios"><span class="qz-ico">🏆</span><span class="qz-lbl">Conquistas</span><small class="qz-sr" id="homeAchSub">50 medalhas e desafios</small></button>
+              <button id="btnHomeAch" class="qz-tile" title="83 conquistas e desafios"><span class="qz-ico">🏆</span><span class="qz-lbl">Conquistas</span><small class="qz-sr" id="homeAchSub">83 conquistas e desafios</small></button>
               <button id="btnHomeAccount" class="qz-tile" title="Login, patente e nuvem"><span class="qz-ico">🛡️</span><span class="qz-lbl">Conta</span><small class="qz-sr" id="homeAccountSub">Login, patente e nuvem</small></button>
               <button id="btnHomeSettings" class="qz-tile" title="Áudio, gráficos e tela cheia"><span class="qz-ico">⚙️</span><span class="qz-lbl">Ajustes</span><small class="qz-sr">Áudio, gráficos e tela cheia</small></button>
               <button id="btnHomeAbout" class="qz-tile" title="Como jogar e sobre"><span class="qz-ico">📖</span><span class="qz-lbl">Manual</span><small class="qz-sr">Como jogar e sobre</small></button>
@@ -378,7 +378,7 @@
               <div class="rf-group">
                 <label for="rankFilterMap">FILTRAR POR MAPA:</label>
                 <select id="rankFilterMap">
-                  <option value="all" selected>🗺 Todas as 23 Zonas</option>
+                  <option value="all" selected>🗺 Todas as 30 Zonas</option>
                 </select>
               </div>
               <div class="rf-group">
@@ -434,7 +434,7 @@
           <div class="about-facts">
             <div><b>GÊNERO</b><span>Estratégia · Tower Defense</span></div>
             <div><b>ARSENAL</b><span>26 Torres (Combate + Suporte)</span></div>
-            <div><b>CENÁRIOS</b><span>23 Mapas · 4 Dificuldades</span></div>
+            <div><b>CENÁRIOS</b><span>30 Mapas · 6 Modos</span></div>
           </div>
           <div class="about-tips-grid">
             <div class="about-tip">
@@ -522,7 +522,7 @@
             </div>
           </div>
           <div class="map-filter-group" role="tablist" aria-label="Filtrar mapas por dificuldade">
-            <button type="button" class="map-filter active" data-filter="all">TODOS (23)</button>
+            <button type="button" class="map-filter active" data-filter="all">TODOS (30)</button>
             <button type="button" class="map-filter" data-filter="easy">FÁCIL</button>
             <button type="button" class="map-filter" data-filter="normal">MÉDIO</button>
             <button type="button" class="map-filter" data-filter="hard">DIFÍCIL</button>
@@ -551,12 +551,13 @@
         </div>
 
         <div class="map-pagination-bar">
-          <span id="mapPageInfo" class="map-page-info">PÁGINA 1 DE 3 · 18 ZONAS TÁTICAS</span>
+          <span id="mapPageInfo" class="map-page-info">PÁGINA 1 DE 3 · 30 ZONAS TÁTICAS</span>
           <div id="mapPageDots" class="map-page-dots" role="tablist" aria-label="Páginas de mapas"></div>
         </div>
 
         <div class="map-bar">
           <div class="start-options">
+            <label class="mode-label">MODO DE JOGO<select id="modeSelect"></select><small id="modeDesc"></small></label>
             <label>ZONA SELECIONADA
               <select id="mapSelect">
                 <option value="four">Cidade Abandonada</option>
@@ -1019,27 +1020,28 @@
 </div>
 
 <script src="modules/peerjs.min.js"></script>
-<script src="modules/security-vault.js?v=19.80"></script>
-<script src="modules/cloud-db.js?v=19.80"></script>
-<script src="modules/network-multiplayer.js?v=19.80"></script>
-<script src="modules/coop-system.js?v=19.80"></script>
-<script src="modules/coop-lockstep.js?v=19.80"></script>
-<script src="modules/object-pool.js?v=19.80"></script>
-<script src="modules/btd6-towers.js?v=19.80"></script>
-<script src="modules/btd6-ui.js?v=19.80"></script>
-<script src="modules/ascension-art.js?v=19.80"></script>
-<script src="modules/tower-art.js?v=19.80"></script>
-<script src="modules/map-art.js?v=19.80"></script>
-<script src="modules/map-obstacles.js?v=19.80"></script>
-<script src="modules/map-mechanics.js?v=19.80"></script>
-<script src="modules/signatures.js?v=19.80"></script>
-<script src="modules/arsenal.js?v=19.80"></script>
-<script src="modules/panel-art.js?v=19.80"></script>
-<script src="modules/field-art.js?v=19.80"></script>
-<script src="modules/attack-art.js?v=19.80"></script>
-<script src="modules/zombie-art.js?v=19.80"></script>
-<script src="modules/dino-art.js?v=19.80"></script>
-<script src="game.js?v=19.80"></script>
-<script src="modules/home-showcase.js?v=19.80"></script>
+<script src="modules/security-vault.js?v=19.90"></script>
+<script src="modules/cloud-db.js?v=19.90"></script>
+<script src="modules/network-multiplayer.js?v=19.90"></script>
+<script src="modules/coop-system.js?v=19.90"></script>
+<script src="modules/coop-lockstep.js?v=19.90"></script>
+<script src="modules/object-pool.js?v=19.90"></script>
+<script src="modules/btd6-towers.js?v=19.90"></script>
+<script src="modules/btd6-ui.js?v=19.90"></script>
+<script src="modules/ascension-art.js?v=19.90"></script>
+<script src="modules/tower-art.js?v=19.90"></script>
+<script src="modules/map-art.js?v=19.90"></script>
+<script src="modules/map-obstacles.js?v=19.90"></script>
+<script src="modules/map-mechanics.js?v=19.90"></script>
+<script src="modules/modes.js?v=19.90"></script>
+<script src="modules/signatures.js?v=19.90"></script>
+<script src="modules/arsenal.js?v=19.90"></script>
+<script src="modules/panel-art.js?v=19.90"></script>
+<script src="modules/field-art.js?v=19.90"></script>
+<script src="modules/attack-art.js?v=19.90"></script>
+<script src="modules/zombie-art.js?v=19.90"></script>
+<script src="modules/dino-art.js?v=19.90"></script>
+<script src="game.js?v=19.90"></script>
+<script src="modules/home-showcase.js?v=19.90"></script>
 </body>
 </html>

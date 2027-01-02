@@ -415,7 +415,8 @@ const VALID_MAPS = new Set([
   'suburbio', 'clareira', 'ferrovia', 'espiral', 'cruzamento',
   'porto', 'artico', 'pantano', 'zigzag', 'aneis',
   'laboratorio', 'cratera', 'labirinto',
-  'bifurcacao', 'fenda', 'lagogelado', 'usina', 'represa'
+  'bifurcacao', 'fenda', 'lagogelado', 'usina', 'represa',
+  'nevoa', 'apagao', 'garimpo', 'tridente', 'valeperdido', 'lunar', 'coracao'
 ]);
 const VALID_DIFFS = new Set(['easy', 'normal', 'hard', 'apocalypse']);
 const VALID_DIVISIONS = new Set(['sectors', 'vertical', 'horizontal', 'free']);
@@ -702,7 +703,7 @@ async function handleApi(req, res, urlObj) {
     sendJson(req, res, 200, {
       status: 'ok',
       service: 'Quarentena Z Server',
-      version: '1.0.80',
+      version: '1.0.90',
       uptime: Math.floor(process.uptime()),
       roomsCount: Object.keys(DB.mpRooms || {}).length,
       port: PORT,
