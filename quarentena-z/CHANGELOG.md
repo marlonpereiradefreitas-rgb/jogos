@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.100]
+
+- **Domador de Feras:** sem melhoria não há fera; cada linha traz uma (terra, água ou ar) com arte nova e mecânica própria. A da água só existe onde há água e nunca sai dela.
+- **Lagos** nos mapas que não tinham água (menos na cratera de lava e na lua).
+- **Torres com tema próprio:** pedestal e enfeites de cada elemento; ascensões com aura diferente e golpe supremo.
+- **Bases defendidas** com muralha, torres, vitral e farol.
+- **Arsenal completo:** tema por torre, patentes de XP, atributos e prévia da ascensão.
+- **Resolução** Automática, Alta, Média ou Baixa, nas configurações.
+- **Medalhas desenhadas**, uma forma por dificuldade e por modo.
+- **Nome da torre** ao tocar ou clicar nela.
+
 ## [1.0.90]
 
 - **Arsenal:** cada torre tem tela própria com arte grande, XP, árvore de melhorias e prévia animada do ataque (no menu e no painel da torre em partida).

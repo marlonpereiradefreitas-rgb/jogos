@@ -3900,7 +3900,7 @@ function updateCoopAiAllies(h){
         const cost=entry.up&&entry.up.cost?entry.up.cost:200;
         if((p.money||0)>=cost){
           p.money-=cost;
-          upgradeTower(t,0,entry.path,true);
+          if(!upgradeTower(t,0,entry.path,true)){p.money+=cost;continue;}
           if(!synced&&hasRemoteHumans&&window.QZ_NET_MP&&typeof window.QZ_NET_MP.broadcastCommand==='function'){
             window.QZ_NET_MP.broadcastCommand({type:'up',id:t.id,i:0,path:entry.path,playerSlot:p.slot});
           }
