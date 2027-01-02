@@ -441,3 +441,52 @@ html body:not(.is-mobile):not(.menu-mode) #hint{bottom:104px!important}
 
 /* telas mais altas que a janela: centraliza quando cabe, começa do topo quando não cabe (nada fica inalcançável) */
 #settingsScreen,#aboutScreen,#techScreen,#endScreen{align-items:safe center!important;justify-content:safe center!important}
+
+/* ---------- Arsenal: árvore de melhorias ---------- */
+#arsenalScreen{position:fixed;inset:0;z-index:12000;display:flex;align-items:safe center;justify-content:safe center;overflow:auto;padding:10px;background:rgba(3,8,18,.86)}
+#arsenalScreen.hidden{display:none}
+.ars-box{width:min(1180px,100%);margin:auto;border-radius:20px;border:2px solid #2f6fd0;background:radial-gradient(circle at 30% 0,#1763c9 0,#0b3a86 45%,#07224f 100%);box-shadow:0 24px 70px rgba(0,0,0,.6);color:#fff;overflow:hidden}
+.ars-head{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:12px 56px 12px 14px;background:linear-gradient(#c79a63,#a4743f);color:#2b1703;border-bottom:4px solid #6d4722}
+.ars-title{text-align:center;min-width:0}
+.ars-title h2{margin:0;font:900 clamp(18px,3vw,34px)/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:1px;color:#fff;text-shadow:0 3px 0 #2b1703}
+.ars-title h2 b{display:inline-block;margin-left:8px;padding:2px 12px;border-radius:10px;background:rgba(0,0,0,.35);color:#7dff4f;font-size:.72em}
+.ars-title p{margin:4px 0 0;font-weight:700;font-size:13px}
+.ars-arrow,.ars-close{border:3px solid #7a4b00;background:linear-gradient(#ffe45c,#ffab00);color:#5a3200;border-radius:14px;width:46px;height:46px;font-size:18px;font-weight:900;cursor:pointer}
+.ars-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:38px;height:38px;background:linear-gradient(#ff7b6b,#d6301f);border-color:#6d1208;color:#fff}
+.ars-body{display:grid;grid-template-columns:250px 1fr;gap:12px;padding:12px}
+.ars-card{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.ars-card h3{margin:0;font:900 22px/1.1 "Bebas Neue",Impact,sans-serif;letter-spacing:1px;text-shadow:0 2px 0 #06142f;min-height:1.1em}
+#arsArt{width:100%;max-width:236px;aspect-ratio:1;border-radius:16px;border:4px solid #7a2f0d;background:radial-gradient(circle at 50% 35%,#ffd08a,#e8832b 60%,#a4480f)}
+.ars-state{font-weight:900;color:#8dff6a;text-shadow:0 2px 0 #06142f;font-size:15px}
+.ars-cost{font-weight:800;color:#ffd75a;font-size:14px}
+.ars-cost small{display:block;margin-top:4px;color:#d6e6ff;font-weight:600}
+.ars-main{min-width:0;display:flex;flex-direction:column;gap:10px}
+.ars-tree{display:flex;flex-direction:column;gap:8px}
+.ars-row{display:grid;grid-template-columns:120px repeat(5,1fr);gap:6px;align-items:start;position:relative}
+.ars-row::before{content:"";position:absolute;left:120px;right:8%;top:34px;height:3px;background:var(--c);opacity:.45}
+.ars-row-name{align-self:center;font-weight:900;font-size:13px;color:var(--c)}
+.ars-row-name small{display:block;color:#dbe8ff;font-size:11px;font-weight:700}
+.ars-node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;color:#eaf3ff;cursor:pointer;min-width:0}
+.ars-node canvas{width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#6fe3ff,#12a6e8 60%,#0869b5);border:3px solid #0a3f7a;box-shadow:0 4px 0 rgba(0,0,0,.35);transition:transform .12s}
+.ars-node.sig canvas{border-color:var(--c)}
+.ars-node.top canvas{background:radial-gradient(circle at 40% 30%,#fff3a6,#ffc21a 60%,#c47800);border-color:#8a5200;border-radius:28%}
+.ars-node:hover canvas{transform:translateY(-2px) scale(1.05)}
+.ars-node.sel canvas{border-color:#fff;box-shadow:0 0 0 3px #ffe45c,0 0 18px #ffe45c}
+.ars-node span{font-size:10.5px;font-weight:700;line-height:1.15;max-width:100%;text-align:center}
+.ars-demo{border-radius:14px;overflow:hidden;border:3px solid #0a2f66;background:#0d2238}
+#arsDemo{display:block;width:100%;height:auto}
+.ars-sig{padding:6px 10px;font-size:13px;background:rgba(0,0,0,.35)}
+.tp-arsenal{width:100%;margin:6px 0 0;padding:7px;border-radius:10px;border:2px solid #ffe45c;background:rgba(255,190,30,.14);color:#ffe9a6;font-weight:900;cursor:pointer}
+@media (max-width:900px),(max-height:500px){
+  #arsenalScreen{padding:4px;align-items:flex-start}
+  .ars-head{padding:6px 48px 6px 8px;gap:6px}
+  .ars-title p{display:none}
+  .ars-arrow{width:38px;height:38px}
+  .ars-body{grid-template-columns:150px 1fr;gap:8px;padding:8px}
+  .ars-card h3{font-size:16px}
+  .ars-row{grid-template-columns:74px repeat(5,1fr);gap:3px}
+  .ars-row::before{left:74px;top:24px}
+  .ars-row-name{font-size:10px}.ars-row-name small{font-size:9px}
+  .ars-node canvas{width:48px;height:48px;border-width:2px}
+  .ars-node span{font-size:8.5px}
+}

@@ -606,7 +606,7 @@ TOWERS.cryogen = Object.assign({}, TOWERS.ice, {name:'Torre de Estase',cost:480,
 TOWERS.nanomed = Object.assign({}, TOWERS.engineer, {name:'Estação Nano-Médica',cost:560,kind:'tesla',dtype:'Suporte Médico',prio:'first',role:'support',detectCamo:true,canAir:true,short:'Purifica torres, concede +15% cadência e repara +1 vida da base/onda.',base:{dmg:14,rate:1.25,range:155,chain:3,chainR:58,slow:.18,slowT:1.1,auraRate:.15,auraDmg:.08,purify:1,healBase:1},ups:TOWERS.engineer.ups});
 // Novas Torres e Habilidades Estilo Bloons TD 6:
 TOWERS.dartgun = Object.assign({}, TOWERS.gunner, {name:'Metralhadora Direcional',cost:340,kind:'dartgun',dtype:'Direcional',prio:'first',detectCamo:true,canAir:true,short:'Mira travada em um ponto fixo do mapa, disparando apenas nessa linha até você mudá-la.',base:{dmg:13,rate:5.6,range:280,pspeed:780,pierce:2,armorPen:.12,spread:.05},ups:TOWERS.gunner.ups});
-TOWERS.dino = Object.assign({}, TOWERS.antitank, {name:'Domador Jurássico',cost:520,kind:'summoner',dtype:'Invocação',prio:'strong',short:'Centro bio-tático que comanda um T-Rex de guerra colossal que caça a horda.',base:{dmg:32,rate:.95,range:165,pspeed:560,pierce:2,dinoDmg:96,stun:.45,armorPen:.35},ups:TOWERS.antitank.ups});
+TOWERS.dino = Object.assign({}, TOWERS.antitank, {name:'Domador de Feras',cost:520,kind:'summoner',dtype:'Invocação',prio:'strong',short:'Centro bio-tático que comanda um T-Rex de guerra colossal que caça a horda.',base:{dmg:32,rate:.95,range:165,pspeed:560,pierce:2,dinoDmg:96,stun:.45,armorPen:.35},ups:TOWERS.antitank.ups});
 TOWERS.minefactory = Object.assign({}, TOWERS.mortar, {name:'Usina de Minas',cost:430,kind:'minefactory',dtype:'Explosivo/Stun',prio:'first',detectCamo:true,short:'Lança minas terrestres acumuláveis na pista que explodem e atordoam hordas e chefes.',base:{dmg:92,rate:.62,range:150,splash:54,stun:.75,maxStacks:4,armorPen:.35},ups:TOWERS.mortar.ups});
 TOWERS.portal = Object.assign({}, TOWERS.engineer, {name:'Torre de Portal Tático',cost:580,kind:'portal',dtype:'Dimensional',prio:'first',role:'support',detectCamo:true,canAir:true,short:'Dispara pulsos dimensionais. Habilidade abre portal que recua os zumbis na pista.',base:{dmg:26,rate:1.45,range:165,pspeed:820,pierce:2,warpBack:190,slow:.24,slowT:1.4,auraRange:.08},ups:TOWERS.engineer.ups});
 // ============================================================
@@ -741,6 +741,9 @@ for (const [key,d] of Object.entries(TOWERS)) {
   path0.push(makeBranchUpgrade(d,key,0,5));
   TOWER_PATHS[key]=[path0,[1,2,3,4,5].map(l=>makeBranchUpgrade(d,key,1,l)),[1,2,3,4,5].map(l=>makeBranchUpgrade(d,key,2,l))];
 }
+if(window.QZ_SIGS&&TOWER_PATHS.dino)[1,2].forEach(p=>TOWER_PATHS.dino[p].forEach((u,i)=>{u.name=window.QZ_SIGS.BEASTS[p].ups[i];}));
+/* que fera o domador cria: terra (padrão), água ou ar, pela linha em que mais investiu */
+function beastOf(t){const p=t.dominantPath;return t.key==='dino'&&p>0?p:0;}
 const UP_LABEL={dmg:'dano',rate:'cadência',range:'alcance',pierce:'perfuração',splash:'raio de explosão',armorPen:'penetração de armadura',bigMult:'dano contra pesados',crit:'chance de crítico',critMult:'multiplicador de crítico',pspeed:'velocidade do projétil',burnDps:'dano de queimadura',burnT:'duração da queimadura',chain:'saltos',chainR:'alcance do salto',slow:'lentidão',slowT:'duração da lentidão',stun:'atordoamento (s)',poisonDps:'veneno por segundo',poisonT:'duração do veneno',spreadR:'raio de contágio',auraDmg:'bônus de dano na aura',auraRate:'bônus de cadência na aura',auraRange:'bônus de alcance na aura',income:'moedas por ciclo',vuln:'vulnerabilidade nos zumbis',healBase:'reparo da base por onda',dinoDmg:'dano do dinossauro',allyHp:'vida dos aliados',maxStacks:'acúmulo de minas',warpBack:'recuo dimensional'};
 const _pc=v=>Math.round(v*100)+'%';
 const UP_FMT={
@@ -1089,7 +1092,7 @@ function syncBgCanvas(){
 /* ===================== 4. ESTADO E ENTIDADES ===================== */
 const G = {
   mode:'menu',           // 'menu' | 'play' | 'over'
-  rules:3,               // 2 = obstáculos grandes que tapam o tiro (partidas antigas: 1)
+  rules:4,               // 2 = obstáculos grandes que tapam o tiro (partidas antigas: 1)
   paused:false, speed:1, auto:false,
   money:0, life:0, kills:0, earned:0, time:0, simT:0, anim:0,
   shake:0, flash:0, flashCol:'#f00',
@@ -1440,7 +1443,58 @@ function evaluateElementalCombo(z,incomingDtype){
 }
 
 // dtype: 'phys' | 'expl' | 'fire' | 'elec' | 'ice' | 'poison'  (só phys/expl sofrem redução de armadura)
+/* golpe próprio de cada linha: a partir do nível 3, em intervalos fixos (tempo da simulação, sem sorteio) */
+const SIGS=window.QZ_SIGS||null;
+const sigFx=[];
+let _inSig=false;
+function towerSignature(t){
+  if(!SIGS||!t||!t.pathLevels)return null;
+  const p=t.dominantPath;
+  if(p<0||!(t.paragon||t.pathLevels[p]>=3))return null;
+  const d=(SIGS.SIGS[t.key]||[])[p];
+  return d?{name:d.name,effect:d.effect,color:d.color,path:p,level:t.paragon?6:t.pathLevels[p]}:null;
+}
+function nearZombies(x,y,r,skip,max){
+  const out=[];
+  for(const o of zombies){ if(o===skip||o.dead||o.reached)continue; const d=dist(o.x,o.y,x,y); if(d<=r)out.push([d,o]); }
+  out.sort((a,b)=>a[0]-b[0]||b[1].dist-a[1].dist);
+  return out.slice(0,max).map(e=>e[1]);
+}
+function fireSignature(t,z){
+  const s=towerSignature(t); if(!s||G.simT<(t._sigAt||0))return;
+  const E=SIGS.EFFECTS[s.effect];
+  t._sigAt=G.simT+E.cd;
+  const base=(t.def.cost||300)*.22*(s.level-2)*(t.paragon?2:1)*(1+(t._auraDmg||0))*E.mul;
+  const R=SIGS.RADIUS[s.effect], o={owner:t}, x=z.x, y=z.y;
+  const hit=(q,mult,type)=>applyDamage(q,base*(mult||1),type||'energy',o);
+  const group=()=>[z,...nearZombies(x,y,R,z,7)].filter(q=>!q.dead&&!q.reached);
+  const fx={effect:s.effect,color:s.color,x,y,t:0,life:.6,pts:null};
+  _inSig=true;
+  if(s.effect==='blast'){for(const q of group())hit(q,1,'expl');}
+  else if(s.effect==='chain'){const l=nearZombies(x,y,R,z,4);fx.pts=l.map(q=>[q.x,q.y]);for(const q of [z,...l])hit(q,1,'elec');}
+  else if(s.effect==='frost'){for(const q of group()){hit(q,1,'ice');if(!q.dead)slowZ(q,.4,2.2);}fx.life=.8;}
+  else if(s.effect==='fire'){for(const q of group()){hit(q,.5,'fire');if(!q.dead)ignite(q,base*.5,3);}fx.life=.9;}
+  else if(s.effect==='venom'){for(const q of group()){hit(q,.5,'poison');if(!q.dead)poisonZ(q,base*.5,3);}fx.life=1;}
+  else if(s.effect==='push'){for(const q of group()){hit(q,1,'energy');if(!q.dead){q.dist=Math.max(0,q.dist-(q.D.boss?8:34));q.place();}}}
+  else if(s.effect==='mark'){for(const q of group()){q.vulnT=Math.max(q.vulnT||0,3.5);q.vulnAmt=Math.max(q.vulnAmt||0,.25);hit(q,1,'energy');}fx.life=.8;}
+  else if(s.effect==='stun'){for(const q of group()){hit(q,1,'elec');if(!q.dead)stunZ(q,q.D.boss?.25:.8);}}
+  else if(s.effect==='execute'){hit(z,z.hp<z.max*.5?2:1,'energy');}
+  else{const l=[z,...nearZombies(x,y,R,z,5)];fx.pts=l.slice(1).map(q=>[q.x,q.y]);for(const q of l)hit(q,1,'phys');}
+  _inSig=false;
+  if(sigFx.length<40)sigFx.push(fx);
+  if(G.simT>=(t._sigLabel||0)){t._sigLabel=G.simT+9;FX.popup(t.x,t.y-46,s.name,s.color,true);}
+}
+function drawSignatures(){
+  if(!SIGS)return;
+  const dt=G.paused?0:1/60*(G.speed||1);
+  for(let i=sigFx.length-1;i>=0;i--){const f=sigFx[i];f.t+=dt;if(f.t>=f.life){sigFx.splice(i,1);continue;}SIGS.draw(ctx,f);}
+}
 function applyDamage(z,amount,dtype,o){
+  const dealt=damageZombie(z,amount,dtype,o);
+  if(G.rules>=4&&!_inSig&&o&&o.owner&&dealt!==0)fireSignature(o.owner,z);
+  return dealt;
+}
+function damageZombie(z,amount,dtype,o){
   if(!z||z.dead||z.reached||!(amount>0))return 0;
   let d=amount;
   if(dtype==='phys'||dtype==='expl'){
@@ -1527,7 +1581,8 @@ function killZombie(z,killerTower){
   if(z.dead)return;                       // garante recompensa uma única vez
   z.dead=true; G.kills++; WM.done++; if(z.D.boss)G.stats.bosses++; psAdd('kills'); if(z.D.boss)psAdd('bosses');
   const atk=killerTower||z._lastAttacker;
-  if(atk&&typeof atk.kills==='number')atk.kills++;
+  if(atk&&typeof atk.kills==='number'){atk.kills++;
+    if(!G.replay&&atk.key){const x=towerXp();x[atk.key]=(x[atk.key]||0)+Math.max(1,Math.round((z.reward||6)/2));_xpDirty=true;}}
   if(atk&&atk.s){
     if(atk.s.bounty){G.money+=atk.s.bounty;G.earned+=atk.s.bounty;FX.popup(z.x+14,z.y-24,'+'+atk.s.bounty+' bônus','#4ade80');}
     if(atk.s.deathBlast){FX.ring(z.x,z.y,6,atk.s.deathBlast,.3,'#ff7ad9',3);explode(z.x,z.y,atk.s.deathBlast,Math.min(z.max*.25,atk.s.dmg*3),'expl',{owner:atk});}
@@ -1989,15 +2044,16 @@ class Tower {
     dn.moving=false;
     const s=this.s, r=s.range*(1+(this._auraRange||0))*1.22;
     let best=null, bd=r;
+    const beast=G.rules>=4?beastOf(this):0;
     for(const z of zombies){
-      if(z.dead||z.reached||z.D.flying)continue;
+      if(z.dead||z.reached||(z.D.flying&&beast!==2))continue;
       const d=dist(z.x,z.y,this.x,this.y);
       if(d<=bd){bd=d;best=z;}
     }
     if(best){
       const dx=best.x-dn.x, dy=best.y-dn.y, d=Math.hypot(dx,dy)||1;
       dn.angle=Math.atan2(dy,dx);
-      const moveSpd=152+this.tier*16;
+      const moveSpd=(152+this.tier*16)*(beast===2?1.6:1);
       if(d>24){
         // Bote predatório quando se aproxima do alvo
         if(d>38&&d<92&&(!dn.pounceT||dn.pounceT<=0)&&(dn.cd||0)<=0.15){
@@ -2023,6 +2079,10 @@ class Tower {
           if(s.stun)stunZ(best,s.stun);
           if(s.burnDps)ignite(best,s.burnDps,s.burnT||3);
         }
+        if(beast===1){   // fera da água: a mordida respinga em quem está perto
+          for(const o of nearZombies(best.x,best.y,46,best,4))applyDamage(o,biteDmg*.4,'phys',{armorPen:s.armorPen||.35,owner:this});
+          FX.ring(best.x,best.y,6,46,.4,'#38bdf8',3);
+        } else if(beast===2&&!best.dead&&!best.D.boss){best.dist=Math.max(0,best.dist-9);best.place();}   // fera do ar: arrasta a presa
         dn.atkCount=(dn.atkCount||0)+1;
         dn.tailT=(dn.atkCount%2===0)?1:0.4;
         // Golpe de cauda, pisão e rugido sísmico em área a partir do nível 3 (ou a cada 3 mordidas) com limite justo de alvos
@@ -2932,7 +2992,7 @@ function checkAch(){if(G.replay)return;psBest();const d=achLoad();let ch=false;
   for(const a of ACH){if(d[a.id])continue;if(a.run&&G.mode!=='play')continue;let ok=false;try{ok=a.test();}catch(e){}
     if(ok){d[a.id]=Date.now();ch=true;(G.newAch=G.newAch||[]).push(a.name);toast('🏆 '+(a.secret?'Conquista secreta: ':'Conquista: ')+a.name,'good');Snd.play('coin');if(window.steamBridge)window.steamBridge.unlock(a.id);}}
   if(ch)try{const js=JSON.stringify(d);localStorage.setItem('ztd_v19_ach',js);localStorage.setItem('ztd_v19_ach_sig',computeLocalSig('ach',js));}catch(e){}
-  PS.t=(PS.t||0)+1;if(ch||PS.t%10===0)psSave();}
+  PS.t=(PS.t||0)+1;if(ch||PS.t%10===0){psSave();towerXpSave();}}
 function renderAch(){const d=achLoad(),fmt=n=>Math.floor(n).toLocaleString('pt-BR');let total=0,html='';
   for(const c of [...new Set(ACH.map(a=>a.cat))]){const list=ACH.filter(a=>a.cat===c),got=list.filter(a=>d[a.id]).length;total+=got;
     html+='<h2 class="ach-cat">'+c.toUpperCase()+' <small>'+got+' / '+list.length+'</small></h2>';
@@ -3942,6 +4002,24 @@ function drawTowerSprite(key,x,y,ang,rec,lvl,spec,tm,tw,pathIdx,tier,paragon,pat
   window.QZ_TOWER_ART.draw(ctx,{key,ang,rec,lvl,spec,tm,tw,tier:tr,ac,band,paragon:!!paragon,paths:paths||[0,1,2].map(i=>i===pathIdx?Math.min(5,tr):0)});
   ctx.restore();
 }
+/* XP de cada torre, acumulado entre partidas (só cosmético) */
+const TOWER_XP_KEY='qz_towerxp';
+let TOWER_XP=null,_xpDirty=false;
+function towerXp(){if(!TOWER_XP){try{TOWER_XP=JSON.parse(localStorage.getItem(TOWER_XP_KEY))||{};}catch(e){TOWER_XP={};}}return TOWER_XP;}
+function towerXpSave(){if(!_xpDirty)return;_xpDirty=false;try{localStorage.setItem(TOWER_XP_KEY,JSON.stringify(TOWER_XP));}catch(e){}}
+/* o que a tela de Arsenal usa: só leitura e desenho */
+const ARSENAL_API={
+  towers:TOWERS,paths:TOWER_PATHS,
+  xp:k=>Math.floor(+towerXp()[k]||0),
+  paint(g,key,o){
+    const old=ctx;ctx=g;
+    ctx.save();ctx.translate(o.x,o.y);const k=o.k/towerZoom();ctx.scale(k,k);
+    drawTowerSprite(key,0,0,o.ang===undefined?.6:o.ang,o.rec||0,Math.min(4,(o.tier||0)+1),-1,o.tm||0,0,o.path,o.tier||0,false,o.paths);
+    ctx.restore();ctx=old;
+  },
+  zombie(g,type,t,i){if(window.QZ_ZOMBIE_ART)window.QZ_ZOMBIE_ART.paint(g,type,ZOMBIES[type],Math.sin(t*4+i)*2.4,Math.sin(t*2+i),0);},
+  pause(){const was=G.paused;if(G.mode==='play')G.paused=true;return()=>{G.paused=was;};}
+};
 const GLOW_CACHE={};
 function glowSprite(c,r,a){const k=c+r+a;let g=GLOW_CACHE[k];if(!g){g=GLOW_CACHE[k]=document.createElement('canvas');g.width=g.height=r*2;const x=g.getContext('2d'),gr=x.createRadialGradient(r,r,4,r,r,r);gr.addColorStop(0,c+a);gr.addColorStop(1,c+'00');x.fillStyle=gr;x.fillRect(0,0,r*2,r*2);}return g;}
 const TIER_GLOW=['','#7fd0ff','#3ee0a0','#ffb020','#ff6a3a','#d070ff'];
@@ -3959,7 +4037,7 @@ function drawDinoCompanion(t){
   ctx.translate(Math.round(dn.x),Math.round(dn.y)+6);
   ctx.scale((Math.cos(dn.angle)>=0?1:-1)*sc,sc);
   ctx.imageSmoothingEnabled=true;
-  window.QZ_DINO_ART.paint(ctx,{t:G.simT,walk:dn.walkT||0,moving:dn.moving,bite:dn.biteT||0,roar:dn.roarT||0,tail:dn.tailT||0,tier:t.tier||0,paragon:t.paragon});
+  window.QZ_DINO_ART.paint(ctx,{beast:beastOf(t),t:G.simT,walk:dn.walkT||0,moving:dn.moving,bite:dn.biteT||0,roar:dn.roarT||0,tail:dn.tailT||0,tier:t.tier||0,paragon:t.paragon});
   ctx.restore();
 }
 
@@ -4058,16 +4136,13 @@ function drawTower(t){
   const ac=(t.tier>=2&&pIdx>=0&&PATH_SKIN_ACCENT[pIdx])?PATH_SKIN_ACCENT[pIdx]:(TOWER_ACCENT[t.key]||'#38bdf8');
   const gc=t.paragon?'#ffd24a':TIER_GLOW[Math.min(5,t.tier)];
   if(gc){const gs=glowSprite(gc,t.paragon?34:26,t.paragon?'66':'38');ctx.drawImage(gs,Math.round(t.x-gs.width/2),Math.round(t.y-gs.height/2));}
+  const FXA=window.QZ_ASCENSION_ART, auraCol=(pIdx>=0&&PATH_SKIN_ACCENT[pIdx])||TOWER_ACCENT[t.key]||'#fbbf24';
+  const onDais=t.key!=='drone'&&(t.paragon||t.tier>=3);
+  if(FXA&&onDais){ctx.save();ctx.translate(t.x,t.y);const z=towerZoom()*(t.paragon?1.15:1);ctx.scale(z,z);
+    if(t.paragon)FXA.aura(ctx,auraCol,G.simT+t.id,true);FXA.dais(ctx,auraCol,t.paragon?5:t.tier,G.simT+t.id);ctx.restore();}
   drawTowerSprite(t.key,t.x,t.y,t.angle,t.recoil,t.level,t.spec,G.simT,Math.max(t.pulse||0,t.spawnFlash||0),pIdx,t.tier,t.paragon,t.pathLevels);
+  if(FXA&&t.paragon){ctx.save();ctx.translate(t.x,t.y);const z=towerZoom()*1.15;ctx.scale(z,z);FXA.aura(ctx,auraCol,G.simT+t.id,false);ctx.restore();}
   if(t._dino)drawDinoCompanion(t);
-  if(t.paragon){
-    // Ascensao: anel dourado pulsante + aro tracejado giratorio + 2 orbes orbitais
-    const pu=.5+.5*Math.sin(G.simT*4);
-    ctx.save();ctx.strokeStyle='#f2c230';ctx.lineWidth=2;ctx.globalAlpha=.75+.25*pu;ctx.beginPath();ctx.arc(t.x,t.y+3,22,0,6.283);ctx.stroke();
-    ctx.setLineDash([4,5]);ctx.lineDashOffset=-G.simT*14;ctx.globalAlpha=.45+.3*pu;ctx.strokeStyle='#fff1a8';ctx.beginPath();ctx.arc(t.x,t.y+3,26,0,6.283);ctx.stroke();ctx.setLineDash([]);
-    for(let i=0;i<2;i++){const oa=G.simT*3.4+i*Math.PI,ox=t.x+Math.cos(oa)*23,oy=t.y-2+Math.sin(oa)*11;ctx.fillStyle='#facc15';ctx.globalAlpha=.92;ctx.beginPath();ctx.arc(ox,oy,3,0,6.283);ctx.fill();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(ox,oy,1.3,0,6.283);ctx.fill();}
-    ctx.restore();
-  }
   if(t.weak>0){ctx.fillStyle='rgba(120,220,60,'+(.22+.12*Math.sin(G.simT*10))+')';ctx.beginPath();ctx.arc(t.x,t.y,18,0,6.283);ctx.fill();R(t.x-3,t.y-26,6,6,'#a6e05a');}
   if(t.key==='ice'&&(!IS_MOBILE||G.selected===t)){ctx.strokeStyle='rgba(160,220,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(t.x,t.y,t.s.range,0,6.283);ctx.stroke();}
   if(t.key==='flame'&&t.heat>.05){R(t.x-8,t.y-26,16,3,'#222');R(t.x-8,t.y-26,Math.round(16*t.heat),3,'#ff7a20');}
@@ -4146,6 +4221,7 @@ function drawObstacles(){
 }
 function drawFX(){
   drawObstacles();
+  drawSignatures();
   for(const hz of hazards){
     const a=Math.min(1,hz.life/1.2)*(hz.kind==='zt'?.28:.34);
     ctx.fillStyle=hz.kind==='zt'?'rgba(120,200,50,'+a+')':'rgba(80,220,60,'+a+')';
@@ -4454,7 +4530,7 @@ function makeIcon(key,lvl,spec,pathIdx,tier,paragon){
   if(key==='dino'&&window.QZ_DINO_ART){
     ctx.save();ctx.beginPath();ctx.arc(19,19,15,0,6.283);ctx.fillStyle='#0b1020';ctx.fill();ctx.strokeStyle='#ffa424';ctx.lineWidth=1.2;ctx.stroke();ctx.clip();
     ctx.translate(-4,58);ctx.scale(.75,.75);ctx.imageSmoothingEnabled=true;
-    window.QZ_DINO_ART.paint(ctx,{t:.8,tier:tr,paragon:!!pg,bite:.3});ctx.restore();
+    window.QZ_DINO_ART.paint(ctx,{beast:pi>0?pi:0,t:.8,tier:tr,paragon:!!pg,bite:.3});ctx.restore();
   } else if(key==='minefactory'){
     ctx.fillStyle='#0f172a';ctx.beginPath();ctx.arc(14,14,9.5,0,6.283);ctx.fill();
     ctx.strokeStyle='#facc15';ctx.lineWidth=1.3;ctx.stroke();
@@ -4490,7 +4566,7 @@ function getTowerPortrait(t){
   // No Domador Jurássico, o T-Rex aparece ao lado da torre dentro do retrato
   if(key==='dino'&&window.QZ_DINO_ART){
     ctx.save();ctx.translate(84,66);ctx.scale(.72,.72);ctx.imageSmoothingEnabled=true;
-    window.QZ_DINO_ART.paint(ctx,{t:.8,tier:tr,paragon:!!pg,bite:.25});
+    window.QZ_DINO_ART.paint(ctx,{beast:pi>0?pi:0,t:.8,tier:tr,paragon:!!pg,bite:.25});
     ctx.restore();
   } else if(key==='minefactory'){
     // Na Usina de Minas, desenha as minas metálicas táticas com luzes vermelho/amarelo ao lado
@@ -4946,6 +5022,7 @@ function refreshPanel(){
     +'<div class="tp-portrait-wrap tier-'+Math.min(5,t.tier)+(t.paragon?' paragon':'')+'"><img src="'+portraitUrl+'" alt="'+escHtml(d.name)+'"><span class="tp-tier-badge">'+(t.paragon?'ASCENDIDA':'NÍVEL '+Math.min(5,t.tier)+'/5')+'</span></div>'
     +'<div class="tp-head btd6-head">'
     +'<div class="tp-title-col"><div class="nm">'+d.name+'</div><div class="lv">'+(t.paragon?'★ UNIDADE ASCENDIDA':skinTag)+'</div></div>'
+    +'<button type="button" class="tp-arsenal" data-act="arsenal">🔍 Ver ataques e melhorias</button>'
     +'<div class="tp-kills" title="Contagem exata de zumbis abatidos por esta torre">☠ <b>'+(t.kills||0).toLocaleString('pt-BR')+'</b> abates</div>'
     +'<div class="tp-head-actions"><button type="button" class="tp-collapse" data-act="toggleCollapse" title="'+(UI.panelCollapsed?'Expandir Painel':'Recolher Painel Lateral')+'">'+colIco+'</button>'
     +'<button type="button" class="tp-close" data-act="close" title="Fechar (ESC)">✕</button></div>'
@@ -5218,6 +5295,7 @@ function buildSidebar(){
       if(a==='close'){hideTip();select(null);return;}
       if(a==='toggleCollapse'){hideTip();UI.panelCollapsed=!UI.panelCollapsed;UI.panelKey='';Snd.play('ui');refreshPanel();return;}
       if(a==='clearObs'){dispatch({type:'clearObs',id:Number(b.dataset.id)});return;}
+      if(a==='arsenal'){const s=G.selected;if(s&&window.QZ_ARSENAL){hideTip();const p=Math.max(0,s.dominantPath);window.QZ_ARSENAL.open(s.key,p,s.pathLevels?s.pathLevels[p]:0);}return;}
       const t=G.selected; if(!t)return;
       const isMyTower=!COOP.active||!COOP.isMultiplayer||((t.ownerSlot??0)===(COOP.mySlot??0));
       if(!isMyTower&&(a==='up'||a==='paragon'||a==='ability'||a==='sell'||a==='prio'||a==='aim'||a==='portal_exit')){
@@ -5443,6 +5521,7 @@ function hideEnd(){ $('endScreen').classList.add('hidden'); }
 
 /* --- reinício / início --- */
 function resetGame(seed){
+  sigFx.length=0;
   if(IS_MOBILE)setTimeout(fitCanvas,60); // cada mapa tem um caminho: reenquadra
   if(!COOP.active||!COOP.isMultiplayer){COOP.sharedTechPerks=null;COOP.sharedCommander=null;}
   if(G._pendingRunTech){G.runTechPerks=G._pendingRunTech;G._pendingRunTech=null;}
@@ -5468,7 +5547,7 @@ function resetGame(seed){
   updateWeatherUI(null);
   G.paused=false;G.speed=1;G.placing=null;G.targeting=null;G.selected=null;G.selectedObs=null;G.won=false;G.mode='play';
   for(const a of [towers,zombies,projs,parts,popups,rings,bolts,hazards,mines,bombs,areas,allies,portals])a.length=0;
-  G.rules=G._pendingRules||3;G._pendingRules=0;
+  G.rules=G._pendingRules||4;G._pendingRules=0;
   spawnMapObstacles();
   WM.reset();
   for(const k of POWER_ORDER){powerState[k].owned=false;powerState[k].cd=0;} powerState.supply.uses=0;powerState.supply.nextAt=0;
@@ -7596,6 +7675,7 @@ function bindEvents(){
   });
 
   if($('btnHomeBestiary'))$('btnHomeBestiary').addEventListener('click',openBestiaryModal);
+  if($('btnHomeArsenal'))$('btnHomeArsenal').addEventListener('click',()=>{if(window.QZ_ARSENAL)window.QZ_ARSENAL.open();});
   if($('btnBestiaryClose'))$('btnBestiaryClose').addEventListener('click',closeBestiaryModal);
   ['Zombies','Commanders','Barriers'].forEach(tab=>{
     const btn=$('tabBestiary'+tab);
@@ -8020,7 +8100,7 @@ function init(){
 }
 
 // Pequena API para depuração/testes automatizados
-window.ZTD={view:()=>VIEW,simSnapshot,LOCK,setSpeed,G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
+window.ZTD={arsenal:ARSENAL_API,towerSignature,view:()=>VIEW,simSnapshot,LOCK,setSpeed,G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

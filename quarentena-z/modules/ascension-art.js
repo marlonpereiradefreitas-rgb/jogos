@@ -167,5 +167,73 @@
     // poeira dourada subindo do trono
     for (let i = 0; i < 4; i++) { const t = (tm * .45 + i / 4) % 1; g.globalAlpha = (1 - t) * .9; g.fillStyle = GOLD; g.fillRect(Math.sin(i * 4.2 + tm * .6) * 24, 6 - t * 44, 1.8, 1.8); g.globalAlpha = 1; }
   }
-  window.QZ_ASCENSION_ART = { paint, live, keys: Object.keys(A) };
+  /* aura de poder das ascensões: back = atrás da torre, senão na frente. Origem no pé da torre. */
+  function aura(g, col, tm, back) {
+    const pulse = .5 + .5 * Math.sin(tm * 4);
+    const ell = (rx, ry, y) => { g.beginPath(); g.ellipse(0, y || 0, rx, ry, 0, 0, TAU); };
+    g.save(); g.lineCap = 'round';
+    if (back) {
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 3; i >= 1; i--) { g.globalAlpha = .07 + .03 * pulse; g.fillStyle = col; ell(18 + i * 9 + pulse * 3, 9 + i * 4.5 + pulse * 1.5, 4); g.fill(); }
+      // coluna de luz
+      const beamG = g.createLinearGradient(0, 4, 0, -78); beamG.addColorStop(0, col); beamG.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = beamG; g.globalAlpha = .2 + .1 * pulse;
+      g.beginPath(); g.moveTo(-23, 4); g.lineTo(-13, -78); g.lineTo(13, -78); g.lineTo(23, 4); g.closePath(); g.fill();
+      // labaredas de energia
+      for (let i = 0; i < 9; i++) {
+        const x = -28 + i * 7, h = (22 + 16 * Math.abs(Math.sin(tm * 5 + i * 1.7))) * (1 - Math.abs(x) / 55), sway = Math.sin(tm * 7 + i) * 4;
+        g.globalAlpha = .34; g.fillStyle = i % 2 ? col : '#ffd84a';
+        g.beginPath(); g.moveTo(x - 5, 5); g.quadraticCurveTo(x - 6 + sway, -h * .5, x + sway, -h - 6); g.quadraticCurveTo(x + 6 + sway * .4, -h * .45, x + 5, 5); g.closePath(); g.fill();
+      }
+      g.globalCompositeOperation = 'source-over';
+      // selo no chão girando
+      g.globalAlpha = .9; g.strokeStyle = '#ffd84a'; g.lineWidth = 1.6; ell(30, 15, 5); g.stroke();
+      g.strokeStyle = col; g.lineWidth = 1.2; ell(36 + pulse * 2, 18 + pulse, 5); g.stroke();
+      for (let i = 0; i < 8; i++) {
+        const a = tm * .9 + i * TAU / 8, x = Math.cos(a) * 33, y = 5 + Math.sin(a) * 16.5;
+        g.fillStyle = i % 2 ? col : '#fff1a8'; g.beginPath(); g.moveTo(x, y - 3); g.lineTo(x + 2.4, y); g.lineTo(x, y + 3); g.lineTo(x - 2.4, y); g.closePath(); g.fill();
+      }
+    } else {
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 10; i++) {   // faíscas subindo
+        const u = (tm * .6 + i * .137) % 1, x = Math.sin(i * 2.9 + tm) * (26 - u * 10);
+        g.globalAlpha = (1 - u) * .95; g.fillStyle = i % 3 ? col : '#ffe88a'; g.fillRect(x, 8 - u * 62, 2, 2 + u * 3);
+      }
+      // raios curtos de aura
+      if (Math.sin(tm * 2.3) > .4) {
+        g.globalAlpha = .85; g.strokeStyle = '#fff7c2'; g.lineWidth = 1.2;
+        for (const s of [-1, 1]) { g.beginPath(); let x = s * 24, y = 2; g.moveTo(x, y); for (let j = 1; j <= 4; j++) { x += s * Math.sin(tm * 31 + j * 5 + s) * 5; y -= 9; g.lineTo(x, y); } g.stroke(); }
+      }
+      for (let i = 0; i < 3; i++) {   // orbes em órbita
+        const a = tm * 2.6 + i * TAU / 3, x = Math.cos(a) * 30, y = -16 + Math.sin(a) * 12;
+        g.globalAlpha = .35; g.fillStyle = col; g.beginPath(); g.arc(x, y, 5.5, 0, TAU); g.fill();
+        g.globalAlpha = 1; g.fillStyle = '#fffbe0'; g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill();
+      }
+    }
+    g.restore();
+  }
+
+  /* pedestal nobre a partir do nível 3: aro metálico, cravos na cor da linha e estandartes no topo */
+  function plinth(g, col, tier, tm) {
+    if (tier < 3) return;
+    g.save(); g.lineJoin = 'round';
+    const rx = 21 + (tier - 3) * 2, ry = rx * .48;
+    const oct = (dy) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + TAU / 16; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rx, dy + Math.sin(a) * ry); } g.closePath(); };
+    oct(9); g.fillStyle = '#141a26'; g.fill();
+    oct(5); const m = g.createLinearGradient(-rx, 0, rx, 0);
+    const gold = tier >= 5; m.addColorStop(0, gold ? '#8a5a08' : '#4a566c'); m.addColorStop(.45, gold ? '#ffe58a' : '#c3d0e4'); m.addColorStop(1, gold ? '#a8700c' : '#56637a');
+    g.fillStyle = m; g.fill(); g.lineWidth = 1.1; g.strokeStyle = '#05070d'; g.stroke();
+    g.beginPath(); g.ellipse(0, 5, rx - 5, ry - 2.6, 0, 0, TAU); g.fillStyle = '#222b3d'; g.fill();
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + .5; g.fillStyle = col; g.globalAlpha = .65 + .35 * Math.sin(tm * 3 + i); g.beginPath(); g.arc(Math.cos(a) * (rx - 2.6), 5 + Math.sin(a) * (ry - 1.4), 1.5, 0, TAU); g.fill(); }
+    g.globalAlpha = 1;
+    if (tier >= 5) for (const s of [-1, 1]) {
+      const x = s * (rx - 1), wave = Math.sin(tm * 3 + s) * 2;
+      g.strokeStyle = '#05070d'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x, 7); g.lineTo(x, -22); g.stroke();
+      g.strokeStyle = '#ffe58a'; g.lineWidth = 1.3; g.stroke();
+      g.fillStyle = col; g.beginPath(); g.moveTo(x, -22); g.lineTo(x + s * 11, -19 + wave); g.lineTo(x + s * 8, -14 + wave); g.lineTo(x, -12); g.closePath(); g.fill(); g.strokeStyle = '#05070d'; g.lineWidth = .9; g.stroke();
+    }
+    g.restore();
+  }
+
+  window.QZ_ASCENSION_ART = { paint, live, aura, dais: plinth, keys: Object.keys(A) };
 })();

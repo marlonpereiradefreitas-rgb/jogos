@@ -134,3 +134,69 @@
 
   window.QZ_DINO_ART = { paint };
 })();
+
+/* feras da água e do ar: usam o mesmo espaço do T-Rex (+x é a frente, chão em 0,0) */
+(function () {
+  'use strict';
+  const TAU = Math.PI * 2, OUT = '#07080d', base = window.QZ_DINO_ART.paint;
+  const pick = (list, tier) => list[tier >= 5 ? 4 : tier >= 4 ? 3 : tier >= 3 ? 2 : tier >= 2 ? 1 : 0];
+  const WATER = [['#5aa9c9', '#f0735a'], ['#7f93a6', '#ffd36b'], ['#4f7fc4', '#ff5a5a'], ['#1c2436', '#9fe8ff'], ['#223a63', '#5dffc8']];
+  const AIR = [['#a9b4c2', '#ffd23f'], ['#6b5536', '#a6ff4d'], ['#9a6b2f', '#ffb020'], ['#2b2530', '#ff4d6d'], ['#c23b1e', '#ffe066']];
+  function tools(g) {
+    return {
+      shape(fn, fill, lw) { g.beginPath(); fn(); g.closePath(); g.fillStyle = fill; g.fill(); if (lw !== 0) { g.lineWidth = lw || 1.4; g.strokeStyle = OUT; g.stroke(); } },
+      dot(x, y, rx, ry, c, o) { g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fillStyle = c; g.fill(); if (o) { g.lineWidth = 1.2; g.strokeStyle = OUT; g.stroke(); } }
+    };
+  }
+  function shark(g, o, tier) {
+    const T = tools(g), t = o.t || 0, bite = Math.sin(Math.min(1, o.bite || 0) * Math.PI), sw = Math.sin(t * 5) * 5;
+    const [skin, glow] = o.paragon ? ['#3a2b14', '#ffd84a'] : pick(WATER, tier), k = .9 + Math.min(tier, 5) * .07;
+    // poça dimensional de onde a fera salta
+    T.dot(0, 0, 46 * k, 14 * k, 'rgba(12,60,110,.75)'); g.strokeStyle = 'rgba(150,230,255,.8)'; g.lineWidth = 1.6;
+    for (let i = 0; i < 3; i++) { const u = (t * .7 + i / 3) % 1; g.globalAlpha = 1 - u; g.beginPath(); g.ellipse(0, 0, 14 + u * 40 * k, 5 + u * 12 * k, 0, 0, TAU); g.stroke(); }
+    g.globalAlpha = 1;
+    g.save(); g.scale(k, k); g.translate(bite * 10, -20 - Math.sin(t * 3) * 3 - bite * 10); g.rotate(-.18 - bite * .2);
+    g.lineJoin = 'round';
+    T.shape(() => { g.moveTo(-26, -4); g.lineTo(-48, -20 + sw); g.lineTo(-40, -3 + sw * .4); g.lineTo(-48, 12 + sw); g.lineTo(-26, 6); }, skin);   // cauda
+    T.shape(() => { g.moveTo(-6, -16); g.quadraticCurveTo(-4, -38, -18, -42); g.quadraticCurveTo(-12, -26, -20, -12); }, skin);                    // barbatana
+    T.shape(() => { g.moveTo(-30, 0); g.quadraticCurveTo(-6, -28, 30, -14); g.lineTo(44, -6 - bite * 9); g.lineTo(20, 0); g.lineTo(38, 8 + bite * 11); g.quadraticCurveTo(-2, 22, -30, 4); }, skin);
+    T.shape(() => { g.moveTo(-22, 5); g.quadraticCurveTo(2, 20, 32, 9 + bite * 9); g.quadraticCurveTo(6, 8, -22, 5); }, '#e8eef2', 0);               // barriga
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i < 5; i++) { const x = 22 + i * 4.4; g.beginPath(); g.moveTo(x, -2 - i * bite * 1.4); g.lineTo(x + 2, 3 - i * bite); g.lineTo(x + 4, -3 - i * bite * 1.4); g.fill(); g.beginPath(); g.moveTo(x - 2, 2 + i * bite * 1.9); g.lineTo(x, -3 + i * bite * 1.9); g.lineTo(x + 2, 3 + i * bite * 1.9); g.fill(); }
+    T.shape(() => { g.moveTo(-2, 6); g.lineTo(-14, 24 - sw * .4); g.lineTo(8, 10); }, skin);
+    T.dot(22, -11, 4.6, 3.6, glow, true); T.dot(23.4, -11, 1.4, 2.6, OUT);
+    g.strokeStyle = OUT; g.lineWidth = 1.2; g.beginPath(); g.moveTo(15, -17); g.lineTo(29, -12); g.stroke();
+    for (let i = 0; i < Math.min(tier, 5); i++) T.shape(() => { const x = -22 + i * 9; g.moveTo(x, -13 - (i < 3 ? i : 4 - i) * 1.5); g.lineTo(x + 3, -24 - i % 2 * 4); g.lineTo(x + 8, -15); }, glow, 1);
+    g.restore();
+    for (let i = 0; i < 6; i++) { const u = (t * 1.6 + i / 6) % 1; T.dot(Math.sin(i * 7) * 30 * k, -u * 22, 2.2 * (1 - u) + .6, 2.2 * (1 - u) + .6, '#bfeaff'); }
+  }
+  function raptor(g, o, tier) {
+    const T = tools(g), t = o.t || 0, flap = Math.sin(t * (o.moving ? 13 : 6)), bite = Math.sin(Math.min(1, o.bite || 0) * Math.PI);
+    const [skin, glow] = o.paragon ? ['#6b4a0d', '#ffd84a'] : pick(AIR, tier), k = .9 + Math.min(tier, 5) * .08;
+    T.dot(0, 2, 24 * k, 7 * k, 'rgba(0,0,0,.28)');
+    g.save(); g.scale(k, k); g.translate(bite * 12, -44 - Math.sin(t * 3) * 4 + bite * 16); g.lineJoin = 'round';
+    const wing = (dir, col) => T.shape(() => {
+      g.moveTo(-2, -2); g.quadraticCurveTo(-14 * dir - 8, -30 * flap - 14, -40 * dir - 6, -30 * flap - 4);
+      for (let i = 5; i >= 1; i--) { const u = i / 5; g.lineTo(-40 * dir * u - 4, -30 * flap * u + 6 + (1 - u) * 4); g.lineTo(-34 * dir * u - 2, -24 * flap * u + 1); }
+      g.lineTo(6, 6);
+    }, col);
+    wing(-.55, '#1c1a22');
+    T.shape(() => { g.moveTo(-14, 2); g.lineTo(-36, 10); g.lineTo(-30, 16); g.lineTo(-12, 9); }, skin);
+    T.shape(() => { g.moveTo(-16, 2); g.quadraticCurveTo(-4, -14, 14, -10); g.quadraticCurveTo(20, 6, 2, 12); g.quadraticCurveTo(-12, 12, -16, 2); }, skin);
+    T.dot(16, -14, 9, 8.4, tier >= 2 ? '#f4f1ea' : skin, true);
+    T.shape(() => { g.moveTo(22, -17); g.quadraticCurveTo(36, -15, 33, -5); g.lineTo(29, -11); g.lineTo(21, -10); }, '#ffc02e');
+    T.dot(19, -16, 2.8, 2.4, glow, true); T.dot(19.8, -16, 1, 1.4, OUT);
+    g.strokeStyle = OUT; g.lineWidth = 1.6; g.beginPath(); g.moveTo(13, -21); g.lineTo(23, -18); g.stroke();
+    wing(1, skin);
+    g.strokeStyle = '#ffc02e'; g.lineWidth = 2.4;
+    for (const x of [-4, 6]) { g.beginPath(); g.moveTo(x, 10); g.lineTo(x + bite * 10, 18 + bite * 6); g.lineTo(x + 5 + bite * 10, 20 + bite * 6); g.moveTo(x + bite * 10, 18 + bite * 6); g.lineTo(x - 2 + bite * 10, 22 + bite * 6); g.stroke(); }
+    for (let i = 0; i < Math.max(0, tier - 1); i++) T.shape(() => { const x = 10 - i * 5; g.moveTo(x, -20); g.lineTo(x - 9, -30 - i * 2); g.lineTo(x - 3, -18); }, glow, 1);
+    g.restore();
+  }
+  window.QZ_DINO_ART.paint = function (g, o) {
+    const tier = o.paragon ? 5 : (o.tier || 0);
+    if (o.beast === 1) { g.save(); shark(g, o, tier); g.restore(); }
+    else if (o.beast === 2) { g.save(); raptor(g, o, tier); g.restore(); }
+    else base(g, o);
+  };
+})();
