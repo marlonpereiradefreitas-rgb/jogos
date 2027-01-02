@@ -610,7 +610,7 @@ TOWERS.nanomed = Object.assign({}, TOWERS.engineer, {name:'Estação Nano-Médic
 // Novas Torres e Habilidades Estilo Bloons TD 6:
 TOWERS.dartgun = Object.assign({}, TOWERS.gunner, {name:'Metralhadora Direcional',cost:340,kind:'dartgun',dtype:'Direcional',prio:'first',detectCamo:true,canAir:true,short:'Mira travada em um ponto fixo do mapa, disparando apenas nessa linha até você mudá-la.',base:{dmg:13,rate:5.6,range:280,pspeed:780,pierce:2,armorPen:.12,spread:.05},ups:TOWERS.gunner.ups});
 let DINO_COST=260;   // 520 em partidas salvas antes das regras 5
-TOWERS.dino = Object.assign({}, TOWERS.antitank, {name:'Domador de Feras',cost:260,kind:'summoner',dtype:'Invocação',prio:'strong',short:'Sozinho atira dardos; a primeira melhoria traz uma fera de terra, água ou ar.',base:{dmg:32,rate:.95,range:165,pspeed:560,pierce:2,dinoDmg:96,stun:.45,armorPen:.35},ups:TOWERS.antitank.ups});
+TOWERS.dino = Object.assign({}, TOWERS.antitank, {name:'Domadora de Feras',cost:260,kind:'summoner',dtype:'Invocação',prio:'strong',short:'Sozinha dispara sua lança; a primeira melhoria traz uma fera de terra, água ou ar.',base:{dmg:32,rate:.95,range:165,pspeed:560,pierce:2,dinoDmg:96,stun:.45,armorPen:.35},ups:TOWERS.antitank.ups});
 Object.defineProperty(TOWERS.dino,'cost',{get:()=>DINO_COST,enumerable:true});
 TOWERS.minefactory = Object.assign({}, TOWERS.mortar, {name:'Usina de Minas',cost:430,kind:'minefactory',dtype:'Explosivo/Stun',prio:'first',detectCamo:true,short:'Lança minas terrestres acumuláveis na pista que explodem e atordoam hordas e chefes.',base:{dmg:92,rate:.62,range:150,splash:54,stun:.75,maxStacks:4,armorPen:.35},ups:TOWERS.mortar.ups});
 TOWERS.portal = Object.assign({}, TOWERS.engineer, {name:'Torre de Portal Tático',cost:580,kind:'portal',dtype:'Dimensional',prio:'first',role:'support',detectCamo:true,canAir:true,short:'Dispara pulsos dimensionais. Habilidade abre portal que recua os zumbis na pista.',base:{dmg:26,rate:1.45,range:165,pspeed:820,pierce:2,warpBack:190,slow:.24,slowT:1.4,auraRange:.08},ups:TOWERS.engineer.ups});
@@ -751,7 +751,7 @@ for (const [key,d] of Object.entries(TOWERS)) {
 function beastOf(t){if(t.key!=='dino')return 0;if(G.rules>=5&&!t.tier&&!t.paragon)return -1;const p=t.dominantPath;return p>0?p:0;}
 const WATER=window.QZ_WATER;
 const beastRange=t=>t.s.range*(1+(t._auraRange||0))*1.22;
-// água ao alcance do domador (a fera da água só existe onde há água)
+// água ao alcance da domadora (a fera da água só existe onde há água)
 const waterFor=t=>WATER?WATER.nearest(activeMap,MAPS[activeMap],t.x,t.y,beastRange(t)):null;
 const UP_LABEL={dmg:'dano',rate:'cadência',range:'alcance',pierce:'perfuração',splash:'raio de explosão',armorPen:'penetração de armadura',bigMult:'dano contra pesados',crit:'chance de crítico',critMult:'multiplicador de crítico',pspeed:'velocidade do projétil',burnDps:'dano de queimadura',burnT:'duração da queimadura',chain:'saltos',chainR:'alcance do salto',slow:'lentidão',slowT:'duração da lentidão',stun:'atordoamento (s)',poisonDps:'veneno por segundo',poisonT:'duração do veneno',spreadR:'raio de contágio',auraDmg:'bônus de dano na aura',auraRate:'bônus de cadência na aura',auraRange:'bônus de alcance na aura',income:'moedas por ciclo',vuln:'vulnerabilidade nos zumbis',healBase:'reparo da base por onda',dinoDmg:'dano da fera',allyHp:'vida dos aliados',maxStacks:'acúmulo de minas',warpBack:'recuo dimensional'};
 const _pc=v=>Math.round(v*100)+'%';
@@ -4152,7 +4152,7 @@ function drawDinoCompanion(t){
   const dn=t._dino, beast=beastOf(t);
   if(!dn||!window.QZ_DINO_ART||beast<0)return;
   const tr=t.paragon?6:(t.tier||0);
-  const sc=(t.paragon?1.18:.78+Math.min(5,tr)*.06);
+  const sc=(t.paragon?.9:.98+Math.min(5,tr)*.07);
   ctx.save();
   if(G.selected===t){
     ctx.strokeStyle='rgba(52,211,153,.65)';ctx.lineWidth=1.6;ctx.setLineDash([5,4]);
@@ -4796,10 +4796,10 @@ function getTowerPortrait(t){
     }
   }
   const hasCompanion=(key==='dino'||key==='minefactory');
-  ctx.save();ctx.translate(hasCompanion?38:60,64);const pz=(pg?.82:1.2)/towerZoom();ctx.scale(pz,pz);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
+  ctx.save();ctx.translate(hasCompanion?(pg?30:36):60,pg?68:66);const pz=(pg?.62:.84)/towerZoom();ctx.scale(pz,pz);drawTowerSprite(key,0,0,.6,0,lv,sp,0.8,key==='dino'?(tr>=1?0.85:0.35):0,pi,tr,pg);ctx.restore();
   // No Domador Jurássico, o T-Rex aparece ao lado da torre dentro do retrato
   if(key==='dino'&&(tr>0||pg)&&window.QZ_DINO_ART){
-    ctx.save();ctx.translate(84,66);ctx.scale(.72,.72);ctx.imageSmoothingEnabled=true;
+    ctx.save();ctx.translate(pg?86:88,70);ctx.scale(pg?.38:.56,pg?.38:.56);ctx.imageSmoothingEnabled=true;
     window.QZ_DINO_ART.paint(ctx,{beast:pi>0?pi:0,t:.8,tier:tr,paragon:!!pg,bite:.25});
     ctx.restore();
   } else if(key==='minefactory'){
@@ -4989,7 +4989,7 @@ function upgradeTower(t,choice,pathIndex,remote){
   let entry=Number.isInteger(pathIndex)?available.find(x=>x.path===pathIndex):available[0];
   if(!entry)return false;
   const path=entry.path, up=entry.up;
-  if(t.key==='dino'&&path===1&&G.rules>=5&&!waterFor(t)){if(!isRemote){toast('A fera da água precisa de um lago ao alcance do domador','bad');Snd.play('err');}return false;}
+  if(t.key==='dino'&&path===1&&G.rules>=5&&!waterFor(t)){if(!isRemote){toast('A fera da água precisa de um lago ao alcance da domadora','bad');Snd.play('err');}return false;}
   if(up.choices){
     const u=up.choices[choice];
     if(!u)return false;

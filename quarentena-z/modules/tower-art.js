@@ -13,7 +13,7 @@
   const OUT = '#141b26';     // contorno
   // no celular, menos ângulos: cada ângulo novo é uma imagem a mais para gerar no meio da partida
   const ANG_STEPS = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 12 : 36;
-  const BOX = { w: 112, h: 124, ox: 56, oy: 86 }; // área do sprite em unidades do jogo
+  const BOX = { w: 116, h: 138, ox: 58, oy: 100 }; // área do sprite em unidades do jogo
   const cache = new Map();
   const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const MAX_CACHE = TOUCH ? 150 : 420;   // cada imagem ocupa memória de vídeo: no celular, menos
@@ -959,6 +959,8 @@
       c = makeCanvas(Math.round(BIG.w * spriteScale), Math.round(BIG.h * spriteScale));
       const sg = c.getContext('2d');
       sg.setTransform(spriteScale, 0, 0, spriteScale, BIG.ox * spriteScale, BIG.oy * spriteScale);
+      if (o.key === 'dino' && window.QZ_FORGE) window.QZ_FORGE.queen(sg, { ang: step / ANG_STEPS * TAU, rec: kick * .4 });
+      else {
       if (window.QZ_THEMES) window.QZ_THEMES.backdrop(sg, o.key, 5, true);
       A.paint(sg, o.key, col, hg => {
         const S = pen(hg, step / ANG_STEPS * TAU);
@@ -966,13 +968,14 @@
         def.draw(S, { rc: kick * 2.2, rec: kick * .4, lvl: 4, tier: 5, ac: '#ffd23f', band: '#ffd23f', neon: col });
         hg.restore();
       });
+      }
       if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
       cache.set(key, c);
       lastByBase.set(base, c);
     }
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
     g.drawImage(c, -BIG.ox, -BIG.oy, BIG.w, BIG.h); g.imageSmoothingEnabled = sm;
-    g.save(); A.live(g, o.key, col, o.tm || 0); g.restore();
+    if (o.key !== 'dino') { g.save(); A.live(g, o.key, col, o.tm || 0); g.restore(); }
   }
 
   function draw(g, o) {
@@ -987,13 +990,16 @@
     const step = def.static ? 0 : ((Math.round((o.ang || 0) / TAU * ANG_STEPS) % ANG_STEPS) + ANG_STEPS) % ANG_STEPS;
     const kick = rec > .55 ? 2 : rec > .2 ? 1 : 0;
     const k = o.key + '|' + step + '|' + kick + '|' + lvl + '|' + o.spec + '|' + tier + '|' + o.ac + '|' + (o.paragon ? 1 : 0) + '|' + paths.join('');
+    const F = window.QZ_FORGE, tamer = F && o.key === 'dino', lift = F && !tamer && o.key !== 'drone' ? F.height(tier) : 0;
     const img = sprite(k, sg => {
       drawBase(sg, norm);
       drawCrown(sg, norm);
       const ang = step / ANG_STEPS * TAU;
       const S = pen(sg, ang);
       const scale = o.paragon ? 1.16 : tier >= 4 ? 1.08 : 1;
-      sg.save(); sg.translate(0, -2); sg.scale(scale, scale);
+      if (tamer) { F.tamer(sg, { tier, col: dom >= 0 ? PATH_NEON[dom] : neonCol, ang, rec: kick * .4 }); gloss(sg); drawPips(sg, norm); return; }
+      if (lift) F.body(sg, o.key, tier);
+      sg.save(); sg.translate(0, -2 - lift); sg.scale(scale, scale);
       const c = { rc: kick * 2.2, rec: kick * .4, lvl, tier, ac: o.ac, band: o.band, neon: neonCol };
       const mod = i => { const n = Math.min(5, paths[i] || 0); if (n > 0 && def.mods) MODS[def.mods[i]](S, n, PATH_NEON[i]); };
       // peças traseiras/laterais mais distantes vão atrás do corpo; as próximas, na frente
@@ -1009,8 +1015,8 @@
     }, o.key + '|' + lvl + '|' + o.spec + '|' + tier + '|' + paths.join(''));
     blit(g, img);
     const ang = def.static ? 0 : step / ANG_STEPS * TAU;
-    g.save(); g.translate(0, -2);
-    live(g, norm, o.key === 'drone' ? (o.ang || 0) : ang);
+    g.save(); g.translate(0, -2 - lift);
+    if (!tamer) live(g, norm, o.key === 'drone' ? (o.ang || 0) : ang);
     // evoluções altas: faíscas de energia orbitando na cor de cada linha
     for (let i = 0; i < 3; i++) {
       const n = paths[i] || 0;
@@ -1022,7 +1028,7 @@
         g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 1.2, 0, TAU); g.fill();
       }
     }
-    if (rec > .25 && def.muzzle && o.key !== 'flame') {
+    if (rec > .25 && def.muzzle && o.key !== 'flame' && !tamer) {
       const S = pen(g, ang), p = S.P(def.muzzle[0], o.key === 'sniper' || o.key === 'shotgun' ? 1.4 : 0, def.muzzle[1]);
       const fr = (rec - .2) * 7;
       const cold = ['railgun', 'radar', 'engineer', 'drone', 'portal'].includes(o.key);

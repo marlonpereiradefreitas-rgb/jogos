@@ -51,6 +51,8 @@
       K.poly([[x - 3, y + 2], [x - 1, y - h], [x + 4, y + 1]], n >= 4 || asc ? K.lg(x, y, x, y - h, [dark, glow]) : K.lg(x, y, x, y - h, [dark, mix(skin, .3)]), 1);
     }
     leg(-14, walk, skin);
+    for (let i = 0; i < 34; i++) { const x = -26 + (i * 13) % 46, y = -45 + (i * 7) % 22; K.oval(x, y, 1.5, 1.1, i % 3 ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.2)'); }
+    K.curve(() => { g.moveTo(-18, -30); g.quadraticCurveTo(-8, -40, 2, -34); g.quadraticCurveTo(10, -30, 14, -38); }, 1.6, 'rgba(0,0,0,.28)');
     // couraça de guerra
     if (n >= 3) { const metal = asc || n >= 5 ? ['#7a5408', '#ffe58a', '#8a600c'] : ['#3a4254', '#c6d0e0', '#454f63'];
       K.blob(() => { g.moveTo(-6, -49); g.quadraticCurveTo(10, -50, 16, -46); g.lineTo(10, -34); g.quadraticCurveTo(0, -30, -8, -36); }, K.lg(-8, -50, 16, -30, metal), 1.4);
@@ -201,10 +203,143 @@
     g.restore();
   }
 
+  /* ==================== ASCENSÕES: as três feras do fim do mundo ==================== */
+  const pulse = t => .5 + .5 * Math.sin(t * 5);
+  function smoke(g, t, n, r, y, col) {
+    for (let i = 0; i < n; i++) { const u = (t * .45 + i * .173) % 1, x = Math.sin(i * 2.6) * r + Math.sin(t + i) * 4; g.globalAlpha = (1 - u) * .5; g.fillStyle = i % 4 ? '#100208' : col; g.beginPath(); g.arc(x, y - u * 44, 4 + u * 11, 0, TAU); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  function burn(g, x, y, r, col) {
+    const gr = g.createRadialGradient(x, y, 0, x, y, r * 4.5); gr.addColorStop(0, col); gr.addColorStop(1, col + '00');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 4.5, 0, TAU); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(x - r * 5, y - r * 2.4); g.quadraticCurveTo(x - r, y - r, x + r * 1.5, y); g.quadraticCurveTo(x - r, y + r, x - r * 5, y - r * 2.4); g.fill();
+    g.fillStyle = '#fff6d0'; g.beginPath(); g.ellipse(x, y, r * .8, r * .45, -.3, 0, TAU); g.fill();
+  }
+  function fangs(K, x0, y0, x1, y1, n, h) { for (let i = 0; i < n; i++) { const u = i / n, w = (x1 - x0) / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, len = h * (i % 3 === 1 ? 1.5 : 1); K.poly([[x, y], [x + w * .45, y + len], [x + w, y + (y1 - y0) / n]], '#fff1d6', .8); } }
+
+  /* o Tirano do Abismo: couraça de obsidiana rachada em lava, máscara de osso, coroa de chifres */
+  function abyssRex(g, o) {
+    const K = kit(g), t = o.t || 0, bite = Math.sin(Math.min(1, o.bite || 0) * Math.PI), roar = o.roar > 0 ? 1 : 0, gape = Math.max(bite, roar, .3 + .08 * Math.sin(t * 2.2));
+    const walk = o.moving ? Math.sin((o.walk || 0) * .5) : 0, br = Math.sin(t * 2) * 1.4, sway = Math.sin(t * 1.8) * 4, lava = '#ff3a12', hot = '#ffb020';
+    const ground = g.createRadialGradient(0, 0, 4, 0, 0, 60); ground.addColorStop(0, 'rgba(255,50,10,.55)'); ground.addColorStop(1, 'rgba(255,50,10,0)');
+    g.fillStyle = ground; g.beginPath(); g.ellipse(0, 1, 60, 17, 0, 0, TAU); g.fill();
+    for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + .3; K.curve(() => { g.moveTo(0, 1); g.lineTo(Math.cos(a) * 22, 1 + Math.sin(a) * 7); g.lineTo(Math.cos(a + .18) * 44, 1 + Math.sin(a + .18) * 13); }, 1.4, 'rgba(255,90,20,' + (.4 + .4 * pulse(t + i)) + ')'); }
+    smoke(g, t, 12, 36, -10, '#5a0a00');
+    g.lineJoin = 'round';
+    const leg = (x, ph, col) => {
+      const lift = Math.max(0, ph) * 7, fx = x + ph * 10;
+      K.blob(() => { g.moveTo(x - 13, -36); g.bezierCurveTo(x - 22, -18, x - 6, -14, fx - 9, -10 - lift); g.lineTo(fx - 5, -3 - lift); g.lineTo(fx + 13, -3 - lift); g.lineTo(fx + 16, 2 - lift); g.lineTo(fx - 10, 2 - lift); g.lineTo(fx - 13, -9 - lift); g.bezierCurveTo(x + 3, -20, x + 18, -26, x + 10, -42); }, col, 2);
+      for (const d of [0, 6, 12]) K.poly([[fx + d, -2 - lift], [fx + d + 8, 4 - lift], [fx + d - 1, 2.4 - lift]], '#e8dcc0', 1);
+    };
+    leg(4, -walk, '#160a0e');
+    K.blob(() => { g.moveTo(-80, -62 + sway); g.bezierCurveTo(-52, -50 + sway * .5, -36, -80 - br, -2, -76 - br); g.bezierCurveTo(22, -76, 24, -90, 36, -94); g.lineTo(52, -72); g.bezierCurveTo(42, -58, 40, -44, 24, -32); g.bezierCurveTo(6, -20, -22, -22, -32, -36); g.bezierCurveTo(-48, -40, -62, -48 + sway * .6, -80, -62 + sway); }, K.lg(0, -88, 0, -20, ['#4a2c34', '#231017', '#0b0306']), 2.4);
+    for (const s of [[[-52, -53], [-40, -58], [-34, -50], [-22, -54]], [[-24, -68], [-14, -58], [-18, -48], [-8, -40]], [[-4, -70], [4, -60], [0, -50], [12, -40], [10, -30]], [[16, -66], [24, -58], [20, -48], [30, -42]]]) {
+      const p = () => s.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0], q[1]));
+      K.curve(p, 4, 'rgba(255,60,10,' + (.25 + .2 * pulse(t + s[0][0])) + ')'); K.curve(p, 1.4, hot);
+    }
+    for (let i = 0; i < 11; i++) { const x = -62 + i * 9, y = [-54, -55, -60, -68, -73, -76, -77, -76, -78, -86, -91][i] + (i < 2 ? sway * .7 : 0), hh = 10 + Math.sin(i / 10 * Math.PI) * 20 + (i % 2) * 5; K.poly([[x - 5, y + 4], [x - 7, y - hh], [x + 6, y + 2]], K.lg(x, y, x - 6, y - hh, ['#1a080c', '#5a1a12', hot]), 1.5); }
+    leg(-22, walk, '#2c151c');
+    for (let i = 0; i < 5; i++) K.curve(() => { g.moveTo(-6 + i * 7, -54 - i * 2); g.quadraticCurveTo(2 + i * 7, -40, -8 + i * 7.6, -28 - i * 2); }, 2.6, '#d8cbb0');
+    for (const dx of [6, 0]) { K.blob(() => { g.moveTo(26 + dx, -54); g.quadraticCurveTo(46 + dx, -50, 50 + dx, -34); g.lineTo(43 + dx, -32); g.quadraticCurveTo(38 + dx, -42, 24 + dx, -42); }, dx ? '#14080c' : '#2c151c', 1.6); for (const d of [0, 4]) K.poly([[47 + dx + d, -34], [56 + dx + d, -28], [46 + dx + d, -30]], '#e8dcc0', .9); }
+    g.save(); g.translate(40 + bite * 11, -86 + br - roar * 6); g.rotate(-roar * .24 + bite * .14);
+    g.save(); g.rotate(gape * .55);
+    K.blob(() => { g.moveTo(-9, 6); g.lineTo(40, 9); g.quadraticCurveTo(45, 15, 33, 20); g.lineTo(9, 22); g.quadraticCurveTo(-9, 21, -12, 9); }, K.lg(0, 5, 0, 23, ['#3a1c24', '#0e0306']), 2);
+    fangs(K, 8, 9, 40, 9, 8, -8);
+    g.restore();
+    if (gape > .2) { const m = g.createRadialGradient(4, 10, 2, 10, 10, 34); m.addColorStop(0, '#fff0a0'); m.addColorStop(.3, '#ff6a10'); m.addColorStop(1, '#3a0400'); K.blob(() => { g.moveTo(-6, 4); g.lineTo(41, 4); g.lineTo(34 * Math.cos(gape * .55), 34 * Math.sin(gape * .55) + 9); }, m, 0); }
+    K.blob(() => { g.moveTo(-15, -3); g.bezierCurveTo(-15, -23, 3, -26, 13, -20); g.quadraticCurveTo(22, -14, 38, -14); g.quadraticCurveTo(50, -12, 49, 2); g.lineTo(43, 7); g.lineTo(0, 8); g.quadraticCurveTo(-15, 9, -15, -3); }, K.lg(0, -26, 0, 9, ['#5a343c', '#231017']), 2.2);
+    K.blob(() => { g.moveTo(0, -20); g.quadraticCurveTo(16, -20, 24, -13); g.lineTo(44, -11); g.quadraticCurveTo(49, -8, 47, -2); g.lineTo(34, -3); g.lineTo(28, 2); g.lineTo(20, -4); g.lineTo(8, -2); g.quadraticCurveTo(-2, -8, 0, -20); }, K.lg(0, -20, 30, 2, ['#f4ead0', '#a8977a']), 1.5);
+    fangs(K, 6, 6, 45, 6, 9, 10);
+    K.oval(42, -8, 2.4, 1.8, OUT);
+    K.blob(() => { g.moveTo(4, -14); g.quadraticCurveTo(12, -17, 20, -9); g.quadraticCurveTo(10, -6, 4, -14); }, '#14040a', 1);
+    burn(g, 12, -11, 2.6, '#ff1a1a');
+    for (const [x, y, lx, ly] of [[-8, -15, -28, -34], [-1, -21, -14, -48], [8, -21, 6, -46], [17, -17, 24, -34]]) K.blob(() => { g.moveTo(x - 4, y); g.quadraticCurveTo((x + lx) / 2 - 7, (y + ly) / 2, lx, ly); g.quadraticCurveTo((x + lx) / 2 + 3, (y + ly) / 2 + 2, x + 5, y - 1); }, K.lg(x, y, lx, ly, ['#0e0306', '#6a4a3a', '#f4ead0']), 1.4);
+    for (let i = 0; i < 3; i++) K.curve(() => { const x = 18 + i * 9; g.moveTo(x, 8); g.quadraticCurveTo(x + 2, 14 + pulse(t + i) * 8, x, 17 + pulse(t + i) * 10); }, 1.6, 'rgba(255,120,30,.85)');
+    g.restore();
+    if (roar) for (let i = 0; i < 3; i++) K.curve(() => g.arc(96, -84, 10 + i * 10, -.75, .75), 3, lava);
+    for (let i = 0; i < 10; i++) { const u = (t * .8 + i * .107) % 1; g.globalAlpha = 1 - u; K.oval(-50 + i * 11 + Math.sin(t * 3 + i) * 4, -20 - u * 72, 1.8 * (1 - u) + .5, 1.8 * (1 - u) + .5, i % 2 ? hot : lava); } g.globalAlpha = 1;
+  }
+
+  /* o Leviatã: megalodonte negro com mandíbula de osso, seis olhos e tentáculos */
+  function leviathan(g, o) {
+    const K = kit(g), t = o.t || 0, bite = Math.sin(Math.min(1, o.bite || 0) * Math.PI), gape = Math.max(bite, .38 + .08 * Math.sin(t * 2.6)), sw = Math.sin(t * 4) * 7, red = '#ff2448';
+    const pool = g.createRadialGradient(0, 0, 6, 0, 0, 74); pool.addColorStop(0, 'rgba(60,0,20,.9)'); pool.addColorStop(.7, 'rgba(20,0,30,.6)'); pool.addColorStop(1, 'rgba(10,0,20,0)');
+    g.fillStyle = pool; g.beginPath(); g.ellipse(0, 2, 74, 23, 0, 0, TAU); g.fill();
+    for (let i = 0; i < 3; i++) { const u = (t * .55 + i / 3) % 1; g.globalAlpha = 1 - u; K.curve(() => g.ellipse(0, 2, 30 + u * 46, 9 + u * 14, 0, 0, TAU), 1.8, '#ff5a78'); } g.globalAlpha = 1;
+    for (const [bx, dir, ph] of [[-52, -1, 0], [50, 1, 2], [-20, -1, 4]]) {
+      const path = () => { g.moveTo(bx, 3); g.bezierCurveTo(bx + dir * 16, -14, bx + dir * (2 + Math.sin(t * 2 + ph) * 12), -30, bx + dir * (18 + Math.sin(t * 2.4 + ph) * 8), -44); };
+      K.curve(path, 9, OUT); K.curve(path, 6.4, '#2a0c24'); K.curve(path, 1.4, red);
+    }
+    g.save(); g.lineJoin = 'round'; g.translate(bite * 12, -34 - Math.sin(t * 2.2) * 3 - bite * 18); g.rotate(-.12 - bite * .22);
+    const L = 132, H = 62;
+    K.blob(() => { g.moveTo(-L * .4, -H * .12); g.quadraticCurveTo(-L * .6, -H * .4, -L * .72, -H * 1.05 + sw); g.lineTo(-L * .6, -H * .35 + sw * .6); g.lineTo(-L * .66, -H * .1 + sw * .5); g.lineTo(-L * .56, sw * .4); g.quadraticCurveTo(-L * .62, H * .45 + sw * .6, -L * .7, H * .8 + sw); g.quadraticCurveTo(-L * .54, H * .35, -L * .4, H * .14); }, K.lg(-L * .72, 0, -L * .4, 0, ['#5a0a20', '#160612']), 2.2);
+    g.save(); g.rotate(gape * .4);
+    K.blob(() => { g.moveTo(-L * .12, H * .36); g.quadraticCurveTo(L * .2, H * .72, L * .48, H * .3); g.lineTo(L * .36, H * .22); g.lineTo(0, H * .18); }, K.lg(0, H * .2, 0, H * .65, ['#e8dcc4', '#6a5a50']), 2);
+    fangs(K, L * .08, H * .22, L * .46, H * .28, 9, -12);
+    g.restore();
+    const m = g.createRadialGradient(L * .1, H * .16, 2, L * .16, H * .2, L * .36); m.addColorStop(0, '#ffb0a0'); m.addColorStop(.3, '#c0102a'); m.addColorStop(1, '#1a0008');
+    K.blob(() => { g.moveTo(L * .02, H * .04); g.lineTo(L * .5, -H * .08); g.lineTo(L * .42, H * .2 + gape * H * .5); }, m, 0);
+    K.blob(() => { g.moveTo(-L * .45, -H * .1); g.bezierCurveTo(-L * .24, -H * .78, L * .18, -H * .9, L * .54, -H * .12); g.lineTo(L * .44, H * .06); g.lineTo(L * .06, H * .14); g.bezierCurveTo(L * .02, H * .5, -L * .24, H * .54, -L * .45, H * .13); }, K.lg(0, -H * .75, 0, H * .5, ['#3a2440', '#140a1c', '#05020a']), 2.4);
+    K.blob(() => { g.moveTo(L * .12, -H * .54); g.quadraticCurveTo(L * .38, -H * .5, L * .54, -H * .12); g.lineTo(L * .4, -H * .08); g.lineTo(L * .34, -H * .2); g.lineTo(L * .24, -H * .14); g.lineTo(L * .1, -H * .3); }, K.lg(L * .1, -H * .5, L * .5, -H * .1, ['#f4ead0', '#8a7a68']), 1.6);
+    for (let i = 0; i < 5; i++) K.curve(() => { g.moveTo(-L * (.02 + i * .07), -H * .34); g.quadraticCurveTo(-L * (-.02 + i * .07), -H * .05, -L * (.06 + i * .07), H * .22); }, 2.4, '#c9bca0');
+    for (let i = 0; i < 4; i++) K.curve(() => { g.moveTo(-L * (.05 + i * .075), -H * .26); g.lineTo(-L * (.085 + i * .075), H * .08); }, 1.6, 'rgba(255,36,72,' + (.35 + .6 * pulse(t + i)) + ')');
+    fangs(K, L * .14, H * .09, L * .48, -H * .03, 10, 12);
+    for (const [x, y, r] of [[.3, -.3, 2.8], [.38, -.25, 2], [.23, -.37, 1.7]]) burn(g, L * x, H * y, r, red);
+    for (let i = 0; i < 9; i++) { const x = -L * .36 + i * L * .074, y = -H * (.36 + Math.sin((i + 1) / 10 * Math.PI) * .3), hh = 12 + Math.sin((i + 1) / 10 * Math.PI) * 20; K.poly([[x - 5, y + 4], [x - 10 - (i === 4 ? 8 : 0), y - hh - (i === 4 ? 20 : 0)], [x + 7, y + 1]], K.lg(x, y, x - 10, y - hh, ['#14081a', '#6a0a2a', '#ff5a78']), 1.6); }
+    K.blob(() => { g.moveTo(-L * .02, H * .14); g.lineTo(-L * .24, H * .68); g.lineTo(-L * .08, H * .48); g.lineTo(-L * .04, H * .62); g.lineTo(L * .16, H * .24); }, K.lg(0, H * .1, -L * .2, H * .7, ['#241430', '#5a0a20']), 2);
+    g.restore();
+    for (let i = 0; i < 16; i++) { const u = (t * 1.3 + i / 16) % 1; K.oval(Math.sin(i * 7.3) * 56 * (.5 + u * .5), -u * 30 + u * u * 24, 3.4 * (1 - u) + .6, 3.4 * (1 - u) + .6, i % 3 ? '#e8f4ff' : '#ff8aa0'); }
+  }
+
+  /* a Ceifadora dos Céus: fênix morta, ossos e fogo violeta, envergadura enorme */
+  function doomBird(g, o) {
+    const K = kit(g), t = o.t || 0, bite = Math.sin(Math.min(1, o.bite || 0) * Math.PI), f = Math.sin(t * (o.moving ? 8 : 4.4)) * .6 + .38, fire = '#b43cff', hot = '#f0b8ff';
+    K.oval(0, 2, 44, 11, 'rgba(30,0,50,.5)');
+    g.save(); g.translate(bite * 18, -72 - Math.sin(t * 2.4) * 4 + bite * 30); g.lineJoin = 'round';
+    for (let i = 0; i < 20; i++) { const u = (t * .8 + i / 20) % 1; g.globalAlpha = (1 - u) * .8; K.oval(-24 - u * 58, Math.sin(i * 2.7 + t * 4) * (8 + u * 18) + 8, 8 * (1 - u) + 1, 8 * (1 - u) + 1, i % 3 ? fire : hot); } g.globalAlpha = 1;
+    const wing = (s, dim) => {
+      g.save(); g.scale(s, 1);
+      const tx = -86, ty = -f * 48 - 22;
+      for (let i = 8; i >= 0; i--) {
+        const u = (i + 1) / 9, bx = -8 - 70 * u, by = -6 - f * 32 * u - 12 * u, len = 30 + (i % 2) * 9;
+        K.blob(() => { g.moveTo(bx + 7, by - 4); g.quadraticCurveTo(bx - 12 - u * 10, by + len * .4, bx - 10 - u * 22, by + len - f * 14 * u); g.lineTo(bx - 2, by + len * .5); g.lineTo(bx - 1, by + len * .75); g.quadraticCurveTo(bx + 8, by + len * .3, bx + 11, by + 2); }, K.lg(bx, by, bx - 12, by + len, dim ? ['#160822', '#4a1470'] : ['#1c0a2a', '#6a1ca8', hot]), 1.2);
+      }
+      K.blob(() => { g.moveTo(3, -8); g.quadraticCurveTo(tx * .35, ty - 30, tx, ty); g.quadraticCurveTo(tx * .6, ty * .45 + 2, 8, 10); }, K.lg(0, -14, tx, ty, ['#2a1438', '#12061c', '#3a0a5a']), 2);
+      const bone = () => { g.moveTo(2, -8); g.quadraticCurveTo(tx * .35, ty - 24, tx, ty); };
+      K.curve(bone, 4.6, OUT); K.curve(bone, 2.8, '#d8cbb0');
+      for (const u of [.38, .66]) K.curve(() => { g.moveTo(tx * u, (ty - 24) * u * 1.15); g.lineTo(tx * u - 10, (ty - 24) * u + 26); }, 1.8, '#a898b0');
+      K.poly([[tx, ty], [tx - 14, ty - 12], [tx - 4, ty + 4]], '#f4ead0', 1.2);
+      g.restore();
+    };
+    wing(-.7, true);
+    for (const dy of [-12, -2, 9, 19]) K.blob(() => { g.moveTo(-14, 2); g.quadraticCurveTo(-34, dy - 4, -66 - Math.abs(dy), dy + 6 + Math.sin(t * 4 + dy) * 5); g.quadraticCurveTo(-34, dy + 10, -10, 12); }, K.lg(-10, 0, -76, dy, ['#1c0a2a', '#6a1ca8', hot]), 1.2);
+    K.blob(() => { g.moveTo(-22, 5); g.bezierCurveTo(-14, -18, 16, -22, 26, -12); g.bezierCurveTo(32, 6, 15, 22, -2, 20); g.quadraticCurveTo(-18, 18, -22, 5); }, K.lg(0, -22, 0, 20, ['#3a2048', '#160a22', '#06020a']), 2);
+    for (let i = 0; i < 5; i++) K.curve(() => { g.moveTo(-6 + i * 6, -10 + i); g.quadraticCurveTo(6 + i * 5, 4, -4 + i * 5.4, 15 - i); }, 2.4, '#d8cbb0');
+    burn(g, 4, 2, 2.4 + pulse(t), fire);
+    g.save(); g.translate(28 + bite * 5, -20 + bite * 3);
+    const neck = () => { g.moveTo(-14, 10); g.quadraticCurveTo(-4, -4, 2, 0); };
+    K.curve(neck, 10, OUT); K.curve(neck, 7, '#241230');
+    for (const [lx, ly] of [[-26, -18], [-18, -30], [-4, -36], [10, -30]]) K.blob(() => { g.moveTo(-5, -8); g.quadraticCurveTo(lx * .5 - 4, ly * .7, lx, ly + Math.sin(t * 5 + lx) * 2); g.quadraticCurveTo(lx * .3 + 5, ly * .4, 6, -11); }, K.lg(0, -8, lx, ly, ['#1c0a2a', fire, hot]), 1.2);
+    K.blob(() => g.arc(3, -2, 11, 0, TAU), K.lg(-6, -13, 14, 9, ['#f4ead0', '#8a7a88']), 2);
+    K.blob(() => { g.moveTo(11, -9); g.quadraticCurveTo(34, -10, 32, 13); g.quadraticCurveTo(26, 2, 11, 3); }, K.lg(10, -8, 32, 10, ['#d8cbb0', '#3a2a30']), 1.8);
+    K.blob(() => { g.moveTo(11, 4); g.lineTo(24, 7 + bite * 7); g.lineTo(9, 10 + bite * 4); }, '#4a3a40', 1.4);
+    K.oval(5.5, -3, 4.4, 3.8, OUT); burn(g, 6, -3, 2, '#e040ff');
+    g.restore();
+    wing(1, false);
+    for (const x of [-4, 10]) {
+      const gx = x + bite * 16, gy = 33 + bite * 10, leg = () => { g.moveTo(x, 16); g.lineTo(gx, gy); };
+      K.curve(leg, 5.4, OUT); K.curve(leg, 3.2, '#c9bca0');
+      for (const d of [-8, 1, 9]) { const claw = () => { g.moveTo(gx, gy); g.quadraticCurveTo(gx + d, gy + 1, gx + d + 2, gy + 10); }; K.curve(claw, 3.4, OUT); K.curve(claw, 1.8, '#f4ead0'); }
+    }
+    g.restore();
+  }
+
   window.QZ_DINO_ART = {
     paint(g, o) {
       const n = Math.max(1, Math.min(5, o.tier || 1));
       g.save();
+      if (o.paragon) { (o.beast === 1 ? leviathan : o.beast === 2 ? doomBird : abyssRex)(g, o); g.restore(); return; }
+      if (n >= 3) { const col = ['#ff7a1a', '#2fd8ff', '#ffd23f'][o.beast || 0], r = 30 + n * 5, gr = g.createRadialGradient(0, -6, 4, 0, -6, r); gr.addColorStop(0, col + '55'); gr.addColorStop(1, col + '00'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, -4, r, r * .5, 0, 0, TAU); g.fill(); }
       if (o.beast === 1) water(g, o, o.paragon ? 5 : n);
       else if (o.beast === 2) air(g, o, o.paragon ? 5 : n);
       else tyrant(g, o, o.paragon ? 5 : n);

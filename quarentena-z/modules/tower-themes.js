@@ -30,7 +30,7 @@
     supplydepot:T('steel', '#ffd24a', '#5e5230', 'O Tesouro da Resistência', 'Chuva de Ouro'),
     cryogen:    T('void', '#c9a8ff', '#3a3062', 'O Senhor do Tempo Parado', 'Fim do Tempo'),
     nanomed:    T('life', '#6dff7a', '#2f5640', 'A Colônia Curadora', 'Praga Reversa'),
-    dino:       T('nature', '#ff9a3c', '#4a3a26', 'O Senhor das Feras', 'Estouro Primordial'),
+    dino:       T('nature', '#ff9a3c', '#4a3a26', 'A Rainha das Feras', 'Estouro Primordial'),
     minefactory:T('blast', '#ff7a2a', '#4e4a40', 'A Forja de Minas', 'Campo do Juízo'),
     portal:     T('void', '#e07bff', '#3a2156', 'O Guardião da Fenda', 'Colapso Estelar')
   };
@@ -165,6 +165,14 @@
       g.globalAlpha = .16 + .1 * pulse; g.fillStyle = grad(g, 0, 6, 0, -86, [c, c + '00']);
       fill(g, [[-24, 6], [-12, -86], [12, -86], [24, 6]], g.fillStyle, 0);
       g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      // presença ameaçadora: fumaça negra, fendas em brasa no chão e um olhar na sombra
+      for (let i = 0; i < 11; i++) { const u = (tm * .32 * sp + i * .091) % 1, x = Math.sin(i * 2.9 + h) * 30 + Math.sin(tm + i) * 5; g.globalAlpha = (1 - u) * .42; dot(g, x, 2 - u * 74, 5 + u * 13, '#07040c'); }
+      g.globalAlpha = 1;
+      for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + h, r1 = 26 + (i % 3) * 5, r2 = 46 + (i % 2) * 10; const crack = () => { g.beginPath(); g.moveTo(Math.cos(a) * r1, 6 + Math.sin(a) * r1 * .5); g.lineTo(Math.cos(a + .14) * (r1 + r2) / 2, 6 + Math.sin(a + .14) * (r1 + r2) / 4); g.lineTo(Math.cos(a - .04) * r2, 6 + Math.sin(a - .04) * r2 * .5); };
+        crack(); g.strokeStyle = '#05030a'; g.lineWidth = 3.4; g.stroke(); crack(); g.strokeStyle = c; g.globalAlpha = .45 + .5 * pulse; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 1; }
+      const ey = key === 'dino' ? -104 : -76;
+      glow(g, 0, ey + 10, 30, '#05030a', .85);
+      for (const s of [-1, 1]) { glow(g, s * 13, ey, 9, c, .6 + .4 * pulse); g.fillStyle = c; path(g, [[s * 5, ey + 4], [s * 21, ey - 6], [s * 16, ey + 3]]); g.fill(); dot(g, s * 12, ey + .5, 1.4, '#ffffff'); }
       // selo do chão: dois aros, polígono e emblemas girando
       g.strokeStyle = '#ffd84a'; g.lineWidth = 1.5; ell(g, 0, 6, 33, 16.5); g.stroke();
       g.strokeStyle = c; g.lineWidth = 1.2; ell(g, 0, 6, 40 + pulse * 2.5, 20 + pulse * 1.2); g.stroke();
@@ -196,7 +204,7 @@
       default: for (let i = 0; i < n; i++) if (half(i)) { const [x, y] = orbit(i, 33, -12, 13); spike(g, 'steel', x, y + 6, 12, 4, t, 1); }
     }
     if (!back) {   // brasão flutuando no alto
-      const y = -62 + Math.sin(tm * 2.2) * 2.4;
+      const y = (key === 'dino' ? -98 : -62) + Math.sin(tm * 2.2) * 2.4;
       glow(g, 0, y, 14, c, .7);
       fill(g, [[0, y - 9], [9, y - 4], [6, y + 7], [0, y + 11], [-6, y + 7], [-9, y - 4]], '#141a2a', 2);
       path(g, [[0, y - 9], [9, y - 4], [6, y + 7], [0, y + 11], [-6, y + 7], [-9, y - 4]]); g.strokeStyle = '#ffd84a'; g.lineWidth = 1.4; g.stroke();

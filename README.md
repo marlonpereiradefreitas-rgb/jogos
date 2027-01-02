@@ -30,7 +30,15 @@
 
 ---
 
-## ✨ Novidades da v1.0.100
+## ✨ Novidades da v1.0.110
+
+- **Torres:** as 26 ganharam um bastião alto em 3D, com um detalhe próprio de cada uma.
+- **Domadora de Feras:** nova personagem, guerreira com cajado, chifres e capa, em um rochedo cercado de presas.
+- **Feras:** maiores, com mais detalhes e brilho nas formas avançadas.
+- **Ascensões das feras:** Tirano do Abismo, Leviatã e Ceifadora dos Céus, e a Rainha das Feras no trono de crânios.
+- **Todas as ascensões:** fumaça negra, fendas em brasa no chão e um olhar nas sombras.
+
+## v1.0.100
 
 - **Domador de Feras:** sem melhoria não há fera; cada linha traz uma (terra, água ou ar) com arte nova e mecânica própria. A da água só existe onde há água e nunca sai dela.
 - **Lagos** nos mapas que não tinham água (menos na cratera de lava e na lua).

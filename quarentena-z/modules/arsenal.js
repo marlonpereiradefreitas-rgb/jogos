@@ -29,7 +29,7 @@
     cryogen: 'Campo de estase que segura a horda no lugar.',
     nanomed: 'Nanorrobôs que reparam e também contaminam.',
     dartgun: 'Mira travada num ponto, despejando dardos sem parar.',
-    dino: 'Treina feras de terra, água ou ar. A linha em que você mais investe decide a fera.',
+    dino: 'A guerreira que domina feras de terra, água e ar. A linha em que você mais investe decide a fera.',
     minefactory: 'Fabrica minas e as lança sobre a pista.',
     portal: 'Abre fendas que devolvem os infectados pela pista.'
   };
