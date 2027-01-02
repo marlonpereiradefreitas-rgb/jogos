@@ -23,6 +23,8 @@ module.exports=function load(file){
   if(fs.existsSync(sig))vm.runInContext(fs.readFileSync(sig,'utf8'),ctx,{filename:sig});
   const water=require('path').join(require('path').dirname(file),'modules','water.js');
   if(fs.existsSync(water))vm.runInContext(fs.readFileSync(water,'utf8'),ctx,{filename:water});
+  const themes=require('path').join(require('path').dirname(file),'modules','tower-themes.js');
+  if(fs.existsSync(themes))vm.runInContext(fs.readFileSync(themes,'utf8'),ctx,{filename:themes});
   vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});
   return {ZTD:win.ZTD,els,errors,frame:(t)=>{const f=raf;raf=null;f(t);},getRaf:()=>raf};
 };

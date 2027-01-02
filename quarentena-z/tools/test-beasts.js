@@ -41,4 +41,10 @@ fresh('forest'); const p=W.ponds('forest')[0];
 assert(/água/.test(Z.validSpot(p.x,p.y)||''),'lago deve bloquear');
 Z.G._pendingRules=4;Z.resetGame(7);assert(!Z.validSpot(p.x,p.y),'regras 4 não têm lago');
 assert.strictEqual(Z.TOWERS.dino.cost,520);
+// ascensão: golpe supremo cai sozinho e fere o grupo
+fresh('four'); [x,y]=spot('four',false); t=Z.placeTower('gunner',x,y); t.paragon=true; t.recalc();
+for(let i=0;i<12;i++){const w=put('walker',300+i*6);w.speed=0;w.hp=w.max=1e7;}
+const before=Z.zombies.reduce((n,q)=>n+q.hp,0); t.cd=1e9; run(6);
+assert(t._supAt>0,'golpe supremo agendado');
+assert(before-Z.zombies.reduce((n,q)=>n+q.hp,0)>(t.def.cost)*5,'o golpe supremo não feriu o grupo');
 console.log('FERAS OK');

@@ -1495,9 +1495,32 @@ function fireSignature(t,z){
   psAdd('sigs');
   if(G.simT>=(t._sigLabel||0)){t._sigLabel=G.simT+9;FX.popup(t.x,t.y-46,s.name,s.color,true);}
 }
+/* golpe supremo: toda torre ascendida chama o seu de tempos em tempos (regras 5) */
+const THEMES_T=window.QZ_THEMES||null, supFx=[];
+const SUPREME_CD=13, SUPREME_R=105;
+const SUPREME_HIT={fire:(q,b)=>ignite(q,b*.25,4),ice:q=>slowZ(q,.55,3),void:q=>stunZ(q,q.D.boss?.3:1.4),bolt:q=>stunZ(q,q.D.boss?.2:.8),toxin:(q,b)=>poisonZ(q,b*.25,4),
+  light:q=>{q.vulnT=Math.max(q.vulnT||0,5);q.vulnAmt=Math.max(q.vulnAmt||0,.3);},tech:q=>{q.vulnT=Math.max(q.vulnT||0,4);q.vulnAmt=Math.max(q.vulnAmt||0,.2);},
+  wind:q=>{if(!q.D.boss){q.dist=Math.max(0,q.dist-48);q.place();}},nature:q=>{if(!q.D.boss){q.dist=Math.max(0,q.dist-30);q.place();}stunZ(q,q.D.boss?.2:.6);}};
+function supreme(t){
+  if(!THEMES_T||G.simT<(t._supAt||0))return;
+  if(!t._supAt){t._supAt=G.simT+3;return;}
+  let best=null;for(const z of zombies)if(!z.dead&&!z.reached&&z.x>0&&z.x<W&&(!best||z.dist>best.dist))best=z;
+  if(!best)return;
+  t._supAt=G.simT+SUPREME_CD;
+  const th=THEMES_T.get(t.key), dmg=(t.def.cost||300)*1.5*(1+(t._auraDmg||0))*(th.el==='blast'||th.el==='steel'?1.35:1);
+  const x=best.x,y=best.y, group=[best,...nearZombies(x,y,SUPREME_R,best,13)];
+  _inSig=true;
+  for(const q of group){ if(q.dead||q.reached)continue; applyDamage(q,dmg,'energy',{owner:t}); if(th.el==='life')continue; const f=SUPREME_HIT[th.el]; if(f&&!q.dead)f(q,dmg); }
+  _inSig=false;
+  if(th.el==='life')G.life=Math.min(getMaxBaseLife(),G.life+2);
+  if(supFx.length<8)supFx.push({key:t.key,x,y,sx:t.x,sy:t.y,r:SUPREME_R,t:0,life:1.15});
+  FX.popup(t.x,t.y-66,'✦ '+th.supreme.toUpperCase()+' ✦',th.c1,true);
+  G.shake=Math.max(G.shake,4);t.spawnFlash=.8;
+}
 function drawSignatures(){
   if(!SIGS)return;
   const dt=G.paused?0:1/60*(G.speed||1);
+  for(let i=supFx.length-1;i>=0;i--){const f=supFx[i];f.t+=dt;if(f.t>=f.life){supFx.splice(i,1);continue;}THEMES_T.strike(ctx,f);}
   for(let i=sigFx.length-1;i>=0;i--){const f=sigFx[i];f.t+=dt;if(f.t>=f.life){sigFx.splice(i,1);continue;}SIGS.draw(ctx,f);}
 }
 function applyDamage(z,amount,dtype,o){
@@ -2121,7 +2144,7 @@ class Tower {
           FX.ring(dn.x,dn.y,6,52,.34,'#f97316',3.2);
           FX.ring(dn.x,dn.y,12,34,.25,'#fde047',2.2);
         }
-        if(solo&&beast===0&&dn.atkCount%4===0){   // pisão sísmico: só a fera de terra
+        if(solo&&beast===0&&dn.atkCount&&dn.atkCount%4===0){   // pisão sísmico: só a fera de terra
           for(const o of nearZombies(dn.x,dn.y,78,null,8)){if(o.D.flying)continue;stunZ(o,.7);if(!o.D.boss){o.dist=Math.max(0,o.dist-14);o.place();}}
           FX.ring(dn.x,dn.y,10,78,.5,'#d6a35a',5);G.shake=Math.max(G.shake,3);dn.stompT=1;dn.roarT=.8;
         }
@@ -3952,6 +3975,7 @@ function update(h){
   updateSupportAuras();
   for(const z of zombies)z.update(h);
   for(const t of towers)t.update(h);
+  if(G.rules>=5)for(const t of towers)if(t.paragon)supreme(t);
   for(const p of projs)p.alive=p.update(h);
   updateMinesBombsHazards(h);
   updateFX(h);
@@ -5754,7 +5778,7 @@ function resetGame(seed){
   updateCallinUI();
   updateWeatherUI(null);
   G.paused=false;G.speed=1;G.placing=null;G.targeting=null;G.selected=null;G.selectedObs=null;G.won=false;G.mode='play';
-  for(const a of [towers,zombies,projs,parts,popups,rings,bolts,hazards,mines,bombs,areas,allies,portals])a.length=0;
+  for(const a of [towers,zombies,projs,parts,popups,rings,bolts,hazards,mines,bombs,areas,allies,portals,sigFx,supFx])a.length=0;
   G.rules=G._pendingRules||5;G._pendingRules=0;DINO_COST=G.rules>=5?260:520;
   if(BG_PONDS!==(G.rules>=5))buildBackground();
   spawnMapObstacles();

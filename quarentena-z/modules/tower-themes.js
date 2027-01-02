@@ -205,7 +205,31 @@
     g.restore();
   }
 
-  const api = { THEMES, get, glyph, pedestal, backdrop, aura, shade };
+  /* golpe supremo das ascensões. f = {key,x,y,sx,sy,t,life,r} */
+  function strike(g, f) {
+    const th = get(f.key), c = th.c1, k = Math.min(1, f.t / f.life), a = 1 - k, hit = Math.min(1, k * 2.4), R = f.r, h = hash(f.key);
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = c; g.globalAlpha = a * .8; g.lineWidth = 7 * a + 1; g.beginPath(); g.moveTo(f.sx, f.sy - 46);   // chamado: arco da torre até o alvo
+    g.quadraticCurveTo((f.sx + f.x) / 2, Math.min(f.sy, f.y) - 130, f.x, f.y); g.stroke();
+    g.globalAlpha = a * .55; const gr = g.createLinearGradient(0, f.y - 240, 0, f.y); gr.addColorStop(0, c + '00'); gr.addColorStop(1, c);
+    const w = R * .34 * a + 4; g.fillStyle = gr; path(g, [[f.x - w * 2, f.y - 240], [f.x + w * 2, f.y - 240], [f.x + w, f.y], [f.x - w, f.y]]); g.fill();
+    glow(g, f.x, f.y, R * (.5 + hit * .6), c, a);
+    g.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 3; i++) { const u = Math.max(0, Math.min(1, k * 1.9 - i * .18)); if (u <= 0 || u >= 1) continue; g.globalAlpha = 1 - u; g.strokeStyle = i ? c : '#ffffff'; g.lineWidth = 6 * (1 - u) + 1; ell(g, f.x, f.y, R * u, R * u * .6); g.stroke(); }
+    const n = 9 + h % 5;
+    for (let i = 0; i < n; i++) {
+      const an = i / n * TAU + h, rr = R * (.28 + .62 * ((i * 37 + h) % 11) / 11), x = f.x + Math.cos(an) * rr, y = f.y + Math.sin(an) * rr * .6;
+      const fall = Math.max(0, 1 - k * 3 - (i % 4) * .08);
+      g.globalAlpha = Math.min(1, a * 1.6);
+      if (fall > 0) glyph(g, th.el, x, y - fall * 150, 7 + (i % 3) * 2, i % 2 ? c : '#ffffff');
+      else spike(g, th.el, x, y + 4, (14 + (i % 4) * 6) * Math.min(1, (k - .25) * 4 + .4), 4 + (i % 3), th, i % 2 ? 1 : -1);
+    }
+    g.globalAlpha = a; glyph(g, th.el, f.x, f.y - 14 - k * 20, 22 + hit * 10, '#ffffff'); glyph(g, th.el, f.x, f.y - 14 - k * 20, 16 + hit * 8, c);
+    g.restore();
+  }
+
+  const api = { THEMES, get, glyph, pedestal, backdrop, aura, strike, shade };
   root.QZ_THEMES = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
