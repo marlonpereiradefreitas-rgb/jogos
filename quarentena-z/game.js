@@ -1062,6 +1062,7 @@ let BG = null, BG_PONDS = true;
 const BG_PAD_X = 360;
 const BG_PAD_Y = 120;
 const BG_SCALE=(Math.min(window.innerWidth||1280,window.innerHeight||720)<=600)?1.5:2;
+const OBCACHE={},DARK_CACHE={};
 function buildBackground(){
   const c=document.createElement('canvas');
   c.width=Math.round((W+BG_PAD_X*2)*BG_SCALE);c.height=Math.round((H+BG_PAD_Y*2)*BG_SCALE);
@@ -1076,6 +1077,9 @@ function buildBackground(){
       distToPath});
   }
   BG=c;
+  // imagens de obstáculos e da escuridão de outros mapas não ficam ocupando a memória do aparelho
+  for(const k in OBCACHE)if(k.indexOf(activeMap+'|')!==0)delete OBCACHE[k];
+  for(const k in DARK_CACHE)if(k!==activeMap)delete DARK_CACHE[k];
   syncBgCanvas();
 }
 function drawBg(g){g.drawImage(BG,-BG_PAD_X,-BG_PAD_Y,W+BG_PAD_X*2,H+BG_PAD_Y*2);}
@@ -4209,7 +4213,6 @@ function drawTowerShadow(t){
 function floodActive(){return WM.state==='active'&&WM.pending.some(n=>MECH.floodWave(activeMap,n));}
 function towerFlooded(t){return !!MAPS[activeMap].floods&&MECH.inFlood(activeMap,t.x,t.y)&&floodActive();}
 /* escuridão com buracos de luz, montada uma vez por mapa */
-const DARK_CACHE={};
 function darkLayer(id){
   let c=DARK_CACHE[id];if(c)return c;
   c=DARK_CACHE[id]=document.createElement('canvas');c.width=W;c.height=H;
@@ -4443,7 +4446,6 @@ function drawProj(p){
     ctx.strokeStyle='#ffffff';ctx.lineWidth=p.r>=4?1.5:0.9;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx/sp*(l*.65),p.y-p.vy/sp*(l*.65));ctx.stroke();
   }
 }
-const OBCACHE={};
 function obstacleDist(ob,x,y){const o=window.QZ_OBSTACLES;return o?o.distance(ob,x,y):dist(ob.x,ob.y,x,y)-ob.r;}
 // cada obstáculo é desenhado uma vez e reaproveitado
 function obstacleSprite(ob,standing){
@@ -6219,6 +6221,10 @@ function drawHomeArt(){
 function renderMenuBg(dt){
   const mc=$('menuBgCanvas');
   if(!mc||!document.body.classList.contains('menu-mode')||$('homeScreen').classList.contains('hidden'))return;
+  // no celular o fundo anda a ~20 quadros, e para quando uma janela cobre a tela inicial
+  const now=performance.now();if(IS_MOBILE&&now-(MENU_SCENE.at||0)<48)return;MENU_SCENE.at=now;
+  const top=document.elementFromPoint&&document.elementFromPoint(window.innerWidth/2,window.innerHeight/2);
+  if(top&&top.closest&&!top.closest('#homeScreen'))return;
   if(!MENU_SCENE.base)initMenuScene();
   const g=mc.getContext('2d'),tm=G.anim;
   g.drawImage(MENU_SCENE.base,0,0);
@@ -6309,21 +6315,25 @@ function getMapsPerPage(){
   return 6;
 }
 
+/* A miniatura vem pronta em assets/thumbs (gerada por tools/make-thumbs.js). Pintar os mapas na hora
+   travava o celular por vários segundos; a pintura ficou só como reserva, se o arquivo faltar. */
+function paintMapThumb(id){
+  const prev=activeMap;
+  try{
+    selectMap(id);
+    const cv=document.createElement('canvas');cv.width=480;cv.height=320;
+    cv.getContext('2d').drawImage(BG,BG_PAD_X*BG_SCALE,BG_PAD_Y*BG_SCALE,W*BG_SCALE,H*BG_SCALE,0,0,480,320);
+    // a miniatura mostra os obstáculos do mapa
+    const O=window.QZ_OBSTACLES;
+    if(O){const g=cv.getContext('2d');g.setTransform(.5,0,0,.5,0,0);for(const ob of O.build(id).sort((a,b)=>a.y-b.y)){g.save();g.translate(ob.x,ob.y);O.draw(g,ob);g.restore();}g.setTransform(1,0,0,1,0,0);}
+    MAP_THUMB_CACHE[id]=cv.toDataURL('image/jpeg',.82);
+  }catch(e){}
+  selectMap(prev);
+  return MAP_THUMB_CACHE[id];
+}
 function ensureMapThumb(id){
   if(!id||!MAPS[id])return;
-  if(!MAP_THUMB_CACHE[id]){
-    const prev=activeMap;
-    try{
-      selectMap(id);
-      const cv=document.createElement('canvas');cv.width=360;cv.height=240;
-      cv.width=480;cv.height=320;cv.getContext('2d').drawImage(BG,BG_PAD_X*BG_SCALE,BG_PAD_Y*BG_SCALE,W*BG_SCALE,H*BG_SCALE,0,0,480,320);
-      // a miniatura mostra os obstáculos do mapa
-      const O=window.QZ_OBSTACLES;
-      if(O){const g=cv.getContext('2d');g.setTransform(.5,0,0,.5,0,0);for(const ob of O.build(id).sort((a,b)=>a.y-b.y)){g.save();g.translate(ob.x,ob.y);O.draw(g,ob);g.restore();}g.setTransform(1,0,0,1,0,0);}
-      MAP_THUMB_CACHE[id]=cv.toDataURL('image/jpeg',.9);
-    }catch(e){}
-    selectMap(prev);
-  }
+  if(!MAP_THUMB_CACHE[id])MAP_THUMB_CACHE[id]='assets/thumbs/'+id+'.jpg';
   const url=MAP_THUMB_CACHE[id];
   if(!url)return;
   const th=document.querySelector('.map-card[data-map="'+id+'"] .map-thumb');
@@ -6333,7 +6343,8 @@ function ensureMapThumb(id){
     if(!img){
       img=document.createElement('img');
       img.className='map-thumb-img';
-      img.alt=(MAPS[id]&&MAPS[id].name)||id;
+      img.alt=(MAPS[id]&&MAPS[id].name)||id;img.decoding='async';
+      img.onerror=()=>{img.onerror=null;const u=paintMapThumb(id);if(u)img.src=u;};
       th._thumbImg=img;
       th.appendChild(img);
     }
@@ -6345,21 +6356,7 @@ function buildMapThumbs(){ // miniaturas = o próprio cenário gerado por códig
   // Garante imediatamente apenas as 6 miniaturas da página visível atual (evita travar a CPU no mobile)
   const visibleCards=Array.from(document.querySelectorAll('.map-card:not(.hidden-page):not(.hidden-filter)'));
   visibleCards.forEach(c=>ensureMapThumb(c.dataset.map));
-  if(THUMBS_DONE)return;
   THUMBS_DONE=true;
-  const ids=Object.keys(MAPS);let i=0;
-  const next=()=>{
-    if(i>=ids.length)return;
-    // Se o jogador já iniciou a partida, adia a geração de miniaturas restantes
-    if(!document.body.classList.contains('menu-mode')||$('startScreen').classList.contains('hidden')){
-      THUMBS_DONE=false;
-      return;
-    }
-    const id=ids[i++];
-    if(!MAP_THUMB_CACHE[id])ensureMapThumb(id);
-    setTimeout(next,IS_MOBILE?140:35);
-  };
-  setTimeout(next,120);
 }
 
 function renderMapPagination(keepSelectedVisible){
@@ -8478,7 +8475,7 @@ function init(){
 }
 
 // Pequena API para depuração/testes automatizados
-window.ZTD={arsenal:ARSENAL_API,towerSignature,view:()=>VIEW,simSnapshot,LOCK,setSpeed,G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
+window.ZTD={paintMapThumb,arsenal:ARSENAL_API,towerSignature,view:()=>VIEW,simSnapshot,LOCK,setSpeed,G,UI,CFG,MAPS,TOWERS,ZOMBIES,WM,Powers,powerState,towers,zombies,projs,mines,bombs,hazards,allies,obstacles,portals,COOP,generateCoopRoomCode,donateCoopCoins,triggerCoopPing,voteCoopAction,leaveCoopSessionIfActive,evaluateElementalCombo,buildWave,placeTower,upgradeTower,sellTower,makeParagon,setTowerAim,setPortalExit,clearObstacle,stunZ,getTowerPortrait,select,selectMap,refreshPanel,renderMapMedals,update,resetGame,killZombie,acquireZombie,validSpot,applyDamage,pathPos,PATH_LEN,endGame:()=>endGame(),POWERS,dispatch,CMDLOG,stateHash,seedRng,srand,rngState:()=>_s,achievements:()=>ACH,achLoad,ps:()=>PS,psSave,career:()=>career,loadCareer,saveCareer,computeLocalSig,renderAch,checkAch,saveGame,readSave,loadRank,renderRank,getPlayerName,setPlayerName,recordRankEntry,clearRanks,deleteRankEntry,OnlineAPI,SecurityGuard,detectDevice,applyPlatformMode,isMobile:()=>IS_MOBILE,TECH_DEFS,getTechBonus,getMaxBaseLife,getActiveCommanderBonuses,buyTechPerk,resetTechPerks,renderTechScreen,callinState,triggerCommanderCallin};
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

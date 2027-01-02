@@ -703,7 +703,7 @@ async function handleApi(req, res, urlObj) {
     sendJson(req, res, 200, {
       status: 'ok',
       service: 'Quarentena Z Server',
-      version: '1.0.150',
+      version: '1.0.160',
       uptime: Math.floor(process.uptime()),
       roomsCount: Object.keys(DB.mpRooms || {}).length,
       port: PORT,
@@ -2010,6 +2010,7 @@ function isAllowedStaticPath(reqPath) {
   if (ALLOWED_FILES.has(reqPath)) return true;
   if (/^\/modules\/[a-z0-9_-]+\.js$/i.test(reqPath)) return true;
   if (/^\/assets\/towers\/[a-z0-9_-]+\.svg$/i.test(reqPath)) return true;
+  if (/^\/assets\/thumbs\/[a-z]+\.jpg$/.test(reqPath)) return true;
   if (/^\/assets\/upgrades\/[a-z0-9_-]+\.svg$/i.test(reqPath)) return true;
   if (/^\/docs\/images\/[a-z0-9_-]+\.(png|jpg|svg)$/i.test(reqPath)) return true;
   return false;

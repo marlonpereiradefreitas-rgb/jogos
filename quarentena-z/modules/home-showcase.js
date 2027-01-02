@@ -142,11 +142,17 @@
     }
   }
 
+  const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  function covered() {
+    const el = document.elementFromPoint && document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+    return !!el && !el.closest('#homeScreen');
+  }
   function loop(now) {
     requestAnimationFrame(loop);
-    if (now - last < 32) return; // ~30 quadros por segundo
+    if (now - last < (TOUCH ? 66 : 32)) return; // ~30 quadros por segundo (15 no celular)
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (!document.body.classList.contains('menu-mode') || document.hidden || !canvas.offsetParent) return;
+    if (covered()) return; // com uma janela por cima, a cena não é repintada
     if (resize()) frame(dt);
   }
 

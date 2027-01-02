@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.160]
+
+- **Seleção de mapas instantânea:** as miniaturas agora vêm prontas; no celular a tela levava vários segundos para abrir.
+- **Menus leves:** o fundo animado para quando uma janela está aberta e roda mais devagar no celular (Bestiário e Arsenal ficaram bem mais fluidos).
+- **Menos memória:** imagens de mapas anteriores são liberadas ao trocar de mapa.
+
 ## [1.0.150]
 
 - **Menos lag nas ascensões:** as auras agora são guardadas em imagem e atualizadas poucas vezes por segundo.

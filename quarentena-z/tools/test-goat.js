@@ -26,3 +26,11 @@ function run(){
 }
 assert.strictEqual(run(),run(),'determinístico');
 console.log('BODE OK');
+
+// toda zona do jogo precisa da miniatura pronta (node tools/make-thumbs.js)
+const fs=require('fs'),path=require('path');
+const srv=fs.readFileSync(path.join(__dirname,'..','server.js'),'utf8');
+const ids=srv.match(/VALID_MAPS = new Set\(\[([\s\S]*?)\]\)/)[1].match(/[a-z]+/g);
+assert(ids.length>=31,'lista de mapas: '+ids.length);
+for(const id of ids)assert(fs.existsSync(path.join(__dirname,'..','assets','thumbs',id+'.jpg')),'falta a miniatura de '+id);
+console.log('MINIATURAS OK: '+ids.length);
